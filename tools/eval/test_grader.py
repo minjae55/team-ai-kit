@@ -4,6 +4,8 @@
   2. 시나리오 형식: 필수 항목, 확인 항목 형식, 고정 데이터 파일이 빠짐없는지
   3. files·script 검사 자체 시험: 임시 폴더에서 통과·불통과를 제대로 가르는지
   4. 과거 실제 답변(evals/<스킬>/grader-tests)을 채점해서 사람의 판정과 같은지
+  5. 로컬 검증 확인: 스킬마다 지금 버전의 스킬·시나리오로 모든 시나리오를 통과한 기록(verified.json)이 있는지
+     (AI를 부르지 않고 run.py가 남긴 지문만 비교한다. 스킬이나 시나리오를 고쳤으면 run.py로 다시 돌려야 통과)
 
 사용: python3 tools/eval/test_grader.py
 """
@@ -16,6 +18,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fingerprint import case_hash, skill_hash  # noqa: E402
 from grade import SCOPES, grade  # noqa: E402
 
 
@@ -62,6 +65,36 @@ def missing_scenarios():
     return missing
 
 
+def stale_verifications():
+    """스킬마다 지금 버전으로 모든 시나리오를 통과한 기록이 있는지. 없으면 이유를 돌려준다."""
+    problems = []
+    for skill in sorted(os.listdir(os.path.join(ROOT, "kit", "skills"))):
+        if not os.path.isfile(os.path.join(ROOT, "kit", "skills", skill, "SKILL.md")):
+            continue
+        base = os.path.join(ROOT, "evals", skill, "scenarios")
+        cases = sorted(d for d in os.listdir(base) if os.path.isfile(os.path.join(base, d, "case.json"))) \
+            if os.path.isdir(base) else []
+        if not cases:
+            continue   # 시나리오 필수 검사에서 따로 잡는다
+        path = os.path.join(ROOT, "evals", skill, "verified.json")
+        recorded = json.load(open(path, encoding="utf-8")).get("cases", {}) if os.path.exists(path) else {}
+        s_hash = skill_hash(skill)
+        for c in cases:
+            r = recorded.get(c)
+            if r is None:
+                why = "실행 기록 없음"
+            elif not r.get("passed"):
+                why = "마지막 실행이 불통과"
+            elif r.get("skill_hash") != s_hash:
+                why = "스킬이 바뀐 뒤 다시 실행하지 않음" if r.get("skill_hash") else "버전 기록 없음 (지문 도입 전 결과)"
+            elif r.get("case_hash") != case_hash(skill, c):
+                why = "시나리오가 바뀐 뒤 다시 실행하지 않음"
+            else:
+                continue
+            problems.append(f"{skill}/{c}: {why} → python3 tools/eval/run.py --skill {skill}")
+    return problems
+
+
 def self_test():
     """files·script 검사가 통과·불통과를 제대로 가르는지 임시 폴더로 확인"""
     work = tempfile.mkdtemp(prefix="kit-grader-test-")
@@ -90,6 +123,9 @@ def main():
     total = 0
     for skill in missing_scenarios():
         print(f"FAIL 시나리오 필수: '{skill}' 스킬에 evals/{skill}/scenarios/<시나리오>/case.json 이 없습니다")
+        failed += 1
+    for p in stale_verifications():
+        print("FAIL 로컬 검증:", p)
         failed += 1
     for p in self_test():
         print("FAIL 채점기 자체 시험:", p)

@@ -1,7 +1,7 @@
 name: 스킬 eval
 
 # 스킬이나 eval이 바뀐 PR, main 푸시, 수동 실행에서 돈다.
-# 1) 채점기 검증: 과거 실제 답변으로 채점기가 사람 판정과 같은지 (API 키 불필요, 항상)
+# 1) 채점기 검증: 과거 실제 답변으로 채점기가 사람 판정과 같은지 + 스킬마다 지금 버전으로 로컬 AI eval을 모두 통과한 기록(verified.json 지문)이 있는지 (API 키 불필요, 항상)
 # 2) AI eval: 고정 데이터 시나리오에서 claude -p 로 스킬을 실제로 돌려 채점 (저장소 비밀값 ANTHROPIC_API_KEY 가 있을 때만)
 # 채점기 검증은 브랜치 보호의 필수 검사로 쓰므로 PR에서는 항상 돈다 (AI 호출 없음, 가벼움)
 on:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 채점기 검증 (과거 실제 답변)
+      - name: 채점기 검증 (과거 실제 답변, 로컬 검증 기록)
         run: python3 tools/eval/test_grader.py
 
   ai-eval:

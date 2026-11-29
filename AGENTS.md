@@ -28,6 +28,7 @@ python3 tools/eval/test_grader.py                      # 채점기 검증 (과�
 python3 tools/eval/run.py --skill <이름> --isolated    # AI eval (claude CLI + CLAUDE_CODE_OAUTH_TOKEN 필요, 구독 사용량 사용)
 ```
 - PR마다 CI가 형식 검사(`skills-validate.yml`)와 eval(`evals.yml`)을 돌린다. AI eval은 저장소 비밀값 `ANTHROPIC_API_KEY`가 있을 때만 돈다
+- AI eval은 로컬에서 돌리고 `verified.json`을 PR에 함께 올린다. `run.py`가 시험한 스킬·시나리오의 지문(해시)을 남기고, CI(`test_grader.py`)가 지금 파일과 비교한다. 스킬이나 시나리오를 고친 뒤 그 스킬의 시나리오를 모두 다시 돌려 통과하지 않으면 병합이 막힌다
 - 스킬을 바꾸면 eval 시나리오(`evals/<스킬>/scenarios/`)가 모두 통과해야 병합한다
 - `kit/skills/`의 스킬마다 `evals/<스킬>/scenarios/<시나리오>/case.json`이 하나 이상 있어야 한다. 없으면 CI가 실패한다
 - 새 시나리오는 `case.json`(요청, 정답, 확인 항목) + `fixtures/`(장애 당시 지표·DB·로그 기록, 작업할 프로젝트)로 만든다. 무엇을 확인할지는 사람이 정한다

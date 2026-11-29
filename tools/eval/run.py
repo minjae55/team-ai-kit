@@ -28,6 +28,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grade import grade  # noqa: E402
+from fingerprint import case_hash, skill_hash  # noqa: E402
 
 ALLOWED = ("Read,Grep,Glob,Skill,Bash(cd *),Bash(python3 *),Bash(bash *),Bash(git log *),Bash(git diff *),Bash(git show *),"
            "Bash(cat *),Bash(grep *),Bash(head *),Bash(tail *),Bash(ls *),Bash(date *)")
@@ -194,15 +195,19 @@ def run_case(case_dir: str, skill: str, args) -> dict:
 
 
 def record_verified(skill: str, results: list, model):
-    """시나리오별 최근 결과를 evals/<스킬>/verified.json 에 남긴다. PR에 함께 올리면 팀원 kit list·ui에 "검증 N/M"으로 보인다."""
+    """시나리오별 최근 결과를 evals/<스킬>/verified.json 에 남긴다. PR에 함께 올리면 팀원 kit list·ui에 "검증 N/M"으로 보인다.
+    스킬·시나리오 지문도 함께 남겨, CI가 "이 버전으로 모든 시나리오를 통과했는지"를 AI 호출 없이 확인한다."""
     path = os.path.join(ROOT, "evals", skill, "verified.json")
     data = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {"skill": skill, "cases": {}}
     today = time.strftime("%Y-%m-%d")
+    s_hash = skill_hash(skill)
     for r in results:
         if r.get("env_problem"):
             continue   # 시험 환경 문제(사용량 한도, 설치본 사용 등)는 스킬 검증 결과로 남기지 않는다
         data["cases"][r["case"]] = {"passed": bool(r["passed"]), "date": today, "model": model or "기본",
-                                    "env_problem": bool(r.get("env_problem"))}
+                                    "env_problem": bool(r.get("env_problem")),
+                                    # 시험한 버전. CI가 지금 파일과 비교해 고친 뒤 다시 안 돌린 것을 잡는다
+                                    "skill_hash": s_hash, "case_hash": case_hash(skill, r["case"])}
     data["cases"] = dict(sorted(data["cases"].items()))
     json.dump(data, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     open(path, "a", encoding="utf-8").write("\n")
