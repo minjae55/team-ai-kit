@@ -1,127 +1,139 @@
 # 인수인계: 팀 AI 키트 (team-ai-kit)
 
-> 작성일 2026-11-25 · 새 레포 루트에 `docs/HANDOFF.md`로 복사해서 쓴다.
-> 다음 작업자(사람이든 AI든)는 이 문서만 읽고 바로 이어서 시작할 수 있어야 한다.
+> 다음 작업자(사람이든 AI든)가 **이 문서 하나만 읽고 바로 이어서 작업**할 수 있게 쓴 문서다.
+> 기준: 2026-11-29, 최신 배포 v0.12.0 (main에는 그 뒤 커밋이 조금 더 있음. `CHANGELOG.md` 맨 위 참고)
 
 ---
 
-## 0. 진행 상황 (2026-11-27 갱신)
-- **0단계 완료**: `incident-analysis` 스킬을 stylehub 로컬 성능 환경에서 eval 3건(커넥션 풀 고갈, 행 락 경합, 인덱스 숨김)으로 검증. 케이스 3은 1차 불통과 → 스킬 보완(DB 스키마 변경 확인, 정상 구간 비교) → 재시험 통과. 기록: `evals/incident-analysis/cases.md`
-- **0.5단계 완료 (로드맵에 추가)**: 분석 → 수정안 → 사람 승인 → 수정 → 같은 시나리오로 전후 측정 → PR까지 한 바퀴. stylehub 협의 목록 캐시 동시 만료를 TTL jitter로 해결(커넥션 대기 88 → 0). stylehub PR #4, 증거 `docs/evidence/2026-11-25-negotiation-cache-ttl-jitter/`
-- **개인 대시보드 v1**: `tools/dashboard/build.py`. 서버·배포 없이 내 PC 기록으로 HTML 생성. API 목표 현황, 개선 사례, 알림 → 원인 파악 시간, AI 제안 검증, 로그. 실용성은 "누가, 언제, 보고 나서 무엇을 하나" 기준으로 재설계 필요
-- **1단계 완료**: 레포 규칙(AGENTS.md), 팀 공통 지식(`kit/context/AGENTS.md`), 스킬 형식 검사(`tools/validate_skills.py` + CI). GitHub `minjae55/team-ai-kit`(private, SSH)에 푸시, CI에서 `skills-ref validate` 통과. 빈 저장소 첫 푸시에서는 경로 필터 때문에 CI가 돌지 않아 `workflow_dispatch`를 추가함
-- **2단계 완료 (v0.1.x)**: Java CLI `kit install / sync / doctor / list / uninstall`. `install.sh` 한 줄로 설치, Claude(`~/.claude/skills`, CLAUDE.md import)와 Codex(`~/.agents/skills`, AGENTS.md 복사) 지원. 설계 `docs/cli-design.md`
-- **2.5단계 완료 (v0.2~0.4)**: `kit ui` 내 PC 전용 브라우저 화면. 업데이트, 점검, 스킬 켜기·끄기, 활동 기록, 스킬 후보 추천, 👍/👎 평가
-- **3단계 완료 (v0.5.0)**: 자동 sync(SessionStart 훅), kit 자기 갱신, pin/rollback, 스킬 사용 기록
-- **4단계 완료 (v0.6.0 + 6fc7cf8)**: 고정 데이터 시나리오, 채점기(과거 실제 답변 5개와 판정 일치), 실행기, CI. 확인 방식은 분석형(답변·명령 검사)과 생성형(`files`·`script` 검사)을 지원하고, 시나리오 없는 스킬은 CI에서 막는다. 혼자 쓰는 지금은 AI eval을 내 PC에서 구독 계정으로 돌린다(CI의 AI eval·병합 강제는 막을 대상이 없어 5단계로 미룸)
-- 배운 점
-  - 무엇을 확인할지는 사람이 시나리오에 정한다. AI가 채점 기준까지 정하면 검증이 아니다
-  - 스킬의 가치는 "틀린 걸 한 번 고치면 다음부터 안 틀린다"에 있다 (케이스 3 재시험)
-  - eval 정답도 틀릴 수 있다. 케이스 1 정답을 처음엔 "스탬피드"로 적었다가 "동시 만료"로 정정함
-  - stylehub 쿼리 통계는 `useServerPrepStmts=true` 때문에 `performance_schema.prepared_statements_instances`에 있다
-  - 로컬 환경 함정: `gradlew` 실행 권한 없음(`sh gradlew`), `.my.cnf` CRLF 줄 끝, zsh는 변수를 공백으로 나누지 않음
+## 1. 이 프로젝트는 무엇인가 (한 문단)
+팀에서 AI를 잘 쓰는 사람의 방법을 **스킬**(AI용 업무 매뉴얼)로 만들고, 그 스킬이 잘 동작하는지 **시나리오**(시험 문제)로 자동 채점한 뒤, 통과한 스킬만 **팀원 모두의 AI 도구에 자동으로 설치·업데이트**하는 체계다. 팀원은 평소처럼 "이 쿼리 왜 느려?"라고 말하기만 하면 AI가 팀 스킬대로 일한다. 쓰다가 AI가 틀리면 그 사례를 새 시나리오로 만들어 스킬을 고친다.
 
-## 1. 한 줄 정의
-팀이 만든 **AI 스킬과 공통 지식을 구성원 모두의 AI 도구(Claude Code · Codex · Gemini)에 자동으로 설치하고 항상 최신으로 유지**하는 배포 체계. 이를 통해 전사의 AI 실행력을 높인다.
+- 목표: AI 활용 수준을 개인의 숙련도가 아니라 팀의 시스템으로 끌어올린다
+- 지원 도구: Claude Code · Antigravity · Gemini CLI · Codex (웹 AI는 내보내기만) / macOS · Windows
+- 저장소: https://github.com/minjae55/team-ai-kit (공개)
 
-## 2. 핵심 방향 (확정)
-- ❌ 웹페이지에서 클릭해 실행하는 방식은 실효성이 없다. 회사에는 이미 회사 도구가 있다.
-- ✅ 핵심은 만들어 둔 스킬과 지식이 AI를 쓰는 구성원에게 **자동으로 전파**되는 것이다.
-- ✅ 한 사람의 AI 고도화가 아니라 **전사의 AI 실행력**을 높이는 것이 목표다.
-- 지금 사용자는 1명이지만 최종적으로는 전원이 쓴다. 그래서 처음부터 배포를 전제로 설계한다.
-- Claude Code, Codex, Gemini를 **모두 지원**하는 것을 전제로 한다. 단, 구현은 한 도구씩 순서대로 한다.
+## 2. 스킬이 팀에 퍼지는 흐름
+1. **스킬 만들기**: `kit/skills/<이름>/SKILL.md` + 판정용 `scripts/` + 긴 설명 `references/`
+2. **시험 만들기**: `evals/<이름>/scenarios/<시나리오>/case.json` + `fixtures/` (그때의 지표·DB·로그 결과를 고정, 함정 하나씩)
+3. **시험 통과 확인**: `python3 tools/eval/run.py --skill <이름>` → AI가 실제로 풀고 규칙으로 자동 채점, 결과는 `evals/<이름>/verified.json`
+4. **배포**: PR → CI 필수 검사 → 병합 → `CHANGELOG.md` 새 절 → `tools/release.sh 0.x.y` → 태그 푸시
+5. **사용**: 팀원 PC에 자동 설치·업데이트, 평소처럼 말하면 AI가 스킬을 고름
+6. **개선**: 사용 통계·"AI가 틀렸어요" 기록 → 새 시나리오 → 스킬 수정 → 다시 3번
 
-## 3. 실행 방식 (대시보드 없음)
-- **사람이 실행**: 팀원이 평소 쓰는 AI 도구에서 자연어로 요청하거나(AI가 스킬을 자동 선택) 직접 호출한다(`/incident-analysis`, Codex는 `$incident-analysis`).
-- **자동 실행**: 알림 webhook → 사람 없이 실행(`claude -p "/incident-analysis ..."`) → 결과를 Slack 등 회사 채널로 보낸다.
-- **위험한 조치**(재시작, 코드 수정)는 반드시 사람이 승인한 뒤 실행한다.
-
-## 4. 레포 역할 분담
-
-| 레포 | 역할 |
+## 3. 저장소 구조
+| 경로 | 내용 |
 |---|---|
-| **team-ai-kit** (새 레포) | 공통 스킬 원본, 배포 CLI, 공통 AGENTS.md, 스킬 평가(eval), 도구별 어댑터 |
-| **stylehub** (기존, 모니터링 구축됨) | stylehub 전용 지식(`AGENTS.md`: 서비스 구조, 주요 지표와 쿼리, 대시보드 위치), 알림 연동. **첫 스킬을 실제로 검증하는 곳** |
-| team-prompt-builder (기존) | 보류. 나중에 메트릭 화면 후보 |
+| `kit/skills/` | 팀 스킬 원본 10개 (아래 4절) |
+| `kit/context/AGENTS.md` | 팀 공통 원칙. 팀원 모든 AI 대화에 들어감 (안전, 작업 방식, 키트 사용법, 분석, 성능, 커밋) |
+| `kit/insights/patterns.json` | 화면의 "스킬 후보 추천"에 쓰는 반복 작업 키워드 |
+| `cli/` | 배포 CLI `kit` (Java, 5절). 빌드 도구는 이 폴더 안에만 둔다 |
+| `dist/kit.jar` | 배포용 빌드 결과. 팀원은 이걸 git으로 받아 빌드 없이 실행 |
+| `evals/<스킬>/scenarios/` | 시나리오 (총 27개), `verified.json` (최근 결과), `grader-tests/` (채점기 검증용 실제 답변) |
+| `tools/eval/` | `run.py`(실행기), `grade.py`(채점기), `test_grader.py`(채점기·시나리오 검사) |
+| `tools/validate_skills.py` | 스킬 형식 검사 |
+| `tools/release.sh`, `tools/check_dist.py` | 배포 준비, 배포 jar와 소스 대조 |
+| `install.sh`, `get.sh`, `get.ps1`, `INSTALL-FOR-AI.md` | 설치 (macOS·Linux 한 줄, Windows PowerShell, AI가 대신 설치할 때의 순서) |
+| `.github/workflows/` | CI (6절) |
+| `CONTRIBUTING.md` | 스킬·시나리오 추가 안내 |
 
-## 5. 기술 결정 (추천안, 미확정 항목 포함)
-
-| 주제 | 결정 / 추천 |
-|---|---|
-| 주입 방식 | **CLI + 스킬(중심) + MCP(보조, 회사 도구에 실시간 접근할 때만)**. 프로젝트 스킬만으로는 전사 배포가 안 된다 |
-| CLI 언어 | **Java 17 + Gradle + picocli로 확정** (작업자가 Java 개발자이고 팀도 유지보수하기 쉬움). 배포는 jar 또는 GraalVM native-image(방식 미확정). **Gradle 프로젝트는 2단계에서 `cli/` 폴더 안에만 만든다.** 0~1단계는 빌드 도구 없이 Markdown 스킬과 셸 스크립트만으로 진행한다 |
-| 레포 형식 | IDE 템플릿이나 Gradle 없이 빈 폴더 + `git init`으로 시작한다 |
-| 스킬 형식 | Agent Skills 오픈 표준(`SKILL.md`)을 따르고 원본은 하나로 관리한다 |
-| 최신화 | Git 버전 태그를 붙이고, `kit sync`를 자동 실행(세션 시작 훅 또는 주기 실행)한다. 설치된 버전은 lock 파일에 기록한다 |
-| 평가 | 스킬마다 eval 세트(입력 예시와 확인 항목)를 둔다. 스킬을 바꾸는 PR은 CI에서 사람 없이 실행해 검증하고, 통과해야만 배포한다 |
-| 메트릭 | 1순위 도구 훅, 2순위 OpenTelemetry. 훅이 없는 도구는 스킬 안에서 기록 스크립트를 호출해 보완한다 |
-
-## 6. 도구별 차이 (공식 문서로 확인됨)
-
-| | Codex | Claude Code | Gemini CLI |
-|---|---|---|---|
-| 지침 파일 | `AGENTS.md` (기본, 32 KiB 제한) | `CLAUDE.md`. `@AGENTS.md`로 가져오는 방식 권장 | `GEMINI.md`. `settings.json`의 `context.fileName`에 AGENTS.md 지정 가능 |
-| 사용자 스킬 경로 | `~/.agents/skills/` | `~/.claude/skills/` | `~/.gemini/skills/` 또는 `~/.agents/skills/` |
-| 프로젝트 스킬 경로 | `.agents/skills/` | `.claude/skills/` | `.gemini/skills/` 또는 `.agents/skills/` |
-| 호출 | `$name`, 자동 선택 | `/name`, 자동 선택 | 자동 선택(`activate_skill`, **사용자 확인 프롬프트**가 뜸) |
-| 사람 없이 실행 | `codex exec --json --output-schema` | `claude -p --output-format json` (`/name` 확장됨) | `gemini -p --output-format …` |
-| MCP 설정 | `~/.codex/config.toml` | Claude 설정 / `.mcp.json` | `~/.gemini/settings.json` |
-
-→ 어댑터 역할은 하나의 원본(스킬, AGENTS.md, MCP 정의)을 **도구별 경로와 설정 형식으로 변환해 설치**하는 것이다.
-
-## 7. 로드맵
-
-| 단계 | 내용 | 완료 기준 |
+## 4. 스킬 10개
+| 스킬 (한글 이름) | 핵심 | 시나리오 |
 |---|---|---|
-| **0** ✅ | `incident-analysis` 스킬과 데이터 수집 스크립트를 작성하고, stylehub에서 Claude Code로 검증 | 실제 장애나 지표 이상 3건에서 쓸 만한 분석 결과가 나옴 (로컬 환경이라 k6로 만든 이상 상황 3건으로 대체) |
-| 0.5 ✅ | 분석 → 승인 → 수정 → 전후 증거 → PR 흐름 시험 | 같은 시나리오 전후 수치로 개선 증명 |
-| 1 ✅ | team-ai-kit 레포 구조와 공통 AGENTS.md 작성, 스킬 형식 검증 CI | `skills-ref validate` 통과 (2026-11-25 CI #1) |
-| 2 ✅ | **CLI MVP**: `kit install / sync / doctor`. Claude와 Codex 지원 | 새 PC에서 명령 하나로 스킬·지침이 설치됨 (2026-11-26, `install.sh`로 실제 PC 설치 → 다른 폴더의 새 세션에서 스킬 인식 확인. MCP 설정은 3단계 이후로 미룸) |
-| 3 ✅ | 자동 sync, 버전 고정과 롤백, 훅 기반 사용 추적 | 스킬을 수정하면 팀원 환경에 자동 반영되고 사용 기록이 남음 (2026-11-27 v0.5.0: Claude SessionStart 훅으로 6시간마다 sync, kit 명령 자기 갱신, pin/rollback, PostToolUse(Skill)·UserPromptExpansion 훅으로 ~/.kit/usage.jsonl 기록. 팀 단위 집계와 Codex 훅은 미구현: Codex만 쓰는 팀원은 수동 sync) |
-| 4 ✅ | eval 파이프라인 | 스킬 PR이 eval을 통과해야만 배포됨 (2026-11-27 v0.6.0: 장애 당시 기록을 고정 데이터로 만든 시나리오 3개, 스킬 스크립트의 KIT_EVAL_FIXTURES 모드, 채점기와 과거 실제 답변 5개로 채점기 검증, CI evals.yml. 6fc7cf8: 생성형 스킬용 `files`·`script` 검사, 시나리오별 허용 도구, 시나리오 없는 스킬은 CI 실패. 지금은 키 없이 도는 검사(형식, 채점기, 시나리오 필수)만 CI에서 돌고, AI eval은 내 PC에서 실행) |
-| 5 | 팀원 온보딩과 팀 단위 운영 | 2명 이상이 실제로 사용. ① 회사 GitHub 조직(비공개)으로 이전, CODEOWNERS로 스킬 승인자 지정, CI에 회사 계정 키 등록(AI eval) + 브랜치 보호(PR 필수, eval 통과 필수). 팀원이 고친 스킬도 시험을 거쳐야만 배포되게 하는 것이 목적 ② 설치 간소화(빌드된 jar 배포, 팀원 PC에 JDK 불필요: tools/release.sh + dist/kit.jar 준비됨, 첫 적용은 다음 배포 v0.7.0) ③ 성능 개선 스킬 묶음(query-analysis, k6-scenario-generator, perf-report. 시나리오와 함께) ④ 팀 단위 사용·평가 집계 ⑤ Gemini 어댑터, Codex 훅 |
-| 6 (진행) | 자동 실행 | 알림 webhook → 사람 없이 `claude -p`로 분석 → 결과 전송. 2026-11-28 `kit watch` 구현(토큰 보호 웹훅, 쿨다운·하루 한도, 읽기 전용 도구, 비밀값 읽기 차단, 결과 파일·데스크톱 알림·Slack 선택). 남은 것: stylehub Grafana 연락처에 연결해 실제 알림으로 시험, 회사 계정 인증·라이선스 확인(8절 2번) |
-| 7 | 전 직군 확대 | 프론트엔드를 포함한 모든 개발자와 비개발자가 사용. 비개발자는 터미널 없이 Claude 앱 조직 배포(회사 플랜 지원 여부 확인 필요)로 같은 스킬 원본을 받음 |
+| incident-analysis (장애 원인 분석) | 지표·DB·로그로 장애 원인 찾기, 읽기 전용 | 3 |
+| query-analysis (쿼리 분석) | 실행 계획·인덱스로 느린 쿼리 원인과 개선안 | 3 |
+| k6-scenario-generator (부하 테스트 작성) | 프로젝트 관례대로 k6 스크립트 (실행은 사람이) | 3 |
+| perf-report (성능 보고서) | 전후 기록으로 문제 → 원인 → 변경 → 결과 → 한계 | 3 |
+| commit-pr-writer (커밋·PR 작성) | 변경을 읽고 관례대로 커밋 메시지·PR 설명 | 2 |
+| code-review (코드 리뷰) | 버그·보안·트랜잭션·성능 문제를 근거와 함께 | 2 |
+| test-code-generator (테스트 코드 작성) | JUnit 테스트 작성·실행, 명세와 다른 구현은 알림 | 2 |
+| contact-db-check (연락처 DB 점검) | CSV 중복·누락·형식 오류 (원본은 안 고침) | 3 |
+| mail-campaign (메일 발송 준비) | 이미 보낸 사람·수신 거부를 뺀 목록과 초안 (발송은 사람이) | 3 |
+| company-research (채용 기업 조사) | 공개 정보만 출처·확인일과 함께 정리 | 3 |
 
-## 8. 미확인 항목 (POC가 필요하며, 지원된다고 단정하지 않음)
-1. Codex와 Gemini의 **훅 형식**과 텔레메트리(OpenTelemetry) 지원 여부
-2. 회사 계정으로 사람 없이 서버나 자동 실행을 해도 되는지(인증·라이선스)
-3. 회사 플랜에서 Gemini CLI를 쓸 수 있는지. 공식 문서에 따르면 2026-06-18부터 무료 티어와 Google One 사용자는 Antigravity CLI로 대체되었다
-4. Gemini를 사람 없이 실행할 때 `activate_skill` 확인 프롬프트가 어떻게 처리되는지
-5. Codex `exec`에서 `$name`으로 명시 호출이 되는지
-6. ~~Claude Code가 심링크로 연결한 스킬 폴더를 인식하는지~~ → **확인됨**: 프로젝트 `.claude/skills/`(2026-11-25)와 사용자 `~/.claude/skills/`(2026-11-26) 모두 심링크 스킬을 인식. `~/.claude/CLAUDE.md`의 `@~/...` import도 동작. Codex는 문서상 `~/.agents/skills/` 링크 지원, AGENTS.md import는 미지원 (`docs/cli-design.md` 8절)
-7. 도구 전용 frontmatter 필드를 다른 도구가 오류 없이 무시하는지
+- SKILL.md 본문 위쪽의 `> 이름:`, `> 핵심:`, `> 요약:` 줄은 화면(kit ui)이 카드에 쓰는 값이다
+- 마지막 세 개(연락처·메일·기업 조사)를 팀 키트에 계속 둘지는 아직 결정하지 않았다
 
-## 9. 권장 구조
-0~1단계에는 `kit/`, `docs/`, `evals/`만 있으면 된다. `cli/`(Gradle)는 2단계에서 추가한다.
+## 5. CLI `kit` (Java)
+- JDK 17로 개발, `--release 8`로 빌드 → **Java 8 이상 어디서나 실행**. picocli, Jackson, JDK 내장 HTTP 서버
+- 패키지: `command/`(명령), `core/`(설치·동기화·잠금 파일·자체 업데이트 등), `adapter/`(도구별 경로·형식), `ui/`(화면 서버·데이터)
+
+| 명령 | 하는 일 |
+|---|---|
+| `kit install` / `sync` / `doctor` / `list` | 설치, 최신으로 맞추기(새로 깐 AI 도구도 자동 감지), 점검, 버전·스킬·사용 통계·검증 결과 |
+| `kit ui` | 브라우저 화면 (127.0.0.1, 실행마다 바뀌는 토큰). Windows는 시작 메뉴 "팀 AI 키트" |
+| `kit skill enable/disable <이름>` | 내 AI에서만 스킬 켜기·끄기 |
+| `kit auto on/off` | Claude Code 훅: 세션 시작 때 6시간마다 자동 업데이트 + 스킬 사용 기록 |
+| `kit pin` / `unpin` / `rollback` | 버전 고정, 직전 버전으로 되돌리기 |
+| `kit uninstall [--purge]` | 키트가 설치한 것만 제거 (화면의 "초기화"와 같음) |
+| `kit init` | 프로젝트를 훑어 AGENTS.md 초안 (비밀값 파일·비밀번호 줄은 읽지 않음) |
+| `kit export` | 웹 AI(claude.ai·ChatGPT·Gemini)에 올릴 묶음, 바뀐 스킬 알림 |
+| `kit watch --project <폴더> [--listen-all]` | Grafana 알림 웹훅 → incident-analysis로 자동 분석 → `~/.kit/alerts/`, 데스크톱 알림, `~/.kit/slack-webhook`이 있으면 Slack 요약 |
+
+- 사용자 PC의 파일: `~/.kit/repo`(받아 둔 저장소), `~/.kit/bin`(kit, kit.jar, Windows는 kit.cmd), `~/.kit/kit.lock.json`(설치 기록), `~/.kit/usage.jsonl`(사용 기록, 요청 내용 없음), `~/.kit/ratings.json`(평가), `~/.kit/alerts/`(자동 분석 결과)
+
+### 도구별 설치 위치 (어댑터)
+| 도구 | 스킬 | 공통 원칙 | 검증 |
+|---|---|---|---|
+| Claude Code | `~/.claude/skills/` | `~/.claude/CLAUDE.md`에 import 한 줄 (관리 구역) | macOS ✅ |
+| Antigravity | `~/.gemini/config/skills/` (예전 IDE `~/.gemini/antigravity/skills/`) | `~/.gemini/GEMINI.md` 관리 구역 | Windows ✅ |
+| Gemini CLI | `~/.gemini/skills/` | `~/.gemini/GEMINI.md` (Antigravity와 같은 구역 공유) | 검증 전 |
+| Codex | `~/.agents/skills/` | `~/.codex/AGENTS.md` 관리 구역 (복사) | 검증 전 |
+
+- 관리 구역: `<!-- team-ai-kit:start -->` ~ `<!-- team-ai-kit:end -->`. 이 구역만 바꾸고 사용자가 쓴 내용은 그대로 둔다. 처음 바꿀 때 백업
+- Windows는 링크(심볼릭 링크) 대신 복사로 설치한다
+
+## 6. 검증과 CI
+```bash
+python3 tools/validate_skills.py          # 스킬 형식
+python3 tools/eval/test_grader.py         # 채점기·시나리오 검사 (AI 호출 없음)
+python3 tools/eval/run.py --skill <이름>  # AI 실행 평가 (claude CLI 로그인 필요, 구독 사용량 사용)
+cd cli && sh gradlew test                 # CLI 단위 테스트 29~30개
 ```
-team-ai-kit/
-├── AGENTS.md                         # 이 레포에서 작업할 때의 규칙
-├── CLAUDE.md                         # @AGENTS.md
-├── docs/HANDOFF.md                   # 이 문서
-├── kit/
-│   ├── context/AGENTS.md             # 팀원에게 배포할 공통 지식
-│   ├── skills/incident-analysis/
-│   │   ├── SKILL.md
-│   │   ├── scripts/                  # 메트릭·로그 수집
-│   │   └── references/
-│   └── mcp/servers.yaml              # 도구에 상관없는 MCP 정의(원본)
-├── cli/                              # (2단계) Java 17 + Gradle + picocli: kit install/sync/doctor + adapters/{claude,codex,gemini}
-└── evals/incident-analysis/          # 입력 예시와 확인 항목
-```
+- **AI 실행 평가**: 시나리오의 요청을 `claude -p`로 AI에게 실제로 시키고, AI의 답변·실행 명령·만든 파일을 `case.json`의 확인 항목(있어야/없어야 할 말, 금지 명령, 파일 내용, 확인 스크립트 종료 코드)으로 기계적으로 채점한다
+  - PC에 설치된 같은 이름 스킬은 시험 동안 자동으로 껐다가 다시 켠다 (안 그러면 설치본을 시험하게 됨)
+  - 사용량 한도·설치본 사용 같은 시험 환경 문제는 스킬 실패가 아니라 "환경 문제"로 분리하고 `verified.json`에 남기지 않는다
+- **채점기 검증**: `grader-tests/`의 실제 AI 답변(사람이 먼저 판정)을 채점기가 같은 판정으로 내리는지 확인 (5/5)
+- **CI (PR마다)**: `형식 검사`, `채점기·시나리오 검사`(시나리오 없는 스킬이면 실패), `CLI 테스트`가 **브랜치 보호의 필수 검사**. AI 실행 평가는 `ANTHROPIC_API_KEY` 비밀값이 있을 때만 CI에서 돌고 지금은 꺼져 있어, 관리자가 배포 전에 로컬에서 돌린다
+- **태그 푸시 시**: `배포 jar 검사`가 `dist/kit.jar`와 소스가 같은지 대조
+- main은 PR로만 바뀐다. 저장소 관리자는 우회 가능(배포 커밋·태그를 직접 올리기 위해)
 
-## 10. 다음 작업 (2026-11-28 갱신)
-1. 관리자가 먼저 실제로 써 보기 (성능·커밋·리뷰·테스트 스킬을 평소 작업에) → 쓸 만하면 팀원 1명에게 권함
-2. 저장소 공개 전환 (HTTPS 설치, 한 줄 설치·말로 설치가 동작하려면 필요)
-3. Codex·Gemini CLI 실사용 검증 (유료 계정이 있는 팀원 온보딩 때)
-4. 팀 단위 사용·평가 집계, 회사 조직 이전 (사용자가 생긴 뒤)
-5. 보류: contact-db-check, mail-campaign, company-research 스킬을 팀 키트에 계속 둘지 결정
+## 7. 배포 절차
+1. 변경 커밋 (한글 Conventional Commits, 본문 불릿)
+2. `CHANGELOG.md` 맨 위에 `## v0.x.y (날짜)` 절: 팀원이 알아야 할 것만 사람이 읽는 말로 (업데이트 때 그대로 보여 줌)
+3. `tools/release.sh 0.x.y` → 버전 변경·테스트·빌드·`dist/kit.jar` 교체·검사 (커밋·태그는 안 함)
+4. CHANGELOG·`cli/build.gradle`·`dist/kit.jar`를 같은 커밋으로 → `git tag v0.x.y` → main과 태그 푸시
+- 버전은 `--sort=-v:refname`으로 고르므로 v0.10.0이 v0.9.0보다 최신으로 잡힌다
 
-## 11. 참고 자료
-- 도구별 상세 조사(비교표, 로딩 원리, 어댑터 범위): team-prompt-builder 레포의 `docs/01-research-and-mvp.md`. 단, 이 문서의 대시보드 중심 MVP 부분은 **폐기된 방향**이다.
+## 8. 꼭 알아야 할 함정 (실제로 겪은 것)
+| 증상 | 원인 | 지금의 처리 |
+|---|---|---|
+| Windows에서 업데이트해도 옛 화면 | 실행 중인 `kit.jar`를 Windows가 잠가 교체 실패 (화면 프로그램도 자기 파일을 잠금) | 새 jar를 `kit.jar.new`로 받아 두고, 다음 실행 때 그 버전으로 대신 실행, 끝나면 교체 재시도 |
+| Windows 설치가 멈춤 | 링크 생성에 관리자 권한·개발자 모드 필요 | 복사로 설치, 이후 갱신도 복사 방식 |
+| Windows에서 `kit` 명령 인식 안 됨 | PATH 변경이 이미 열린 창에 반영 안 됨 | 새 창·재로그인. 시작 메뉴 바로가기로 화면 열기 |
+| 화면이 새 버전을 모름 | 받아 둔 저장소만 봤음 | 화면을 열면 뒤에서 `git fetch` (5분에 한 번) |
+| 평가가 엉뚱한 버전을 시험 | 설치된 같은 이름 스킬이 먼저 불림 | 시험 동안 설치본 끄기 + 환경 검사 |
+| 사용 통계에 평가 세션이 섞임 | 평가도 훅을 탐 | `KIT_EVAL_FIXTURES`·작업 폴더 이름으로 제외 |
+| 자동 분석이 DB를 못 봄 | 접속 설정을 명령 앞에 붙이면 허용 목록에 안 맞음, 백그라운드 PATH | 프로젝트 AGENTS.md의 `INCIDENT_DB_*`·`PROM_URL`을 읽어 환경 변수로 주입, 흔한 설치 경로 보강 |
+| AI 도구가 엉뚱한 저장소를 설치하려 함 | 링크가 잘렸을 때 추측으로 다른 플러그인을 권함 | `INSTALL-FOR-AI.md`에 "추측으로 다른 저장소를 설치하지 않는다", README 맨 위 AI용 안내 |
 
-## 출처
-- Agent Skills 명세: https://agentskills.io/specification
-- Claude Code: https://code.claude.com/docs/en/skills · /memory · /headless
-- Codex: https://learn.chatgpt.com/docs/build-skills · /agent-configuration/agents-md · /non-interactive-mode
-- Gemini CLI: https://geminicli.com/docs/cli/skills/ · /gemini-md/ · /headless
+## 9. 작업 규칙
+- 스킬 frontmatter는 `name`, `description`만. SKILL.md 500줄 이하, 프로젝트별 값은 스킬에 넣지 않음
+- 스크립트는 읽기 전용이 기본, 쓰기·발송은 사람 승인 절차를 스킬에 적음
+- 공개 저장소다. 커밋 메시지·문서에 개인 정보·개인 경로를 넣지 않는다
+- 비밀값(`.env`, 접속 정보 파일, 토큰)은 열거나 출력하지 않는다
+- 자세한 규칙: `AGENTS.md`(이 저장소), `kit/context/AGENTS.md`(팀원에게 배포되는 원칙)
+
+## 10. 지금 상태와 다음 할 일
+**된 것**: 설치(링크 한 문장·한 줄·Windows), 자동 업데이트(훅·화면 버튼·말로), 스킬 10개와 시나리오 27개 통과, CI·브랜치 보호, 화면(한 줄 요약 → 펼침 → 자세히, AI 에이전트, 사용 현황, 자동 분석), 알림 자동 분석(실제 Grafana 알림으로 확인)
+
+**다음 (우선순위)**
+1. 관리자 실사용 1주 → 틀린 사례를 시나리오로
+2. 팀원 1명 온보딩 (MVP 완료 기준: 2명 이상 실사용)
+3. 실사용 검증: Gemini CLI, Windows의 Claude Code(특히 자동 업데이트 훅), Codex(유료 계정 필요), 웹 AI
+4. 팀용 확장: 팀원 스택에 맞춘 지표·DB 스크립트, 공용 서버에서 `kit watch` + 팀 Slack, 팀 단위 사용·평가 집계
+5. 미해결: Windows 시작 메뉴 바로가기 자동 생성이 첫 시험에서 실패 (원인 미확인, 지금은 실패 이유를 표시함)
+
+## 11. 확인이 필요한 것 (단정하지 말 것)
+- Codex·Gemini의 훅 지원 여부 (지금 사용 기록은 Claude Code만)
+- 회사 계정으로 사람 없이 자동 실행해도 되는지 (인증·라이선스)
+- 회사 플랜에서 Gemini CLI를 쓸 수 있는지 (무료 티어는 Antigravity로 대체됐다는 공지가 있었음)
