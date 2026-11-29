@@ -67,6 +67,7 @@ public final class UiData {
         m.put("recommendations", new Recommender(env).recommend(sessions, dismissed()));
         m.put("metrics", new Metrics(env).read());
         m.put("usageDaily", usageDaily(8));
+        m.put("alerts", alerts(20));
         return m;
     }
 
@@ -449,6 +450,65 @@ public final class UiData {
             out.add(n);
         }
         return out;
+    }
+
+    /** kit watch 가 남긴 자동 분석 결과 (~/.kit/alerts/*.md, 최근 것부터) */
+    private List<Map<String, Object>> alerts(int limit) throws IOException {
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        Path dir = env.kitDir().resolve("alerts");
+        if (!Files.isDirectory(dir)) {
+            return out;
+        }
+        List<Path> files = new ArrayList<Path>();
+        try (java.nio.file.DirectoryStream<Path> ds = Files.newDirectoryStream(dir, "*.md")) {
+            for (Path f : ds) {
+                files.add(f);
+            }
+        }
+        files.sort((x, y) -> y.getFileName().toString().compareTo(x.getFileName().toString()));
+        for (Path f : files.subList(0, Math.min(limit, files.size()))) {
+            String text = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
+            out.add(alertItem(f.getFileName().toString(), text));
+        }
+        return out;
+    }
+
+    public static Map<String, Object> alertItem(String fileName, String text) {
+        Map<String, Object> a = new LinkedHashMap<String, Object>();
+        String title = "자동 분석";
+        String summary = "";
+        String cause = "";
+        String meta = "";
+        String section = "";
+        StringBuilder sum = new StringBuilder();
+        for (String line : text.split("\\R")) {
+            if (line.startsWith("# 자동 분석:")) {
+                title = line.substring("# 자동 분석:".length()).trim();
+            } else if (line.startsWith("> ") && meta.isEmpty()) {
+                meta = line.substring(2).trim();
+            } else if (line.startsWith("## ")) {
+                section = line.substring(3).trim();
+            } else if (line.startsWith("### 1.") && cause.isEmpty()) {
+                cause = line.substring(6).replaceAll("\\s+—\\s+가능성.*$", "").replace("`", "").trim();
+            } else if (section.startsWith("요약") && !line.trim().isEmpty() && sum.length() < 600) {
+                sum.append(sum.length() == 0 ? "" : " ").append(line.trim());
+            }
+        }
+        summary = sum.toString().replace("**", "");
+        String stamp = fileName.length() >= 15 ? fileName.substring(0, 15) : "";   // yyyyMMdd-HHmmss
+        String time = null;
+        if (stamp.matches("\\d{8}-\\d{6}")) {
+            time = stamp.substring(0, 4) + "-" + stamp.substring(4, 6) + "-" + stamp.substring(6, 8) + "T"
+                    + stamp.substring(9, 11) + ":" + stamp.substring(11, 13) + ":" + stamp.substring(13, 15);
+        }
+        a.put("file", fileName);
+        a.put("title", title);
+        a.put("time", time);
+        a.put("meta", meta);
+        a.put("cause", cause);
+        a.put("summary", summary);
+        a.put("body", text.length() > 60000 ? text.substring(0, 60000) : text);
+        return a;
     }
 
     /** 최근 days일의 날짜별 스킬 사용 횟수와 그 앞 days일 합계 (AI 사용 현황 그래프용) */

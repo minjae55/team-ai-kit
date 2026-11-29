@@ -149,6 +149,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
         </div>
         <div class="card" id="usageCard"></div>
       </div>
+      <div id="alertsWrap"></div>
       <div id="systemWrap"></div>
       <div class="h2"><b>✨ 스킬로 만들면 좋을 작업</b><button class="ghost" onclick="go('library')">전체 보기 →</button></div>
       <div id="homeRecs"></div>
@@ -170,7 +171,9 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
           <div class="more">웹 AI는 자동으로 갱신할 수 없어서, 올릴 묶음을 만들고 바뀐 스킬을 알려 드려요. 웹에서는 내 PC 스크립트(DB 조회 등)를 실행할 수 없어요.
             <div style="margin-top:10px"><button class="primary" onclick="event.stopPropagation();act('웹 AI용 묶음 만들기', '/api/export', {}, this)">묶음 만들기 · 바뀐 스킬 확인</button></div></div></div>
         <div class="card item" onclick="toggle(this,event)"><div style="display:flex;align-items:center;gap:12px"><div class="tico teal" style="margin:0">🔔</div><div style="flex:1"><b>알림 자동 분석</b><div class="one">Grafana 알림이 오면 원인을 자동으로 분석</div></div><span class="chev">▶</span></div>
-          <div class="more">터미널에서 <code>kit watch --project &lt;프로젝트 폴더&gt; --listen-all</code>을 켜 두고, 화면에 나온 주소를 Grafana 연락처(webhook)에 넣으면 돼요. 읽기 전용으로 분석하고, 같은 알림은 30분에 한 번만 분석해요. 결과는 <code>~/.kit/alerts/</code>에 남아요.</div></div>
+          <div class="more">터미널에서 <code>kit watch --project &lt;프로젝트 폴더&gt; --listen-all</code>을 켜 두고, 화면에 나온 주소를 Grafana 연락처(webhook)에 넣으면 돼요. 읽기 전용으로 분석하고, 같은 알림은 30분에 한 번만 분석해요. 결과는 홈의 "자동 분석"과 <code>~/.kit/alerts/</code>에 남아요.
+            <br>Slack에도 원인 요약을 보내려면 Slack 웹훅 주소를 <code>~/.kit/slack-webhook</code> 파일에 넣어 두세요 (kit watch가 자동으로 써요).
+            <div id="agentAlerts" style="margin-top:10px"></div></div></div>
       </div>
     </section>
 
@@ -330,9 +333,29 @@ function renderHome() {
     </div>`).join("") || `<div class="empty">켜진 스킬이 없어요</div>`;
   $("recent").innerHTML = S.activity.slice(0, 5).map(activityItem).join("") || `<div class="empty">최근 활동이 없어요</div>`;
   renderUsage();
+  renderAlerts();
   renderSystem();
   const recs = S.recommendations.slice(0, 2);
   $("homeRecs").innerHTML = recs.length ? `<div class="grid-cards">${recs.map(recCard).join("")}</div>` : `<div class="empty">지금은 추천할 반복 작업이 없어요</div>`;
+}
+
+/** 자동 분석(kit watch) 결과: 한 줄(알림·원인) → 펼치면 요약 → "자세히"는 전체 분석 */
+function alertItem(a, i) {
+  return `<div class="item" onclick="toggle(this,event)"><div class="row"><span class="dot" style="background:var(--red)"></span>
+      <div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b style="font-size:14px">${esc(a.title)}</b>${a.cause ? `<span class="sub"> · ${esc(a.cause)}</span>` : ""}</div>
+      <span class="mut">${esc(ago(a.time))}</span><span class="chev">▶</span></div>
+    <div class="more"><div style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(a.summary || "요약이 없어요")}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="mut">${esc(a.meta)}</span><button class="ghost" onclick="openAlert(${i})">자세히 →</button></div></div></div>`;
+}
+function openAlert(i) {
+  const a = (S.alerts || [])[i]; if (!a) return;
+  modal(`<div style="display:flex;align-items:center;gap:10px"><span class="chip red">자동 분석</span><span class="mut">${esc(ago(a.time))} · ${esc(a.file)}</span></div>${mdToHtml(a.body)}`);
+}
+function renderAlerts() {
+  const list = S.alerts || [];
+  $("alertsWrap").innerHTML = list.length ? `<div class="card" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b style="font-size:17px">🔔 자동 분석</b><span class="mut">알림이 오면 kit watch가 원인을 분석해요</span></div>
+      ${list.slice(0, 5).map(alertItem).join("")}</div>` : "";
 }
 
 function renderUsage() {
@@ -414,6 +437,8 @@ function renderLibrary() {
 }
 
 function renderAgents() {
+  const al = S.alerts || [];
+  $("agentAlerts").innerHTML = al.length ? `<span class="mut">최근 분석 ${al.length}건 · 마지막 ${esc(ago(al[0].time))}: ${esc(al[0].title)}</span> <button class="ghost" onclick="openAlert(0)">보기 →</button>` : `<span class="mut">아직 분석한 알림이 없어요</span>`;
   const tools = S.tools || [];
   $("agents").innerHTML = tools.map(t => {
     const st = t.installed ? (t.rules === false ? `<span class="chip amber">● 원칙 연결 없음</span>` : `<span class="chip green">● 연결됨</span>`)

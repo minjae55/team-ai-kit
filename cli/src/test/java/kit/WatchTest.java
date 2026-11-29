@@ -73,9 +73,20 @@ class WatchTest {
         Path project = Files.createDirectories(tmp.resolve("project"));
         Path fake = tmp.resolve("fake-claude.sh");
         Files.write(fake, ("#!/bin/sh\npwd > \"" + tmp.resolve("cwd.txt") + "\"\ncat <<'J'\n"
-                + "{\"type\":\"result\",\"result\":\"## 요약\\n인덱스가 숨김 처리됨\\n## 원인 후보\\n1. INVISIBLE\",\"num_turns\":5,\"total_cost_usd\":0.3}\nJ\n")
+                + "{\"type\":\"result\",\"result\":\"## 요약\\n인덱스가 숨김 처리됨\\n## 원인 후보\\n### 1. INVISIBLE — 가능성 높음\",\"num_turns\":5,\"total_cost_usd\":0.3}\nJ\n")
                 .getBytes(StandardCharsets.UTF_8));
         fake.toFile().setExecutable(true);
+        // 가짜 Slack: ~/.kit/slack-webhook 파일만 있으면 kit watch 가 알아서 요약을 보낸다
+        java.util.concurrent.atomic.AtomicReference<String> slack = new java.util.concurrent.atomic.AtomicReference<String>();
+        com.sun.net.httpserver.HttpServer fakeSlack = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        fakeSlack.createContext("/", ex -> {
+            slack.set(new String(readAll(ex.getRequestBody()), StandardCharsets.UTF_8));
+            ex.sendResponseHeaders(200, -1);
+            ex.close();
+        });
+        fakeSlack.start();
+        Files.createDirectories(home.resolve(".kit"));
+        Files.write(home.resolve(".kit/slack-webhook"), ("http://127.0.0.1:" + fakeSlack.getAddress().getPort() + "/hook").getBytes(StandardCharsets.UTF_8));
         kit.command.WatchCommandTestHook.prepare();
         int code = Main.run(new String[]{"--home", home.toString(), "watch", "--project", project.toString(), "--port", "47491",
                 "--claude", fake.toString(), "--no-notify"});
@@ -104,9 +115,30 @@ class WatchTest {
             assertTrue(doc.contains("인덱스가 숨김 처리됨") && doc.contains("A=72") && doc.contains("5턴"), doc);
             assertEquals(project.toRealPath().toString(), new String(Files.readAllBytes(tmp.resolve("cwd.txt")), StandardCharsets.UTF_8).trim(),
                     "프로젝트 폴더에서 실행");
+            for (int i = 0; i < 50 && slack.get() == null; i++) {
+                Thread.sleep(100);
+            }
+            assertNotNull(slack.get(), "Slack 으로 보냄");
+            assertTrue(slack.get().contains("자동 분석: 슬로우 쿼리 발생") && slack.get().contains("INVISIBLE") && slack.get().contains("인덱스가 숨김"), slack.get());
+
+            java.util.Map<String, Object> item = kit.ui.UiData.alertItem(files.get(0).getFileName().toString(), doc);
+            assertEquals("슬로우 쿼리 발생", item.get("title"));
+            assertEquals("INVISIBLE", item.get("cause"));
+            assertTrue(String.valueOf(item.get("summary")).contains("인덱스가 숨김"), String.valueOf(item.get("summary")));
         } finally {
             kit.command.WatchCommandTestHook.stop();
+            fakeSlack.stop(0);
         }
+    }
+
+    static byte[] readAll(java.io.InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
     }
 
     static int post(String url, String body) throws Exception {

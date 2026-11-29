@@ -72,7 +72,9 @@ public class WatchCommand extends Common implements Callable<Integer> {
         o.dryRun = dryRun;
         o.claude = claude;
         o.desktopNotify = !noNotify;
-        o.slackWebhookFile = slackFile == null ? null : Paths.get(slackFile);
+        // Slack 웹훅 주소 파일: 옵션으로 주거나, ~/.kit/slack-webhook 이 있으면 자동으로 쓴다 (주소는 화면에 출력하지 않음)
+        Path defaultSlack = env.kitDir().resolve("slack-webhook");
+        o.slackWebhookFile = slackFile != null ? Paths.get(slackFile) : Files.isRegularFile(defaultSlack) ? defaultSlack : null;
         AlertWatch watch = new AlertWatch(env, o);
         String token = token(env);
         ExecutorService worker = Executors.newSingleThreadExecutor();   // 한 번에 하나씩 분석
@@ -130,7 +132,8 @@ public class WatchCommand extends Common implements Callable<Integer> {
         stdout.println("  웹훅 주소: http://" + host + ":" + port + "/alert/" + token);
         stdout.println("    (Grafana가 Docker 안에 있으면 --listen-all 로 띄우고 host.docker.internal 주소를 쓴다)");
         stdout.println("  같은 알림 쿨다운 " + cooldown + "분, 24시간 최대 " + maxPerDay + "번" + (dryRun ? ", 연습 실행(AI 안 부름)" : ""));
-        stdout.println("  결과: " + watch.alertsDir());
+        stdout.println("  결과: " + watch.alertsDir() + " (kit ui 화면의 '자동 분석'에서도 볼 수 있음)");
+        stdout.println("  Slack 요약 보내기: " + (o.slackWebhookFile != null ? "켜짐" : "꺼짐 (켜려면 Slack 웹훅 주소를 ~/.kit/slack-webhook 파일에 넣기)"));
         if (startedForTest != null) {
             serverForTest = server;
             startedForTest.countDown();

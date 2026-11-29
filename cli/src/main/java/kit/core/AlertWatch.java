@@ -271,6 +271,16 @@ public final class AlertWatch {
         return "분석 결과를 받지 못했습니다. claude 출력 끝부분:\n```\n" + raw.substring(Math.max(0, raw.length() - 1500)) + "\n```";
     }
 
+    /** 원인 후보 1번 제목 (없으면 빈 문자열) */
+    static String firstCause(String result) {
+        for (String line : result.split("\n")) {
+            if (line.startsWith("### 1.")) {
+                return line.substring(6).replaceAll("\\s+—\\s+가능성.*$", "").trim();
+            }
+        }
+        return "";
+    }
+
     static String summary(String result) {
         int i = result.indexOf("## 요약");
         String s = i >= 0 ? result.substring(i + 5) : result;
@@ -295,7 +305,9 @@ public final class AlertWatch {
             try {
                 String url = new String(Files.readAllBytes(o.slackWebhookFile), StandardCharsets.UTF_8).trim();
                 Map<String, String> body = new HashMap<String, String>();
-                body.put("text", "*kit 자동 분석: " + a.name + "*\n" + sum + "\n(전체: " + file + ")");
+                String cause = firstCause(result);
+                body.put("text", "🔎 *자동 분석: " + a.name + "*" + (cause.isEmpty() ? "" : "\n*가장 유력한 원인*: " + cause)
+                        + "\n" + sum + "\n_전체 분석은 kit ui 화면의 '자동 분석'에서_");
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 c.setRequestMethod("POST");
                 c.setDoOutput(true);
