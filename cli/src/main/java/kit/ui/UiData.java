@@ -226,6 +226,9 @@ public final class UiData {
             String body = body(env.skillsSource().resolve(name).resolve("SKILL.md"));
             s.put("summary", summary(body, full));
             s.put("displayName", displayName(body, name));
+            String tag = field(body, "> 핵심:");
+            String sm = String.valueOf(s.get("summary"));
+            s.put("tagline", tag != null ? tag : sm.length() > 22 ? sm.substring(0, 22) + "…" : sm);
             s.put("body", body);
             int[] mine = rated.get(name);
             s.put("myUp", mine == null ? 0 : mine[0]);
@@ -277,6 +280,17 @@ public final class UiData {
             }
         }
         return text.trim();
+    }
+
+    /** 본문에서 "> 키:" 로 시작하는 줄의 값 (없으면 null) */
+    static String field(String body, String key) {
+        for (String line : body.split("\\R")) {
+            String t = line.trim();
+            if (t.startsWith(key)) {
+                return t.substring(key.length()).trim();
+            }
+        }
+        return null;
     }
 
     /** 화면에 보일 한글 이름: 본문의 "> 이름:" 줄, 없으면 스킬 id */

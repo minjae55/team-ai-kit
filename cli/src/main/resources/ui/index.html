@@ -331,9 +331,8 @@ function renderHome() {
   $("tiles").innerHTML = top.map(k => `
     <div class="tile item" onclick="toggle(this,event)"><div class="tico ${tone(k.name)}">${svg(iconFor(k.name))}</div>
       <div style="display:flex;align-items:center;gap:6px"><b style="flex:1">${esc(k.displayName || k.name)}</b><span class="chev">▶</span></div>
-      <div class="one">${esc(k.summary)}</div>
-      <div class="mut" style="font-size:11px">${esc(k.name)}</div>
-      <div class="more">${esc(k.description)}<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span class="mut">${k.verifiedTotal ? "검증 " + k.verifiedPassed + "/" + k.verifiedTotal : ""}</span><button class="ghost" onclick="openSkill(${jsq(k.name)})">자세히 →</button></div></div>
+      <div class="one">${esc(k.tagline || k.summary)}</div>
+      <div class="more">${esc(k.summary)}<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span class="mut">${k.verifiedTotal ? "검증 " + k.verifiedPassed + "/" + k.verifiedTotal : ""}</span><button class="ghost" onclick="openSkill(${jsq(k.name)})">자세히 →</button></div></div>
     </div>`).join("") || `<div class="empty">켜진 스킬이 없어요</div>`;
   $("recent").innerHTML = S.activity.slice(0, 5).map(activityItem).join("") || `<div class="empty">최근 활동이 없어요</div>`;
   renderUsage();
