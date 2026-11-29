@@ -94,7 +94,15 @@ public final class UiData {
     }
 
     public List<SessionLog.Session> sessions() throws IOException {
-        return SessionLog.recent(env.home().resolve(".claude").resolve("projects"), 14);
+        List<SessionLog.Session> out = new ArrayList<SessionLog.Session>();
+        for (SessionLog.Session s : SessionLog.recent(env.home().resolve(".claude").resolve("projects"), 14)) {
+            // kit watch 가 사람 없이 돌린 분석은 "자동 분석" 칸에 따로 보이므로 활동·추천에서 뺀다
+            if (s.firstPrompt != null && s.firstPrompt.contains("아래 알림이 방금 왔다")) {
+                continue;
+            }
+            out.add(s);
+        }
+        return out;
     }
 
     /** [나중에]로 숨긴 후보 (~/.kit/ui-state.json) */
@@ -217,6 +225,7 @@ public final class UiData {
             s.put("examples", examples(full));
             String body = body(env.skillsSource().resolve(name).resolve("SKILL.md"));
             s.put("summary", summary(body, full));
+            s.put("displayName", displayName(body, name));
             s.put("body", body);
             int[] mine = rated.get(name);
             s.put("myUp", mine == null ? 0 : mine[0]);
@@ -268,6 +277,57 @@ public final class UiData {
             }
         }
         return text.trim();
+    }
+
+    /** 화면에 보일 한글 이름: 본문의 "> 이름:" 줄, 없으면 스킬 id */
+    static String displayName(String body, String fallback) {
+        for (String line : body.split("\\R")) {
+            String t = line.trim();
+            if (t.startsWith("> 이름:")) {
+                return t.substring("> 이름:".length()).trim();
+            }
+        }
+        return fallback;
+    }
+
+    /** 활동 제목 요약: 시각 메모·붙여 넣은 내용·이미지 표시·주소를 빼고 첫 문장만, 최대 max자 */
+    public static String summarizePrompt(String prompt, int max) {
+        if (prompt == null) {
+            return "";
+        }
+        String t = prompt
+                .replaceAll("(?s)<pasted_content[^>]*>.*?</pasted_content[^>]*>", " (붙여 넣은 내용) ")
+                .replaceAll("\\(현재 시각:[^)]*\\)", " ")
+                .replaceAll("\\[Image[^\\]]*\\]", " ")
+                .replaceAll("https?://\\S+", " ")
+                .replaceAll("\\s+", " ").trim();
+        int cut = -1;
+        for (String sep : new String[]{". ", "? ", "! ", "\n"}) {
+            int i = t.indexOf(sep);
+            if (i > 8 && (cut < 0 || i < cut)) {
+                cut = i + 1;
+            }
+        }
+        if (cut > 0) {
+            t = t.substring(0, cut).trim();
+        }
+        if (t.isEmpty()) {
+            t = "(붙여 넣은 내용)";
+        }
+        return t.length() > max ? t.substring(0, max).trim() + "…" : t;
+    }
+
+    /** 스킬 id → 한글 이름 (활동 요약에 씀) */
+    private Map<String, String> skillNames() {
+        Map<String, String> m = new LinkedHashMap<String, String>();
+        try {
+            for (String name : new Installer(env, null, true).repoSkills()) {
+                m.put(name, displayName(body(env.skillsSource().resolve(name).resolve("SKILL.md")), name));
+            }
+        } catch (IOException ignored) {
+            // 이름을 못 읽으면 id 그대로
+        }
+        return m;
     }
 
     /** 한 줄 요약: 본문의 "> 요약:" 줄, 없으면 설명 첫 문장을 짧게 */
@@ -352,12 +412,14 @@ public final class UiData {
                 bits.add(r.path("metric").asText() + " " + num(r.path("before")) + " → " + num(r.path("after")) + r.path("unit").asText());
             }
             a.put("detail", String.join(" · ", bits));
+            a.put("summary", "성능 개선 · " + c.path("title").asText());
             // 정렬이 세션 시각과 맞도록 comparison.json을 만든 시각(ISO)을 쓴다
             a.put("time", java.time.Instant.ofEpochMilli(Files.getLastModifiedTime(f).toMillis()).toString());
             a.put("project", f.getParent().getParent().getParent().getParent().getFileName().toString());
             out.add(a);
         }
         com.fasterxml.jackson.databind.node.ObjectNode ratings = new Ratings(env).all();
+        Map<String, String> names = skillNames();
         for (SessionLog.Session s : sessions) {
             Map<String, Object> a = new LinkedHashMap<String, Object>();
             a.put("kind", "ai");
@@ -365,7 +427,15 @@ public final class UiData {
             a.put("skills", new ArrayList<String>(s.skills));
             a.put("rating", ratings.path(s.id).path("rating").asText(null));
             a.put("title", s.title.isEmpty() ? s.firstPrompt : s.title);
-            a.put("detail", (s.skills.isEmpty() ? "" : String.join(", ", s.skills) + " · ") + "요청 " + s.prompts + "개");
+            List<String> used = new ArrayList<String>();
+            for (String sk : s.skills) {
+                String k = sk.contains(":") ? sk.substring(sk.lastIndexOf(':') + 1) : sk;
+                used.add(names.containsKey(k) ? names.get(k) : k);
+            }
+            String gist = s.title.isEmpty() ? summarizePrompt(s.firstPrompt, 40) : summarizePrompt(s.title, 40);
+            a.put("summary", (used.isEmpty() ? "" : String.join("·", used) + " · ") + gist);
+            a.put("detail", summarizePrompt(s.firstPrompt, 200));
+            a.put("meta", (used.isEmpty() ? "스킬 안 씀" : "쓴 스킬: " + String.join(", ", used)) + " · 요청 " + s.prompts + "개");
             a.put("time", s.start);
             a.put("project", s.project);
             out.add(a);

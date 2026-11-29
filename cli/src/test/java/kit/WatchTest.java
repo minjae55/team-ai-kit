@@ -53,6 +53,14 @@ class WatchTest {
     }
 
     @Test
+    void activity_summary_strips_noise_and_keeps_first_sentence() {
+        assertEquals("스테이징한 거 리뷰해줘.", kit.ui.UiData.summarizePrompt("(현재 시각: 2026-11-28T10:00)\n\n스테이징한 거 리뷰해줘. 그리고 테스트도", 40));
+        assertEquals("(붙여 넣은 내용) 이거 봐줘", kit.ui.UiData.summarizePrompt("<pasted_content id=\"1\">긴 로그…</pasted_content id=\"1\"> 이거 봐줘", 40));
+        assertEquals("가나다라마바사아자차…", kit.ui.UiData.summarizePrompt("가나다라마바사아자차카타파하", 10));
+        assertEquals("링크 확인해줘", kit.ui.UiData.summarizePrompt("https://example.com/a 링크 확인해줘", 40));
+    }
+
+    @Test
     void same_alert_runs_once_per_cooldown_and_daily_cap_applies() throws Exception {
         AlertWatch.Options o = new AlertWatch.Options();
         o.cooldownMinutes = 30;

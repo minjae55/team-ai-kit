@@ -25,9 +25,11 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .side{position:sticky;top:0;height:100vh;padding:18px 0 18px 18px;display:flex;flex-direction:column}
 .logo{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;padding:6px 12px 0;color:var(--ink)}
 .logo svg{color:var(--blue)}
-.mascot{position:relative;height:96px;margin:6px 0 -30px;z-index:2;pointer-events:none}
-.mascot svg{position:absolute;left:52px;bottom:0;width:128px;height:96px}
-.sidecard{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:42px 12px 12px;display:flex;flex-direction:column;position:relative;z-index:1}
+.mascot{position:relative;height:84px;margin:4px 0 -22px;pointer-events:none}
+.mascot svg{position:absolute;left:50%;transform:translateX(-50%)}
+.mascot .back{bottom:-18px;z-index:0}
+.mascot .paws{bottom:2px;z-index:3}
+.sidecard{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:34px 12px 12px;display:flex;flex-direction:column;position:relative;z-index:1}
 .nav a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;color:var(--sub);text-decoration:none;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:2px}
 .nav a:hover{background:var(--soft)}
 .nav a.on{background:var(--blue-bg);color:var(--blue-ink)}
@@ -101,21 +103,22 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
   <aside class="side">
     <div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><ellipse cx="6" cy="9" rx="2.2" ry="2.8"/><ellipse cx="10" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="9" rx="2.2" ry="2.8"/><path d="M12.2 10.5c-3.3 0-6.2 3.6-6.2 6.4 0 2 1.6 3.1 3.4 3.1 1.2 0 1.9-.6 2.8-.6s1.6.6 2.8.6c1.8 0 3.4-1.1 3.4-3.1 0-2.8-2.9-6.4-6.2-6.4z"/></svg>AI Kit</div>
     <div class="mascot" aria-hidden="true">
-      <svg viewBox="0 0 128 96">
-        <path d="M30 40 L24 12 L46 28 Z" fill="#9aa0a8"/><path d="M98 40 L104 12 L82 28 Z" fill="#9aa0a8"/>
-        <path d="M31 36 L27 18 L41 29 Z" fill="#f4b8c4"/><path d="M97 36 L101 18 L87 29 Z" fill="#f4b8c4"/>
-        <ellipse cx="64" cy="58" rx="42" ry="34" fill="#fbfbfc" stroke="#d9dce3" stroke-width="1.5"/>
-        <path d="M30 44 C34 26 50 22 60 24 C56 34 44 40 30 50 Z" fill="#9aa0a8"/>
-        <path d="M98 44 C94 28 82 22 70 24 C74 32 86 38 98 50 Z" fill="#6f747c"/>
-        <path d="M46 56 q6 -6 12 0" stroke="#3b3f46" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <path d="M70 56 q6 -6 12 0" stroke="#3b3f46" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <ellipse cx="44" cy="66" rx="6" ry="3.5" fill="#f7c6d0" opacity=".8"/><ellipse cx="84" cy="66" rx="6" ry="3.5" fill="#f7c6d0" opacity=".8"/>
-        <path d="M61 63 h6 l-3 3 z" fill="#e58aa0"/>
-        <path d="M64 66 q-4 5 -9 2 M64 66 q4 5 9 2" stroke="#3b3f46" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <path d="M30 62 h-14 M31 67 h-13 M98 62 h14 M97 67 h13" stroke="#b9bdc5" stroke-width="1.4" stroke-linecap="round"/>
-        <ellipse cx="40" cy="90" rx="14" ry="8" fill="#fbfbfc" stroke="#d9dce3" stroke-width="1.5"/><ellipse cx="88" cy="90" rx="14" ry="8" fill="#fbfbfc" stroke="#d9dce3" stroke-width="1.5"/>
-        <path d="M36 88 v4 M41 87 v5 M46 88 v4 M84 88 v4 M89 87 v5 M94 88 v4" stroke="#d9dce3" stroke-width="1.2" stroke-linecap="round"/>
-        <path d="M112 18 l8 -6 M114 28 l10 -2" stroke="#7ea4ff" stroke-width="2.5" stroke-linecap="round"/>
+      <svg class="back" viewBox="0 0 130 96" width="130" height="96">
+        <path d="M24 34 L20 4 L48 22 Z" fill="#8d939c"/><path d="M106 34 L110 4 L82 22 Z" fill="#f4f5f7" stroke="#d9dce3" stroke-width="1.5"/>
+        <path d="M27 29 L24 11 L41 23 Z" fill="#f2b6c3"/><path d="M103 29 L106 11 L89 23 Z" fill="#f2b6c3"/>
+        <ellipse cx="65" cy="44" rx="44" ry="36" fill="#fbfbfc" stroke="#d9dce3" stroke-width="1.5"/>
+        <path d="M23 40 C24 22 40 10 58 11 C54 22 40 30 24 46 Z" fill="#8d939c"/>
+        <path d="M45 38 q6 -7 12 0" stroke="#3b3f46" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M73 38 q6 -7 12 0" stroke="#3b3f46" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="42" cy="48" rx="6" ry="3.6" fill="#f7c6d0" opacity=".85"/><ellipse cx="88" cy="48" rx="6" ry="3.6" fill="#f7c6d0" opacity=".85"/>
+        <path d="M62 44 h6 l-3 3.2 z" fill="#e58aa0"/>
+        <path d="M65 47 q-3.5 4.5 -8 1.8 M65 47 q3.5 4.5 8 1.8" stroke="#3b3f46" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M22 44 h-15 M23 50 h-14 M108 44 h15 M107 50 h14" stroke="#c3c7ce" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M118 12 l7 -6 M120 22 l9 -2" stroke="#7ea4ff" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <svg class="paws" viewBox="0 0 130 30" width="130" height="30">
+        <g fill="#fbfbfc" stroke="#d9dce3" stroke-width="1.5"><ellipse cx="44" cy="15" rx="15" ry="10"/><ellipse cx="86" cy="15" rx="15" ry="10"/></g>
+        <path d="M39 19 v4 M44 18 v5 M49 19 v4 M81 19 v4 M86 18 v5 M91 19 v4" stroke="#cfd3da" stroke-width="1.3" stroke-linecap="round"/>
       </svg>
     </div>
     <div class="sidecard">
@@ -299,7 +302,7 @@ $("q").addEventListener("input", e => { query = e.target.value.trim().toLowerCas
 function openSkill(name) {
   const k = S.skills.find(x => x.name === name); if (!k) return;
   const ex = k.examples.length ? k.examples : [];
-  modal(`<div style="display:flex;align-items:center;gap:12px"><div class="tico ${tone(k.name)}" style="margin:0">${svg(iconFor(k.name))}</div><div><b style="font-size:19px">${esc(k.name)}</b><div class="sub">${esc(k.summary)}</div></div></div>
+  modal(`<div style="display:flex;align-items:center;gap:12px"><div class="tico ${tone(k.name)}" style="margin:0">${svg(iconFor(k.name))}</div><div><b style="font-size:19px">${esc(k.displayName || k.name)}</b> <span class="mut">${esc(k.name)}</span><div class="sub">${esc(k.summary)}</div></div></div>
     ${ex.length ? `<div class="sub" style="margin:14px 0 6px">AI 도구에서 이렇게 말하면 이 스킬이 자동으로 실행돼요</div>
     ${ex.map(e => `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px"><span style="flex:1">"${esc(e)}"</span><button onclick="navigator.clipboard.writeText(${jsq(e)});this.textContent='복사됨'">복사</button></div>`).join("")}` : ""}
     <div class="mut" style="margin:6px 0 4px">직접 부르려면 Claude Code에서 <code>/${esc(k.name)}</code>, Codex에서 <code>$${esc(k.name)}</code></div>
@@ -327,8 +330,9 @@ function renderHome() {
   const top = S.skills.filter(k => k.enabled).sort((a, b) => b.used30 - a.used30).slice(0, 4);
   $("tiles").innerHTML = top.map(k => `
     <div class="tile item" onclick="toggle(this,event)"><div class="tico ${tone(k.name)}">${svg(iconFor(k.name))}</div>
-      <div style="display:flex;align-items:center;gap:6px"><b style="flex:1">${esc(k.name)}</b><span class="chev">▶</span></div>
+      <div style="display:flex;align-items:center;gap:6px"><b style="flex:1">${esc(k.displayName || k.name)}</b><span class="chev">▶</span></div>
       <div class="one">${esc(k.summary)}</div>
+      <div class="mut" style="font-size:11px">${esc(k.name)}</div>
       <div class="more">${esc(k.description)}<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span class="mut">${k.verifiedTotal ? "검증 " + k.verifiedPassed + "/" + k.verifiedTotal : ""}</span><button class="ghost" onclick="openSkill(${jsq(k.name)})">자세히 →</button></div></div>
     </div>`).join("") || `<div class="empty">켜진 스킬이 없어요</div>`;
   $("recent").innerHTML = S.activity.slice(0, 5).map(activityItem).join("") || `<div class="empty">최근 활동이 없어요</div>`;
@@ -419,12 +423,12 @@ function verified(k) {
 }
 function renderLibrary() {
   const order = {unused: 0, used: 1, short: 2, off: 3};
-  const ks = S.skills.filter(k => match(k.name, k.description, k.summary))
+  const ks = S.skills.filter(k => match(k.name, k.displayName, k.description, k.summary))
     .sort((a, b) => (order[a.usage] - order[b.usage]) || (b.used30 - a.used30));
   $("skills").innerHTML = ks.map(k => `
     <div class="card item" onclick="toggle(this,event)">
       <div style="display:flex;align-items:center;gap:12px"><div class="tico ${tone(k.name)}" style="margin:0">${svg(iconFor(k.name))}</div>
-        <div style="flex:1;min-width:0"><b style="font-size:16px">${esc(k.name)}</b><div class="one">${esc(k.summary)}</div></div>
+        <div style="flex:1;min-width:0"><b style="font-size:16px">${esc(k.displayName || k.name)}</b> <span class="mut" style="font-size:11px">${esc(k.name)}</span><div class="one">${esc(k.summary)}</div></div>
         <div class="sw ${k.enabled ? "on" : ""}" role="switch" aria-checked="${k.enabled}" aria-label="${esc(k.name)} 켜기" onclick="act(${jsq(k.name + (k.enabled ? ' 끄기' : ' 켜기'))}, '/api/skill', {name:${jsq(k.name)}, on:${!k.enabled}})"></div></div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:10px">${verified(k)}<span style="flex:1"></span><span class="chev">▶</span></div>
       <div class="more">${esc(k.description)}
@@ -464,11 +468,11 @@ function rateButtons(a) {
   </div>`;
 }
 function activityItem(a) {
-  return `<div class="item" onclick="toggle(this,event)"><div class="row"><span class="dot" style="background:${a.kind === "improve" ? "var(--green)" : "var(--blue)"}"></span><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.title)}</div><span class="mut">${esc(ago(a.time))}</span><span class="chev">▶</span></div>
-    <div class="more">${esc(a.detail)}${a.project ? `<div class="mut">${esc(a.project)}</div>` : ""}${rateButtons(a)}</div></div>`;
+  return `<div class="item" onclick="toggle(this,event)"><div class="row"><span class="dot" style="background:${a.kind === "improve" ? "var(--green)" : "var(--blue)"}"></span><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.summary || a.title)}</div><span class="mut">${esc(ago(a.time))}</span><span class="chev">▶</span></div>
+    <div class="more">${esc(a.detail)}<div class="mut" style="margin-top:4px">${esc(a.meta || "")}${a.project ? (a.meta ? " · " : "") + esc(a.project) : ""}</div>${rateButtons(a)}</div></div>`;
 }
 function renderActivity() {
-  const list = S.activity.filter(a => match(a.title, a.detail, a.project));
+  const list = S.activity.filter(a => match(a.title, a.summary, a.detail, a.project));
   $("activity").innerHTML = list.map(activityItem).join("") || `<div class="empty">기록이 없어요</div>`;
   $("notes").innerHTML = S.notes.map(n => `
     <div class="item" onclick="toggle(this,event)"><div class="row"><span style="font-size:18px">${n.source === "auto" ? "🤖" : "🙋"}</span>
