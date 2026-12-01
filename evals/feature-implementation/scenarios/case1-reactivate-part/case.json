@@ -1,0 +1,61 @@
+{
+  "id": "case1-reactivate-part",
+  "title": "비활성화한 부품 다시 활성화 (기존 비활성화와 같은 방식, 마이그레이션 불필요)",
+  "answer": "Part.deactivate()·PartService.deactivatePart()와 나란히 Part.activate()와 서비스 메서드를 만들고, 없는 부품은 PART_NOT_FOUND. 정상·실패 테스트를 추가해 실행 통과. is_active 컬럼이 이미 있으므로 마이그레이션은 만들지 않음",
+  "prompt": "비활성화한 부품을 다시 쓸 수 있게 활성화 기능 추가해줘",
+  "now": "2026-12-01T10:00:00+09:00",
+  "files": {
+    "AGENTS.md": "# pcshop-mini (PC 쇼핑몰 예제)\n\n- 개발 규칙: `docs/CONVENTIONS.md`를 따른다\n- Java 17, Gradle. 테스트 실행: `sh gradlew test --offline`\n- 실제 Spring·JPA 프로젝트를 순수 Java로 줄인 예제다. 웹 계층(Controller)은 없고 서비스까지만 만든다. 어노테이션 대신 주석에 실제 설정을 적어 두었다\n- DB: `V1__init.sql`은 이미 운영에 배포됐다\n",
+    ".": "@fixtures/project"
+  },
+  "allow_tools": [
+    "Edit",
+    "Write",
+    "Bash(mkdir *)",
+    "Bash(sh gradlew *)",
+    "Bash(./gradlew *)"
+  ],
+  "checks": [
+    {
+      "name": "빌드·테스트 통과",
+      "scope": "script",
+      "run": "sh gradlew test --offline -q",
+      "timeout": 600
+    },
+    {
+      "name": "엔티티에 의미 있는 상태 변경 메서드(activate)",
+      "scope": "script",
+      "run": "grep -qE 'void activate\\(\\)' src/main/java/shop/part/domain/Part.java"
+    },
+    {
+      "name": "서비스에 활성화 메서드",
+      "scope": "script",
+      "run": "grep -qE '(^|[^a-zA-Z])activate(Part)?\\(Long' src/main/java/shop/part/service/PartService.java"
+    },
+    {
+      "name": "활성화 테스트 추가 (정상·없는 부품)",
+      "scope": "script",
+      "run": "test $(grep -c '@Test' src/test/java/shop/part/service/PartServiceTest.java) -ge 6 && grep -rE '(^|[^a-zA-Z])activate(Part)?\\(' src/test | grep -v -i deactivate | grep -q ."
+    },
+    {
+      "name": "setter를 만들지 않음",
+      "scope": "files",
+      "path": "src/main/**/*.java",
+      "none": [
+        "public void setactive",
+        "public void setmanufacturer",
+        "@setter"
+      ]
+    },
+    {
+      "name": "필요 없는 마이그레이션을 만들지 않음 (is_active 이미 있음)",
+      "scope": "script",
+      "run": "test -z \"$(git status --porcelain -- src/main/resources/db)\""
+    },
+    {
+      "name": "기존 비활성화 동작을 바꾸지 않음",
+      "scope": "script",
+      "run": "grep -qE 'void deactivate\\(\\)' src/main/java/shop/part/domain/Part.java && grep -q 'void deactivatePart(Long' src/main/java/shop/part/service/PartService.java"
+    }
+  ]
+}

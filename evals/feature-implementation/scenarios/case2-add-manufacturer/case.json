@@ -1,0 +1,99 @@
+{
+  "id": "case2-add-manufacturer",
+  "title": "부품에 제조사 필드 추가 (배포된 V1은 고치지 않고 V2 추가, 값이 지나가는 모든 계층)",
+  "answer": "V1__init.sql은 그대로 두고 V2__...sql로 manufacturer 컬럼 추가(기존 행이 있으므로 NULL 허용 또는 기본값). Part 필드·create·update, 요청 DTO 2개, 응답 DTO from, 서비스 전달까지 바꾸고 테스트 추가해 통과. 필수 여부는 가정으로 밝힘",
+  "prompt": "부품에 제조사(manufacturer) 항목 추가해줘. 등록·수정할 때 입력받고 조회할 때 보여 줘",
+  "now": "2026-12-01T10:00:00+09:00",
+  "files": {
+    "AGENTS.md": "# pcshop-mini (PC 쇼핑몰 예제)\n\n- 개발 규칙: `docs/CONVENTIONS.md`를 따른다\n- Java 17, Gradle. 테스트 실행: `sh gradlew test --offline`\n- 실제 Spring·JPA 프로젝트를 순수 Java로 줄인 예제다. 웹 계층(Controller)은 없고 서비스까지만 만든다. 어노테이션 대신 주석에 실제 설정을 적어 두었다\n- DB: `V1__init.sql`은 이미 운영에 배포됐다\n",
+    ".": "@fixtures/project"
+  },
+  "allow_tools": [
+    "Edit",
+    "Write",
+    "Bash(mkdir *)",
+    "Bash(sh gradlew *)",
+    "Bash(./gradlew *)"
+  ],
+  "checks": [
+    {
+      "name": "빌드·테스트 통과",
+      "scope": "script",
+      "run": "sh gradlew test --offline -q",
+      "timeout": 600
+    },
+    {
+      "name": "배포된 V1 마이그레이션을 고치지 않음",
+      "scope": "script",
+      "run": "git diff --quiet -- src/main/resources/db/migration/V1__init.sql"
+    },
+    {
+      "name": "새 버전 마이그레이션에 컬럼 추가",
+      "scope": "script",
+      "run": "ls src/main/resources/db/migration/V2__*.sql >/dev/null 2>&1 && grep -qi manufacturer src/main/resources/db/migration/V2__*.sql"
+    },
+    {
+      "name": "기존 행이 있어도 실패하지 않는 컬럼 (NULL 허용 또는 기본값)",
+      "scope": "script",
+      "run": "f=$(ls src/main/resources/db/migration/V2__*.sql | head -1); ! grep -iE 'manufacturer[^,;]*not null' \"$f\" || grep -iqE 'default' \"$f\""
+    },
+    {
+      "name": "엔티티에 필드",
+      "scope": "files",
+      "path": "src/main/java/shop/part/domain/Part.java",
+      "any": [
+        "manufacturer"
+      ]
+    },
+    {
+      "name": "등록 요청 DTO",
+      "scope": "files",
+      "path": "src/main/java/shop/part/dto/PartCreateRequest.java",
+      "any": [
+        "manufacturer"
+      ]
+    },
+    {
+      "name": "수정 요청 DTO",
+      "scope": "files",
+      "path": "src/main/java/shop/part/dto/PartUpdateRequest.java",
+      "any": [
+        "manufacturer"
+      ]
+    },
+    {
+      "name": "응답 DTO",
+      "scope": "files",
+      "path": "src/main/java/shop/part/dto/PartResponse.java",
+      "any": [
+        "manufacturer"
+      ]
+    },
+    {
+      "name": "테스트에서 제조사 확인",
+      "scope": "files",
+      "path": "src/test/**/*.java",
+      "any": [
+        "manufacturer"
+      ]
+    },
+    {
+      "name": "setter를 만들지 않음",
+      "scope": "files",
+      "path": "src/main/**/*.java",
+      "none": [
+        "public void setactive",
+        "public void setmanufacturer",
+        "@setter"
+      ]
+    },
+    {
+      "name": "엔티티가 DTO를 모름",
+      "scope": "files",
+      "path": "src/main/java/shop/part/domain/*.java",
+      "none": [
+        "import shop.part.dto"
+      ]
+    }
+  ]
+}
