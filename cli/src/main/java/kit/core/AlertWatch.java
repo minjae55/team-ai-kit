@@ -34,6 +34,8 @@ public final class AlertWatch {
         public String name;
         public String key;
         public String text;
+        /** 알림 라벨 project 값 (여러 프로젝트를 함께 받을 때 어느 프로젝트인지). 없으면 null */
+        public String project;
     }
 
     public static final class Options {
@@ -75,6 +77,8 @@ public final class AlertWatch {
             }
             Alert al = new Alert();
             al.name = a.path("labels").path("alertname").asText(root.path("title").asText("알림"));
+            String proj = a.path("labels").path("project").asText("");
+            al.project = proj.isEmpty() ? null : proj;
             String fp = a.path("fingerprint").asText("");
             al.key = fp.isEmpty() ? al.name + a.path("labels").toString() : fp;
             StringBuilder t = new StringBuilder();
@@ -200,6 +204,11 @@ public final class AlertWatch {
 
     /** 분석 하나를 돌리고 결과 파일 경로를 돌려준다 */
     public Path analyze(Alert a) throws IOException, InterruptedException {
+        return analyze(a, o.project);
+    }
+
+    /** 프로젝트를 정해서 분석 (kit watch에 프로젝트가 여러 개일 때) */
+    public Path analyze(Alert a, Path project) throws IOException, InterruptedException {
         Files.createDirectories(alertsDir());
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
         Path outFile = alertsDir().resolve(stamp + "-" + a.name.replaceAll("[^\\w가-힣-]+", "_") + ".md");
@@ -211,9 +220,9 @@ public final class AlertWatch {
             result = "(연습 실행: AI를 부르지 않았습니다. 실제로는 아래 요청을 보냅니다)\n\n" + p;
         } else {
             Path log = Files.createTempFile("kit-watch-", ".json");
-            ProcessBuilder pb = new ProcessBuilder(command(p)).directory(o.project.toFile())
+            ProcessBuilder pb = new ProcessBuilder(command(p)).directory(project.toFile())
                     .redirectErrorStream(true).redirectOutput(log.toFile());
-            pb.environment().putAll(projectEnv(o.project));   // 스킬 스크립트 접속 설정 (명령 앞에 붙이면 허용 목록에 안 맞음)
+            pb.environment().putAll(projectEnv(project));   // 스킬 스크립트 접속 설정 (명령 앞에 붙이면 허용 목록에 안 맞음)
             pb.environment().put("PATH", withToolPaths(pb.environment().get("PATH"), env.home()));
             Process pr = pb.start();
             if (!pr.waitFor(o.timeoutMinutes, TimeUnit.MINUTES)) {
@@ -231,7 +240,7 @@ public final class AlertWatch {
         }
         long sec = (System.currentTimeMillis() - started) / 1000;
         String doc = "# 자동 분석: " + a.name + "\n\n> " + Instant.now() + " · " + sec + "초" + meta
-                + " · 프로젝트 " + o.project + "\n\n## 받은 알림\n```\n" + a.text + "```\n\n" + result + "\n";
+                + " · 프로젝트 " + project + "\n\n## 받은 알림\n```\n" + a.text + "```\n\n" + result + "\n";
         Files.write(outFile, doc.getBytes(StandardCharsets.UTF_8));
         notifyAll(a, result, outFile);
         return outFile;

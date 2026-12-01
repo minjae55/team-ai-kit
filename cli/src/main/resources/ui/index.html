@@ -126,6 +126,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
         <a data-p="home" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
         <a data-p="library"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>스킬 라이브러리</a>
         <a data-p="agents"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>AI 에이전트</a>
+        <a data-p="projects"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>내 프로젝트</a>
         <a data-p="activity"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>활동 기록</a>
         <a data-p="settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>설정</a>
       </nav>
@@ -178,6 +179,11 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
             <br>Slack에도 원인 요약을 보내려면 Slack 웹훅 주소를 <code>~/.kit/slack-webhook</code> 파일에 넣어 두세요 (kit watch가 자동으로 써요).
             <div id="agentAlerts" style="margin-top:10px"></div></div></div>
       </div>
+    </section>
+
+    <section class="page" id="p-projects">
+      <div class="hero"><h1>내 프로젝트</h1><p>최근 30일 AI로 작업한 폴더예요. 스킬은 모든 프로젝트에서 같고, 프로젝트마다 다른 값(DB, 명령, 규칙)은 각 폴더의 AI 작업 지침(AGENTS.md)에서 읽어요.</p></div>
+      <div class="grid-cards" id="projects"></div>
     </section>
 
     <section class="page" id="p-activity">
@@ -397,7 +403,9 @@ function renderSystem() {
   const m = S.metrics || {};
   if (!m.configured) { $("systemWrap").innerHTML = ""; return; }
   const status = m.reachable ? `<span class="chip green">● 정상 수집 중</span>` : `<span class="chip red">● 연결 안 됨</span>`;
-  $("systemWrap").innerHTML = `<div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="font-size:16px">${esc(m.title)}</b>${status}<span class="mut" style="margin-left:auto">최근 30분</span></div>
+  const opts = m.options || [];
+  const picker = opts.length > 1 ? `<select onchange="pickMetrics(this.value)" style="margin-left:auto">${opts.map(o => `<option value="${esc(o.path)}" ${o.path === m.selected ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>` : "";
+  $("systemWrap").innerHTML = `<div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="font-size:16px">${esc(m.title)}</b>${status}${picker}<span class="mut" style="${picker ? "" : "margin-left:auto"}">최근 30분</span></div>
     <div class="metrics">${m.items.map(it => {
       let delta = "";
       if (it.value != null && it.first != null && it.first !== 0) {
@@ -509,8 +517,30 @@ function renderSettings() {
       <div class="more">${n.items.slice(0, 3).map(inline).join("<br>")}<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="mut">${esc(n.date)}${n.items.length > 3 ? ` · 외 ${n.items.length - 3}개` : ""}</span><button class="ghost" onclick="openNews(${i})">자세히 →</button></div></div></div>`).join("") || `<div class="mut">소식이 없어요</div>`;
 }
 
+/** 내 프로젝트: 한 줄(이름·상태) → 펼치면 경로·많이 쓴 스킬·DB·지표, 고칠 점 */
+function renderProjects() {
+  const list = S.projects || [];
+  if (!list.length) { $("projects").innerHTML = `<div class="empty">아직 기록된 프로젝트가 없어요. 프로젝트 폴더에서 AI로 작업하면 여기에 쌓여요.</div>`; return; }
+  $("projects").innerHTML = list.map(p => {
+    const probs = p.problems || [];
+    const st = probs.length ? `<span class="chip amber">● 고칠 점 ${probs.length}</span>` : `<span class="chip green">● 준비됨</span>`;
+    const skills = Object.entries(p.skills || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${esc(displayName(k))} ${v}회`).join(" · ");
+    const one = `대화 ${p.sessions}번 · 팀 스킬 ${p.skillUses}회${p.lastUsed ? " · " + esc(ago(p.lastUsed)) : ""}`;
+    return `<div class="card item" onclick="toggle(this,event)">
+      <div style="display:flex;align-items:center;gap:12px"><div class="tico ${probs.length ? "amber" : ""}" style="margin:0">${svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')}</div>
+        <div style="flex:1;min-width:0"><b style="font-size:16px">${esc(p.name)}</b><div class="one">${one}</div></div>${st}</div>
+      <div class="more"><code>${esc(p.path)}</code><br>
+        AI 작업 지침 ${p.agentsMd ? "AGENTS.md ✓" : "AGENTS.md ✗"} · ${p.claudeMd ? "CLAUDE.md ✓" : "CLAUDE.md ✗"}${p.dbType ? ` · DB ${esc(p.dbType)}` : ""}${p.prometheus ? " · 지표 연결" : ""}
+        ${skills ? `<br>많이 쓴 스킬: ${skills}` : ""}
+        ${p.dbHint ? `<div class="mut" style="margin-top:6px">${esc(p.dbHint)}</div>` : ""}
+        ${probs.map(x => `<div style="margin-top:6px;color:var(--amber)">• ${esc(x)}</div>`).join("")}</div></div>`;
+  }).join("");
+}
+function displayName(id) { const k = (S.skills || []).find(x => x.name === id); return k && k.displayName ? k.displayName : id; }
+async function pickMetrics(path) { try { await api("/api/metrics-project", {path}); } finally { load(); } }
 function render() {
-  if ($("repoUrl")) $("repoUrl").textContent = S.repoUrl || "-"; if (!S) return; renderHome(); renderLibrary(); renderAgents(); renderActivity(); renderSettings(); }
+  if (!S) return; if ($("repoUrl")) $("repoUrl").textContent = S.repoUrl || "-";
+  renderHome(); renderLibrary(); renderAgents(); renderProjects(); renderActivity(); renderSettings(); }
 async function load() {
   if (location.protocol === "file:" || TOKEN.startsWith("__")) { $("hello").textContent = "kit ui 명령(또는 시작 메뉴의 팀 AI 키트)으로 열어야 데이터가 보여요"; return; }
   const open = [...document.querySelectorAll(".item.open")].map(el => el.textContent.slice(0, 40));

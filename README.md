@@ -90,12 +90,19 @@ kit watch --project <폴더>   # 알림 웹훅을 받아 incident-analysis로 �
 
 자세한 배경과 로드맵: [docs/HANDOFF.md](docs/HANDOFF.md)
 
+## 여러 프로젝트에서 쓰기
+- 스킬은 모든 프로젝트에서 같고, 프로젝트마다 다른 값은 각 폴더의 `AGENTS.md`에서 읽는다 (DB 종류 `INCIDENT_DB_TYPE=mysql|postgres`, 접속 설정 `INCIDENT_DB_*`, 지표 주소 `PROM_URL`, 테스트 명령 등)
+- `kit ui`의 **내 프로젝트**: 최근 30일 AI로 작업한 폴더를 자동으로 모아 사용 현황과 AI 작업 지침 상태(AGENTS.md·CLAUDE.md 유무, DB 종류, 지표 연결)를 보여 주고 고칠 점을 알려 준다
+- 홈의 시스템 현황: `PROM_URL`이 있는 프로젝트는 설정 없이 Spring Boot 기본 지표(p95, 처리량, 5xx 비율, DB 커넥션)를 보여 주고, 위쪽 목록에서 프로젝트를 고른다. 지표를 바꾸려면 `~/.kit/ui.json`의 `"projects": {"<폴더 이름>": {"title": …, "metrics": [...]}}`
+
 ## 알림 자동 분석 (`kit watch`)
 Grafana·Alertmanager 알림이 오면 사람 없이 `incident-analysis`로 원인을 분석해 `~/.kit/alerts/`에 남기고 데스크톱 알림(선택: Slack)을 띄운다.
 ```bash
 kit watch --project ~/study/stylehub-b2b-perf --listen-all     # Grafana가 Docker 안에 있으면 --listen-all
 kit watch --project <폴더> --dry-run                            # AI를 부르지 않고 연결만 시험
+kit watch --project ~/study/shop-a --project ~/study/shop-b    # 여러 프로젝트를 함께 (프로젝트마다 주소가 나옴)
 ```
+- 프로젝트가 여러 개면 Grafana 연락처마다 그 프로젝트 주소(`…/alert/<토큰>/<폴더 이름>`)를 넣거나, 공통 주소에 알림 라벨 `project=<폴더 이름>`을 붙인다. 어느 프로젝트인지 정할 수 없는 알림은 분석하지 않는다
 - 화면에 나오는 웹훅 주소(토큰 포함)를 Grafana 연락처(contact point)의 Webhook URL로 넣는다. 토큰이 틀린 요청은 거부한다
 - 안전장치: 읽기 도구와 팀 스킬의 읽기 전용 스크립트만 허용, 비밀값 파일(.env, *.cnf 등)은 읽기도 막음, 같은 알림은 30분에 한 번(`--cooldown`), 24시간 최대 10번(`--max-per-day`), 한 번에 하나씩
 - 분석 한 번마다 구독 사용량이 든다. Slack으로 보내려면 웹훅 주소를 파일에 넣고 `--slack-webhook-file <경로>` (주소는 화면에 출력하지 않음)

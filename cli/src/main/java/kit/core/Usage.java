@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * 스킬 사용 기록 (~/.kit/usage.jsonl, 한 줄에 한 번). 내 PC에만 남는다.
- * 남기는 것: 시각, 도구, 스킬 이름, 세션 id, 방식(AI가 고름/직접 호출). 요청 내용은 남기지 않는다.
+ * 남기는 것: 시각, 도구, 스킬 이름, 세션 id, 방식(AI가 고름/직접 호출), 작업한 프로젝트 폴더. 요청 내용은 남기지 않는다.
  */
 public final class Usage {
 
@@ -29,12 +29,19 @@ public final class Usage {
     }
 
     public void record(String tool, String skill, String session, String via) throws IOException {
+        record(tool, skill, session, via, null);
+    }
+
+    public void record(String tool, String skill, String session, String via, String project) throws IOException {
         ObjectNode n = JSON.createObjectNode();
         n.put("time", Instant.now().toString());
         n.put("tool", tool);
         n.put("skill", skill);
         n.put("session", session == null ? "" : session);
         n.put("via", via);
+        if (project != null && !project.isEmpty()) {
+            n.put("project", project);   // 프로젝트별 사용 현황용 (내 PC에만 남음)
+        }
         Files.createDirectories(file.getParent());
         Files.write(file, (JSON.writeValueAsString(n) + "\n").getBytes(StandardCharsets.UTF_8),
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
@@ -95,6 +102,51 @@ public final class Usage {
             }
         }
         return sum;
+    }
+
+    /** 프로젝트 폴더별 [최근 days일 사용 횟수, 마지막 사용 시각(ISO)], 스킬별 횟수 */
+    public static final class ProjectUse {
+        public int count;
+        public String lastUsed;
+        public final Map<String, Integer> skills = new LinkedHashMap<String, Integer>();
+    }
+
+    public Map<String, ProjectUse> byProject(int days) throws IOException {
+        Map<String, ProjectUse> out = new LinkedHashMap<String, ProjectUse>();
+        if (!Files.exists(file)) {
+            return out;
+        }
+        Instant since = Instant.now().minus(Duration.ofDays(days));
+        try (BufferedReader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                try {
+                    JsonNode n = JSON.readTree(line);
+                    String project = n.path("project").asText("");
+                    if (project.isEmpty()) {
+                        continue;
+                    }
+                    String time = n.path("time").asText();
+                    ProjectUse u = out.get(project);
+                    if (u == null) {
+                        u = new ProjectUse();
+                        out.put(project, u);
+                    }
+                    if (u.lastUsed == null || time.compareTo(u.lastUsed) > 0) {
+                        u.lastUsed = time;
+                    }
+                    if (!Instant.parse(time).isBefore(since)) {
+                        u.count++;
+                        String skill = n.path("skill").asText("");
+                        Integer c = u.skills.get(skill);
+                        u.skills.put(skill, c == null ? 1 : c + 1);
+                    }
+                } catch (RuntimeException | IOException ignored) {
+                    // 깨진 줄은 건너뛴다
+                }
+            }
+        }
+        return out;
     }
 
     /** 최근 days일 동안 스킬별 사용 횟수 */

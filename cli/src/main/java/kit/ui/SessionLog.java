@@ -30,6 +30,7 @@ public final class SessionLog {
     public static final class Session {
         public String id;
         public String project = "";
+        public String projectPath = "";
         public String title = "";
         public String firstPrompt = "";
         public String start;
@@ -100,6 +101,7 @@ public final class SessionLog {
                 if (s.project.isEmpty() && e.hasNonNull("cwd")) {
                     Path cwd = file.getFileSystem().getPath(e.get("cwd").asText());
                     s.project = cwd.getFileName() == null ? "" : cwd.getFileName().toString();
+                    s.projectPath = cwd.toString();
                 }
                 String type = e.path("type").asText("");
                 if ("custom-title".equals(type) && e.hasNonNull("customTitle")) {

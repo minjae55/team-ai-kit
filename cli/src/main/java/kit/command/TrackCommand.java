@@ -60,7 +60,7 @@ public class TrackCommand extends Common implements Callable<Integer> {
             if ("slash".equals(via) && !team.contains(skill)) {
                 return 0;
             }
-            new Usage(env).record(tool, skill, in.path("session_id").asText(""), via);
+            new Usage(env).record(tool, skill, in.path("session_id").asText(""), via, in.path("cwd").asText(null));
         } catch (Exception ignored) {
             // 기록 실패는 조용히 넘긴다
         }

@@ -18,6 +18,8 @@ import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -26,8 +28,8 @@ import java.util.concurrent.Executors;
 @Command(name = "watch", description = "알림 웹훅을 받아 incident-analysis로 원인을 자동 분석한다 (읽기 전용, 같은 알림은 쿨다운 동안 한 번)")
 public class WatchCommand extends Common implements Callable<Integer> {
 
-    @Option(names = "--project", required = true, description = "분석할 프로젝트 폴더 (AGENTS.md가 있는 곳)")
-    String project;
+    @Option(names = "--project", required = true, description = "분석할 프로젝트 폴더 (AGENTS.md가 있는 곳). 여러 번 주면 여러 프로젝트의 알림을 함께 받는다")
+    List<String> projectList;
 
     @Option(names = "--port", description = "받을 포트 (기본 47400)")
     int port = 47400;
@@ -60,11 +62,22 @@ public class WatchCommand extends Common implements Callable<Integer> {
     @Override
     public Integer call() throws Exception {
         KitEnv env = env();
-        Path proj = Paths.get(project).toAbsolutePath().normalize();
-        if (!Files.isDirectory(proj)) {
-            stdout.println("프로젝트 폴더가 없습니다: " + proj);
-            return 1;
+        // 프로젝트 이름(폴더 이름) → 폴더. 알림이 어느 프로젝트 것인지는 주소 끝(/alert/<토큰>/<이름>) 또는 알림 라벨 project로 정한다
+        Map<String, Path> projects = new LinkedHashMap<String, Path>();
+        for (String p : projectList) {
+            Path dir = Paths.get(p).toAbsolutePath().normalize();
+            if (!Files.isDirectory(dir)) {
+                stdout.println("프로젝트 폴더가 없습니다: " + dir);
+                return 1;
+            }
+            String name = dir.getFileName().toString();
+            if (projects.containsKey(name)) {
+                stdout.println("폴더 이름이 같은 프로젝트가 둘 있습니다: " + name + " (주소로 구분할 수 없어요)");
+                return 1;
+            }
+            projects.put(name, dir);
         }
+        Path proj = projects.values().iterator().next();
         AlertWatch.Options o = new AlertWatch.Options();
         o.project = proj;
         o.cooldownMinutes = cooldown;
@@ -87,20 +100,27 @@ public class WatchCommand extends Common implements Callable<Integer> {
             if ("/health".equals(path)) {
                 code = 200;
                 reply = "ok";
-            } else if (("/alert/" + token).equals(path) && "POST".equals(ex.getRequestMethod())) {
+            } else if ((path.equals("/alert/" + token) || path.startsWith("/alert/" + token + "/")) && "POST".equals(ex.getRequestMethod())) {
+                String suffix = path.length() > ("/alert/" + token).length() ? path.substring(("/alert/" + token + "/").length()) : null;
                 String body = read(ex.getRequestBody());
                 try {
                     List<AlertWatch.Alert> alerts = AlertWatch.parse(body);
                     for (AlertWatch.Alert a : alerts) {
+                        Path target = route(projects, suffix, a.project);
+                        if (target == null) {
+                            log("건너뜀 " + a.name + ": 어느 프로젝트 알림인지 모름 (주소 끝에 프로젝트 이름을 붙이거나 알림 라벨 project를 넣으세요: "
+                                    + String.join(", ", projects.keySet()) + ")");
+                            continue;
+                        }
                         String skip = watch.admit(a, System.currentTimeMillis());
                         if (skip != null) {
                             log("건너뜀 " + a.name + ": " + skip);
                             continue;
                         }
-                        log("분석 시작 " + a.name + (dryRun ? " (연습 실행)" : ""));
+                        log("분석 시작 " + a.name + " · " + target.getFileName() + (dryRun ? " (연습 실행)" : ""));
                         worker.submit(() -> {
                             try {
-                                log("분석 끝 " + a.name + " → " + watch.analyze(a));
+                                log("분석 끝 " + a.name + " → " + watch.analyze(a, target));
                             } catch (Exception e) {
                                 log("분석 실패 " + a.name + ": " + e.getMessage());
                             }
@@ -128,8 +148,16 @@ public class WatchCommand extends Common implements Callable<Integer> {
         server.start();
         String host = listenAll ? "host.docker.internal" : "127.0.0.1";
         stdout.println("알림 자동 분석 대기 중 (끝내려면 Ctrl+C)");
-        stdout.println("  프로젝트: " + proj);
-        stdout.println("  웹훅 주소: http://" + host + ":" + port + "/alert/" + token);
+        if (projects.size() == 1) {
+            stdout.println("  프로젝트: " + proj);
+            stdout.println("  웹훅 주소: http://" + host + ":" + port + "/alert/" + token);
+        } else {
+            stdout.println("  프로젝트 " + projects.size() + "개 (Grafana 연락처마다 자기 주소를 넣거나, 알림 라벨 project=<이름>을 붙여 공통 주소로)");
+            for (Map.Entry<String, Path> e : projects.entrySet()) {
+                stdout.println("    " + e.getKey() + ": http://" + host + ":" + port + "/alert/" + token + "/" + e.getKey() + "  (" + e.getValue() + ")");
+            }
+            stdout.println("    공통 주소: http://" + host + ":" + port + "/alert/" + token);
+        }
         stdout.println("    (Grafana가 Docker 안에 있으면 --listen-all 로 띄우고 host.docker.internal 주소를 쓴다)");
         stdout.println("  같은 알림 쿨다운 " + cooldown + "분, 24시간 최대 " + maxPerDay + "번" + (dryRun ? ", 연습 실행(AI 안 부름)" : ""));
         stdout.println("  결과: " + watch.alertsDir() + " (kit ui 화면의 '자동 분석'에서도 볼 수 있음)");
@@ -141,6 +169,17 @@ public class WatchCommand extends Common implements Callable<Integer> {
         }
         Thread.currentThread().join();
         return 0;
+    }
+
+    /** 주소 끝 이름 → 알림 라벨 project → 프로젝트가 하나면 그것. 정할 수 없으면 null */
+    public static Path route(Map<String, Path> projects, String suffix, String label) {
+        if (suffix != null && !suffix.isEmpty()) {
+            return projects.get(suffix);
+        }
+        if (label != null && projects.containsKey(label)) {
+            return projects.get(label);
+        }
+        return projects.size() == 1 ? projects.values().iterator().next() : null;
     }
 
     private void log(String msg) {

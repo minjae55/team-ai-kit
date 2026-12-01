@@ -68,7 +68,7 @@
 | `kit uninstall [--purge]` | 키트가 설치한 것만 제거 (화면의 "초기화"와 같음) |
 | `kit init` | 프로젝트를 훑어 AGENTS.md 초안 (비밀값 파일·비밀번호 줄은 읽지 않음) |
 | `kit export` | 웹 AI(claude.ai·ChatGPT·Gemini)에 올릴 묶음, 바뀐 스킬 알림 |
-| `kit watch --project <폴더> [--listen-all]` | Grafana 알림 웹훅 → incident-analysis로 자동 분석 → `~/.kit/alerts/`, 데스크톱 알림, `~/.kit/slack-webhook`이 있으면 Slack 요약 |
+| `kit watch --project <폴더> [--project <폴더2>…] [--listen-all]` | Grafana 알림 웹훅 → incident-analysis로 자동 분석 → `~/.kit/alerts/`, 데스크톱 알림, `~/.kit/slack-webhook`이 있으면 Slack 요약. 프로젝트가 여럿이면 주소 끝 폴더 이름 또는 알림 라벨 `project`로 나눔 |
 
 - 사용자 PC의 파일: `~/.kit/repo`(받아 둔 저장소), `~/.kit/bin`(kit, kit.jar, Windows는 kit.cmd), `~/.kit/kit.lock.json`(설치 기록), `~/.kit/usage.jsonl`(사용 기록, 요청 내용 없음), `~/.kit/ratings.json`(평가), `~/.kit/alerts/`(자동 분석 결과)
 
@@ -82,6 +82,11 @@
 
 - 관리 구역: `<!-- team-ai-kit:start -->` ~ `<!-- team-ai-kit:end -->`. 이 구역만 바꾸고 사용자가 쓴 내용은 그대로 둔다. 처음 바꿀 때 백업
 - Windows는 링크(심볼릭 링크) 대신 복사로 설치한다
+
+### 한 사람이 여러 프로젝트
+- 스킬은 공통, 프로젝트 값은 각 폴더 `AGENTS.md` (`INCIDENT_DB_TYPE`, `INCIDENT_DB_*`, `PROM_URL`). `AlertWatch.projectEnv`가 읽는다
+- 사용 기록(`usage.jsonl`)에 작업 폴더(`project`)를 남긴다. `ui/Projects.java`가 AI 대화 기록의 작업 폴더 + 사용 기록으로 "내 프로젝트" 목록을 만든다 (평가·임시 폴더 제외)
+- 시스템 현황(`ui/Metrics.java`)은 프로젝트별: `ui.json`의 `projects.<이름>` → 없으면 `PROM_URL` + 기본 지표. 고른 프로젝트는 `~/.kit/ui-state.json`의 `metricsProject`
 
 ### 회사·팀별 운영 (저장소 하나 = 팀 하나)
 - 팀원 PC의 키트는 `~/.kit/repo`의 origin 저장소를 따라간다. 설치 때 받은 링크의 저장소가 곧 소속이다 (`install.sh`가 자기 저장소 주소를 `KIT_REPO`로 넘김)

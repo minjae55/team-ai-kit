@@ -68,7 +68,9 @@ public final class UiData {
         m.put("activity", activity(sessions));
         m.put("notes", notes(sessions));
         m.put("recommendations", new Recommender(env).recommend(sessions, dismissed()));
-        m.put("metrics", new Metrics(env).read());
+        List<Map<String, Object>> projects = new Projects(env).list(sessions, 30);
+        m.put("projects", projects);
+        m.put("metrics", new Metrics(env).read(projects, uiState().path("metricsProject").asText(null)));
         m.put("usageDaily", usageDaily(8));
         m.put("alerts", alerts(20));
         return m;
@@ -111,11 +113,8 @@ public final class UiData {
     /** [나중에]로 숨긴 후보 (~/.kit/ui-state.json) */
     public Set<String> dismissed() throws IOException {
         Set<String> out = new TreeSet<String>();
-        Path f = env.kitDir().resolve("ui-state.json");
-        if (Files.exists(f)) {
-            for (JsonNode n : JSON.readTree(f.toFile()).path("dismissed")) {
-                out.add(n.asText());
-            }
+        for (JsonNode n : uiState().path("dismissed")) {
+            out.add(n.asText());
         }
         return out;
     }
@@ -123,8 +122,31 @@ public final class UiData {
     public void dismiss(String id) throws IOException {
         Set<String> d = dismissed();
         d.add(id);
-        Map<String, Object> state = new LinkedHashMap<String, Object>();
-        state.put("dismissed", d);
+        com.fasterxml.jackson.databind.node.ObjectNode state = uiState();
+        state.set("dismissed", JSON.valueToTree(d));
+        writeUiState(state);
+    }
+
+    /** 홈의 시스템 현황에서 볼 프로젝트 (폴더 경로, 빈 문자열이면 예전 설정) */
+    public void selectMetricsProject(String path) throws IOException {
+        com.fasterxml.jackson.databind.node.ObjectNode state = uiState();
+        state.put("metricsProject", path == null ? "" : path);
+        writeUiState(state);
+    }
+
+    /** 화면 상태 (~/.kit/ui-state.json): 숨긴 후보, 고른 프로젝트 등 */
+    private com.fasterxml.jackson.databind.node.ObjectNode uiState() throws IOException {
+        Path f = env.kitDir().resolve("ui-state.json");
+        if (Files.exists(f)) {
+            JsonNode n = JSON.readTree(f.toFile());
+            if (n != null && n.isObject()) {
+                return (com.fasterxml.jackson.databind.node.ObjectNode) n;
+            }
+        }
+        return JSON.createObjectNode();
+    }
+
+    private void writeUiState(com.fasterxml.jackson.databind.node.ObjectNode state) throws IOException {
         Files.createDirectories(env.kitDir());
         JSON.writerWithDefaultPrettyPrinter().writeValue(env.kitDir().resolve("ui-state.json").toFile(), state);
     }

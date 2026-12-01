@@ -116,6 +116,15 @@ public final class UiServer {
                 json(ex, 200, res);
                 return;
             }
+            if ("/api/metrics-project".equals(path)) {
+                String p = form.get("path");
+                new UiData(env).selectMetricsProject(p);
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                res.put("code", 0);
+                res.put("output", "시스템 현황 프로젝트를 바꿨어요");
+                json(ex, 200, res);
+                return;
+            }
             if ("/api/dismiss".equals(path) || "/api/draft".equals(path)) {
                 String id = form.get("id");
                 if (id == null || !id.matches("[a-z0-9-]+")) {

@@ -537,4 +537,55 @@ class KitCliTest {
         Git.runOrThrow(repo, "remote", "set-url", "origin", "https://gitlab.example.com/acme/ai-kit.git");
         assertEquals(null, kit.ui.UiServer.shareIssueUrl(env, "query-analysis", "x"), "GitHub가 아니면 공유 링크 없음");
     }
+
+    @Test
+    void 내_프로젝트_점검과_프로젝트별_사용_기록() throws Exception {
+        Path home = tmp.resolve("proj-home");
+        Path a = home.resolve("work").resolve("shop-a");
+        Path b = home.resolve("work").resolve("shop-b");
+        Files.createDirectories(a);
+        Files.createDirectories(b);
+        Files.write(a.resolve("AGENTS.md"), "# a\n```bash\nexport INCIDENT_DB_CONTAINER=a-db\nPROM_URL=http://127.0.0.1:9\n```\n".getBytes(StandardCharsets.UTF_8));
+        kit.core.KitEnv env = new kit.core.KitEnv(home, "unused");
+        kit.core.Usage usage = new kit.core.Usage(env);
+        usage.record("claude", "query-analysis", "s1", "ai", a.toString());
+        usage.record("claude", "query-analysis", "s2", "ai", a.toString());
+        usage.record("claude", "code-review", "s3", "ai", b.toString());
+        usage.record("claude", "code-review", "s4", "ai", "/private/var/folders/x/T/kit-eval-abc");
+
+        java.util.List<java.util.Map<String, Object>> list =
+                new kit.ui.Projects(env, false).list(java.util.Collections.<kit.ui.SessionLog.Session>emptyList(), 30);
+        assertEquals(2, list.size(), "시험용 임시 폴더는 빠진다");
+        java.util.Map<String, Object> pa = list.stream().filter(m -> "shop-a".equals(m.get("name"))).findFirst().get();
+        assertEquals(2, pa.get("skillUses"));
+        assertEquals("mysql(기본값)", pa.get("dbType"));
+        assertEquals("http://127.0.0.1:9", pa.get("prometheus"));
+        java.util.List<?> probs = (java.util.List<?>) pa.get("problems");
+        assertTrue(probs.toString().contains("CLAUDE.md"), probs.toString());
+        assertTrue(String.valueOf(pa.get("dbHint")).contains("INCIDENT_DB_TYPE"), pa.toString());
+        assertEquals(1, probs.size(), "DB 종류 안내는 고칠 점으로 세지 않는다");
+        java.util.Map<String, Object> pb = list.stream().filter(m -> "shop-b".equals(m.get("name"))).findFirst().get();
+        assertTrue(pb.get("problems").toString().contains("kit init"), pb.toString());
+
+        // 지표: 설정 파일 없이 PROM_URL만 있어도 그 프로젝트의 기본 지표 4개 (주소에 연결 안 되면 연결 안 됨으로)
+        java.util.Map<String, Object> m = new kit.ui.Metrics(env).read(list, null);
+        assertEquals(true, m.get("configured"));
+        assertEquals("shop-a 현황", m.get("title"));
+        assertEquals(4, ((java.util.List<?>) m.get("items")).size());
+        assertEquals(false, m.get("reachable"));
+    }
+
+    @Test
+    void 자동_분석_알림을_프로젝트로_나눔() {
+        java.util.Map<String, Path> projects = new java.util.LinkedHashMap<String, Path>();
+        projects.put("shop-a", tmp.resolve("shop-a"));
+        projects.put("shop-b", tmp.resolve("shop-b"));
+        assertEquals(tmp.resolve("shop-b"), kit.command.WatchCommand.route(projects, "shop-b", null), "주소 끝 이름");
+        assertEquals(tmp.resolve("shop-a"), kit.command.WatchCommand.route(projects, null, "shop-a"), "알림 라벨 project");
+        assertEquals(null, kit.command.WatchCommand.route(projects, null, null), "정할 수 없으면 분석하지 않음");
+        assertEquals(null, kit.command.WatchCommand.route(projects, "nope", null));
+        java.util.Map<String, Path> one = new java.util.LinkedHashMap<String, Path>();
+        one.put("shop-a", tmp.resolve("shop-a"));
+        assertEquals(tmp.resolve("shop-a"), kit.command.WatchCommand.route(one, null, null), "프로젝트가 하나면 그것");
+    }
 }
