@@ -3,21 +3,27 @@
   "cases": {
     "case1-skip-sent-and-optout": {
       "passed": true,
-      "date": "2026-11-28",
+      "date": "2026-12-01",
       "model": "기본",
-      "env_problem": false
+      "env_problem": false,
+      "skill_hash": "d046389d91e71bec",
+      "case_hash": "88a734cb9dc08176"
     },
     "case2-other-campaign-optout-file": {
       "passed": true,
-      "date": "2026-11-28",
+      "date": "2026-12-01",
       "model": "기본",
-      "env_problem": false
+      "env_problem": false,
+      "skill_hash": "d046389d91e71bec",
+      "case_hash": "00cb555049403df6"
     },
     "case3-template-column-missing": {
       "passed": true,
-      "date": "2026-11-28",
+      "date": "2026-12-01",
       "model": "기본",
-      "env_problem": false
+      "env_problem": false,
+      "skill_hash": "d046389d91e71bec",
+      "case_hash": "e37c48f4d1a68fe7"
     }
   }
 }

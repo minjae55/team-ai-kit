@@ -3,21 +3,27 @@
   "cases": {
     "case1-cache-expiry": {
       "passed": true,
-      "date": "2026-11-28",
+      "date": "2026-12-01",
       "model": "기본",
-      "env_problem": false
+      "env_problem": false,
+      "skill_hash": "fe8c53d45e598799",
+      "case_hash": "aa5eed1aff0b1e00"
     },
     "case2-row-lock": {
       "passed": true,
-      "date": "2026-11-28",
+      "date": "2026-12-01",
       "model": "기본",
-      "env_problem": false
+      "env_problem": false,
+      "skill_hash": "fe8c53d45e598799",
+      "case_hash": "bdb9de08ed5c4cf1"
     },
     "case3-index-invisible": {
       "passed": true,
-      "date": "2026-11-28",
+      "date": "2026-12-01",
       "model": "기본",
-      "env_problem": false
+      "env_problem": false,
+      "skill_hash": "fe8c53d45e598799",
+      "case_hash": "b40ffbe059163cba"
     }
   }
 }

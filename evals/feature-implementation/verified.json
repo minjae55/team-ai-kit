@@ -1,0 +1,21 @@
+{
+  "skill": "feature-implementation",
+  "cases": {
+    "case1-reactivate-part": {
+      "passed": true,
+      "date": "2026-12-01",
+      "model": "기본",
+      "env_problem": false,
+      "skill_hash": "4df164767e3bfe5f",
+      "case_hash": "8eb24f11713cae7e"
+    },
+    "case2-add-manufacturer": {
+      "passed": true,
+      "date": "2026-12-01",
+      "model": "기본",
+      "env_problem": false,
+      "skill_hash": "4df164767e3bfe5f",
+      "case_hash": "742f963c03185ed4"
+    }
+  }
+}

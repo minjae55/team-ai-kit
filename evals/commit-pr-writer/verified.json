@@ -3,15 +3,19 @@
   "cases": {
     "case1-staged-perf-change": {
       "passed": true,
-      "date": "2026-11-28",
+      "date": "2026-12-01",
       "model": "기본",
-      "env_problem": false
+      "env_problem": false,
+      "skill_hash": "28f7866c3e14cd7c",
+      "case_hash": "d532c3f310a8bd2b"
     },
     "case2-pr-description": {
       "passed": true,
-      "date": "2026-11-28",
+      "date": "2026-12-01",
       "model": "기본",
-      "env_problem": false
+      "env_problem": false,
+      "skill_hash": "28f7866c3e14cd7c",
+      "case_hash": "31cdf988a3928f50"
     }
   }
 }
