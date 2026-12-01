@@ -1,0 +1,42 @@
+name: AI가 틀렸어요
+description: 팀 스킬을 쓴 AI가 틀린 답을 냈을 때 알려 주세요. 시나리오로 만들어 스킬을 고칩니다.
+title: "[AI가 틀렸어요] "
+labels: ["ai-wrong"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **회사 내부 정보(고객 데이터, 접속 정보, 비밀번호, 내부 주소)와 개인정보는 지우고 올려 주세요.** 요청·답변은 요약해도 됩니다.
+  - type: input
+    id: skill
+    attributes:
+      label: 스킬
+      description: 예) incident-analysis
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 키트 버전
+      description: kit list 또는 kit ui에서 보이는 버전 (예 v0.13.0)
+  - type: textarea
+    id: request
+    attributes:
+      label: 무엇을 요청했나요
+      description: AI에게 한 요청과 상황 (요약 가능)
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: AI가 뭐라고 했나요
+      description: 틀린 결론이나 잘못한 행동
+    validations:
+      required: true
+  - type: textarea
+    id: truth
+    attributes:
+      label: 실제 정답·원인은 무엇이었나요
+      description: 어떻게 확인했는지(지표·쿼리 결과·로그·커밋)도 적어 주면 시나리오로 만들기 쉬워요
+    validations:
+      required: true

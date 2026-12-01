@@ -32,7 +32,8 @@ public class DoctorCommand extends Common implements Callable<Integer> {
 
         boolean repo = Git.isRepo(env.repoDir());
         if (repo) {
-            ok("키트 레포 " + env.repoDir());
+            String origin = Git.originUrl(env.repoDir());
+            ok("키트 레포 " + env.repoDir() + (origin == null ? "" : " (받아 오는 곳: " + origin + ")"));
         } else {
             warn("키트 레포가 없습니다 → kit install");
         }

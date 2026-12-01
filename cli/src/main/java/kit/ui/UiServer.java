@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import kit.Main;
+import kit.core.Git;
 import kit.core.KitEnv;
 
 import java.io.ByteArrayOutputStream;
@@ -106,6 +107,12 @@ public final class UiServer {
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 res.put("code", 0);
                 res.put("output", "wrong".equals(rating) ? "AI 실수 노트에 기록했어요. 팀에 알려 스킬을 고치면 모두가 같은 실수를 안 해요." : "평가를 남겼어요.");
+                if ("wrong".equals(rating)) {
+                    String issue = shareIssueUrl(env, form.get("skill"), note);
+                    if (issue != null) {
+                        res.put("issueUrl", issue);   // 팀 저장소에 이슈로 공유 (사람이 내용을 보고 직접 제출)
+                    }
+                }
                 json(ex, 200, res);
                 return;
             }
@@ -219,6 +226,35 @@ public final class UiServer {
                 throw new IOException("화면 파일(ui/index.html)이 jar에 없습니다");
             }
             return new String(readAll(in), StandardCharsets.UTF_8);
+        }
+    }
+
+    /**
+     * "AI가 틀렸어요"를 팀 키트 저장소의 이슈 양식(.github/ISSUE_TEMPLATE/ai-wrong.yml)으로 여는 주소.
+     * 보내지는 않는다: 브라우저에서 사람이 내용을 확인·수정한 뒤 직접 제출한다. GitHub 저장소가 아니면 null.
+     */
+    public static String shareIssueUrl(KitEnv env, String skill, String note) {
+        String web = Git.githubWebUrl(Git.originUrl(env.repoDir()));
+        if (web == null) {
+            return null;
+        }
+        String s = skill == null ? "" : skill.replaceAll("[^a-z0-9-]", "");
+        String version = "";
+        try {
+            kit.core.LockFile lock = kit.core.LockFile.readOrNull(env.lockFile());
+            version = lock == null || lock.version == null ? "" : lock.version;
+        } catch (IOException ignored) {
+            // 버전은 없어도 된다
+        }
+        String n = note == null ? "" : note.substring(0, Math.min(note.length(), 300));
+        try {
+            return web + "/issues/new?template=ai-wrong.yml"
+                    + "&title=" + java.net.URLEncoder.encode("[AI가 틀렸어요] " + s, "UTF-8")
+                    + "&skill=" + java.net.URLEncoder.encode(s, "UTF-8")
+                    + "&version=" + java.net.URLEncoder.encode(version, "UTF-8")
+                    + "&truth=" + java.net.URLEncoder.encode(n, "UTF-8");
+        } catch (java.io.UnsupportedEncodingException e) {
+            return null;
         }
     }
 

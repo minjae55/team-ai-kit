@@ -200,7 +200,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
           <div class="sub" style="margin-top:8px">키트가 설치한 것(팀 스킬 연결, 공통 원칙 구역, 자동 업데이트 훅)을 지워 설치 전으로 되돌려요. 직접 만든 개인 스킬과 직접 쓴 지침은 그대로 둬요. 지울 목록을 먼저 보여 드려요.</div>
           <div style="margin-top:10px"><button onclick="resetKit(this)" style="color:var(--red)">초기화…</button></div></div>
         <div class="card"><b style="font-size:16px">파일 위치</b>
-          <div class="sub" style="margin-top:8px;line-height:1.9">설치 기록 <code>~/.kit/kit.lock.json</code><br>내 평가 <code>~/.kit/ratings.json</code><br>사용 기록 <code>~/.kit/usage.jsonl</code><br>화면 설정 <code>~/.kit/ui.json</code></div></div>
+          <div class="sub" style="margin-top:8px;line-height:1.9">키트 저장소 <code id="repoUrl">-</code><br>설치 기록 <code>~/.kit/kit.lock.json</code><br>내 평가 <code>~/.kit/ratings.json</code><br>사용 기록 <code>~/.kit/usage.jsonl</code><br>화면 설정 <code>~/.kit/ui.json</code></div></div>
       </div>
     </section>
   </main>
@@ -270,6 +270,17 @@ async function act(title, path, body, btn) {
   finally { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.l; } load(); }
 }
 /** 펼치기: 한 줄 → 누르면 2~3줄 (버튼·스위치·링크를 누른 건 무시) */
+/** AI가 틀렸어요: 내 PC에 기록하고, 팀 저장소가 GitHub면 이슈 양식을 열어 팀에 공유 (내용 확인 후 사람이 직접 제출) */
+async function rateWrong(session, skill) {
+  const n = prompt("실제 원인이나 정답은 무엇이었나요? (AI 실수 노트에 기록돼요)");
+  if (n === null) return;
+  try {
+    const r = await api("/api/rate", {session, skill, rating: "wrong", note: n});
+    toast((r.code === 0 ? "✅ " : "⚠️ ") + "AI가 틀렸어요", r.output || r.error);
+    if (r.issueUrl && confirm("팀 저장소에 이슈로 공유할까요?\n\n브라우저에 양식이 열려요. 회사 내부 정보·개인정보가 없는지 확인한 뒤 직접 제출하세요.")) window.open(r.issueUrl, "_blank");
+  } catch (e) { toast("⚠️ AI가 틀렸어요", e.message); }
+  finally { load(); }
+}
 function toggle(el, e) { if (e && e.target.closest("button,.sw,a,input,code")) return; el.classList.toggle("open"); }
 function modal(html) { $("modalBody").innerHTML = html + `<div style="text-align:right;margin-top:16px"><button onclick="$('modal').style.display='none'">닫기</button></div>`; $("modal").style.display = "flex"; }
 async function resetKit(btn) {
@@ -283,7 +294,7 @@ async function resetKit(btn) {
     document.querySelector("main").innerHTML = `<div class="card" style="max-width:640px;margin:60px auto">
       <b style="font-size:18px">${r.code === 0 ? "초기화했어요" : "초기화 중 문제가 있었어요"}</b>
       <pre class="sub" style="white-space:pre-wrap;margin-top:12px">${esc(r.output || r.error || "")}</pre>
-      <div class="sub" style="margin-top:12px">새 AI 세션부터 팀 스킬이 빠져요. 이 창은 닫아도 돼요.<br>다시 쓰려면 AI 도구에 "https://github.com/minjae55/team-ai-kit 설치해줘"라고 하면 돼요.</div></div>`;
+      <div class="sub" style="margin-top:12px">새 AI 세션부터 팀 스킬이 빠져요. 이 창은 닫아도 돼요.<br>다시 쓰려면 AI 도구에 "${esc(S && S.repoWeb || "팀 키트 저장소 링크")} 설치해줘"라고 하면 돼요.</div></div>`;
   } catch (e) { toast("⚠️ 초기화", e.message); }
   finally { btn.disabled = false; }
 }
@@ -463,7 +474,7 @@ function rateButtons(a) {
   return `<div class="rate" style="margin-top:8px">
     <button class="${sel("up")}" title="도움이 됐어요" onclick="act('평가', '/api/rate', {session:${jsq(a.id)}, skill:${jsq(sk)}, rating:'up'})">👍</button>
     <button class="${sel("down")}" title="별로였어요" onclick="act('평가', '/api/rate', {session:${jsq(a.id)}, skill:${jsq(sk)}, rating:'down'})">👎</button>
-    <button class="${sel("wrong")}" onclick="const n=prompt('실제 원인이나 정답은 무엇이었나요? (AI 실수 노트에 기록돼요)'); if(n!==null) act('AI가 틀렸어요', '/api/rate', {session:${jsq(a.id)}, skill:${jsq(sk)}, rating:'wrong', note:n})">AI가 틀렸어요</button>
+    <button class="${sel("wrong")}" onclick="rateWrong(${jsq(a.id)}, ${jsq(sk)})">AI가 틀렸어요</button>
   </div>`;
 }
 function activityItem(a) {
@@ -498,7 +509,8 @@ function renderSettings() {
       <div class="more">${n.items.slice(0, 3).map(inline).join("<br>")}<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="mut">${esc(n.date)}${n.items.length > 3 ? ` · 외 ${n.items.length - 3}개` : ""}</span><button class="ghost" onclick="openNews(${i})">자세히 →</button></div></div></div>`).join("") || `<div class="mut">소식이 없어요</div>`;
 }
 
-function render() { if (!S) return; renderHome(); renderLibrary(); renderAgents(); renderActivity(); renderSettings(); }
+function render() {
+  if ($("repoUrl")) $("repoUrl").textContent = S.repoUrl || "-"; if (!S) return; renderHome(); renderLibrary(); renderAgents(); renderActivity(); renderSettings(); }
 async function load() {
   if (location.protocol === "file:" || TOKEN.startsWith("__")) { $("hello").textContent = "kit ui 명령(또는 시작 메뉴의 팀 AI 키트)으로 열어야 데이터가 보여요"; return; }
   const open = [...document.querySelectorAll(".item.open")].map(el => el.textContent.slice(0, 40));

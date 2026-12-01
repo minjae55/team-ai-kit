@@ -1,0 +1,22 @@
+name: 스킬 제안
+description: 반복해서 AI에게 시키는 일이 있으면 팀 스킬로 만들자고 제안해 주세요.
+title: "[스킬 제안] "
+labels: ["skill-request"]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: 어떤 일을 반복하나요
+      description: 예) PR 올리기 전 쿼리 실행 계획 확인
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: 지금은 어떻게 하나요
+      description: 순서, 쓰는 도구, 자주 틀리는 부분
+  - type: textarea
+    id: done
+    attributes:
+      label: 잘했다는 기준은
+      description: 시나리오(시험 문제)의 정답이 됩니다

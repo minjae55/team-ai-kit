@@ -66,6 +66,11 @@ esac
 export PATH="$bin:$PATH"
 
 say "3/5 kit install"
+# 받아 온 저장소(회사·팀 키트)를 그대로 쓰도록 주소를 넘긴다 (키트 레포가 아직 없을 때 같은 곳에서 받음)
+if [ -z "${KIT_REPO:-}" ]; then
+  origin="$(git -C "$repo" remote get-url origin 2>/dev/null || true)"
+  [ -n "$origin" ] && export KIT_REPO="$origin"
+fi
 KIT_HOME_DIR="$kit_home" "$bin/kit" install "$@"
 
 interactive=0

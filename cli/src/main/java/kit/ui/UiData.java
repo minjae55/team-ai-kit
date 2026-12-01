@@ -45,6 +45,9 @@ public final class UiData {
         m.put("previous", lock == null ? null : lock.previous);
         m.put("lastCheck", lock == null ? null : lock.lastCheck);
         m.put("auto", new kit.core.ClaudeHooks(env).enabled());
+        String origin = repo ? Git.originUrl(env.repoDir()) : null;
+        m.put("repoUrl", origin);                    // 어느 팀·회사의 키트를 받아 오는지
+        m.put("repoWeb", Git.githubWebUrl(origin));  // GitHub면 웹 주소 (팀에 공유·이슈 링크용)
         if (repo) {
             fetchInBackground(env.repoDir());   // GitHub의 새 버전을 확인 (화면을 막지 않게 뒤에서, 5분에 한 번)
         }

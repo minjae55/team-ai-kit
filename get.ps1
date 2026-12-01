@@ -1,9 +1,12 @@
 # team-ai-kit 한 줄 설치 (Windows PowerShell)
 #   irm https://raw.githubusercontent.com/minjae55/team-ai-kit/main/get.ps1 | iex
-# 설치 스크립트가 bash 용이라 Git for Windows 의 Git Bash 를 찾아 get.sh 를 대신 실행한다.
+# 회사·팀 키트 저장소에서 받으려면: $env:KIT_REPO = "<저장소 주소>"; irm .../get.ps1 | iex
+#   (비공개 저장소는 git 로그인이 필요하다. Git for Windows의 Git Credential Manager가 브라우저 로그인 창을 띄운다)
+# 키트 레포를 %USERPROFILE%\.kit\repo 에 git으로 받고(이미 있으면 최신으로), Git Bash로 install.sh 를 실행한다.
 # AI 가 대신 실행할 때(질문 없이): $env:KIT_NO_UI = "1"; irm .../get.ps1 | iex
 $ErrorActionPreference = 'Stop'
 function Fail($msg) { Write-Host "[오류] $msg" -ForegroundColor Red; exit 1 }
+function Slug($url) { ($url.Trim() -replace '\.git$', '' -replace '/$', '') -replace '^.*[:/]([^/:]+)/([^/]+)$', '$1/$2' }
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Fail "git이 필요합니다. https://git-scm.com/download/win 에서 Git for Windows를 설치한 뒤 다시 실행하세요"
@@ -23,9 +26,28 @@ $candidates = @(
 $bash = $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if (-not $bash) { Fail "Git Bash(bash.exe)를 찾지 못했습니다. Git for Windows를 설치한 뒤 다시 실행하세요" }
 
+# 키트 레포 받기 (git 인증을 그대로 쓰므로 비공개 저장소도 된다)
+$repoUrl = if ($env:KIT_REPO) { $env:KIT_REPO } else { 'https://github.com/minjae55/team-ai-kit.git' }
+$dir = Join-Path $env:USERPROFILE '.kit\repo'
+if (Test-Path (Join-Path $dir '.git')) {
+    $current = (& git -C $dir remote get-url origin 2>$null)
+    if ($env:KIT_REPO -and $current -and ((Slug $current) -ne (Slug $env:KIT_REPO))) {
+        Fail "이 PC에는 다른 저장소의 키트가 설치돼 있습니다. 지금: $current / 요청: $($env:KIT_REPO). 바꾸려면 먼저 'kit uninstall --purge'로 지운 뒤 다시 설치하세요"
+    }
+    Write-Host "키트 레포가 이미 있습니다. 최신으로 받습니다: $dir"
+    & git -C $dir fetch --quiet --tags origin
+} else {
+    Write-Host "키트 레포 받기: $repoUrl → $dir"
+    New-Item -ItemType Directory -Force -Path (Split-Path $dir -Parent) | Out-Null
+    & git clone --quiet $repoUrl $dir
+    if ($LASTEXITCODE -ne 0) {
+        Fail "저장소를 받지 못했습니다: $repoUrl (비공개 저장소면 읽기 권한과 git 로그인이 필요합니다)"
+    }
+}
+
 Write-Host "Git Bash로 설치를 진행합니다: $bash"
 $noUi = if ($env:KIT_NO_UI) { "KIT_NO_UI=$($env:KIT_NO_UI) " } else { "" }
-& $bash -lc "curl -fsSL https://raw.githubusercontent.com/minjae55/team-ai-kit/main/get.sh | ${noUi}bash"
+& $bash -lc ($noUi + 'bash "$HOME/.kit/repo/install.sh"')
 $code = $LASTEXITCODE
 if ($code -eq 0) {
     $kitBin = Join-Path $env:USERPROFILE '.kit\bin'

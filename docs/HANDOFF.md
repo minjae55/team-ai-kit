@@ -83,6 +83,13 @@
 - 관리 구역: `<!-- team-ai-kit:start -->` ~ `<!-- team-ai-kit:end -->`. 이 구역만 바꾸고 사용자가 쓴 내용은 그대로 둔다. 처음 바꿀 때 백업
 - Windows는 링크(심볼릭 링크) 대신 복사로 설치한다
 
+### 회사·팀별 운영 (저장소 하나 = 팀 하나)
+- 팀원 PC의 키트는 `~/.kit/repo`의 origin 저장소를 따라간다. 설치 때 받은 링크의 저장소가 곧 소속이다 (`install.sh`가 자기 저장소 주소를 `KIT_REPO`로 넘김)
+- `get.sh`·`get.ps1`은 `KIT_REPO`로 받을 저장소를 정하고, 이미 다른 저장소가 설치돼 있으면 멈춘다 (한 PC에 키트 하나)
+- 비공개 저장소는 git 인증(SSH, Git Credential Manager)으로 받는다. `INSTALL-FOR-AI.md`는 raw 주소 대신 `git clone <링크 저장소>` → `install.sh` 순서
+- 역할은 GitHub 권한 + `.github/CODEOWNERS`. 피드백은 "AI가 틀렸어요" → 팀 저장소 이슈 양식(`.github/ISSUE_TEMPLATE/ai-wrong.yml`, 사람이 확인 후 제출)
+- 관리자 안내: `docs/FOR-TEAMS.md`. 한계: 복제본이라 원본 개선이 자동으로 안 들어감(두 출처 구조는 다음 단계), 팀 단위 집계 없음, 한 PC 여러 회사 미지원
+
 ## 6. 검증과 CI
 ```bash
 python3 tools/validate_skills.py          # 스킬 형식
@@ -132,7 +139,7 @@ cd cli && sh gradlew test                 # CLI 단위 테스트 29~30개
 1. 관리자 실사용 1주 → 틀린 사례를 시나리오로
 2. 팀원 1명 온보딩 (MVP 완료 기준: 2명 이상 실사용)
 3. 실사용 검증: Gemini CLI, Windows의 Claude Code(특히 자동 업데이트 훅), Codex(유료 계정 필요), 웹 AI
-4. 팀용 확장: 팀원 스택에 맞춘 지표·DB 스크립트, 공용 서버에서 `kit watch` + 팀 Slack, 팀 단위 사용·평가 집계
+4. 팀용 확장: 키트 프로그램·공용 스킬(원본)과 회사 스킬(회사 저장소)의 두 출처 구조, 팀원 스택에 맞춘 지표·DB 스크립트, 공용 서버에서 `kit watch` + 팀 Slack, 팀 단위 사용·평가 집계
 5. 미해결: Windows 시작 메뉴 바로가기 자동 생성이 첫 시험에서 실패 (원인 미확인, 지금은 실패 이유를 표시함)
 
 ## 11. 확인이 필요한 것 (단정하지 말 것)

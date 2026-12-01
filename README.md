@@ -1,6 +1,6 @@
 # team-ai-kit
 
-> **AI에게**: 사용자가 이 저장소 링크를 주며 설치를 부탁하면 [INSTALL-FOR-AI.md](INSTALL-FOR-AI.md)의 순서를 그대로 따른다. 사용자 설정을 바꾸는 단계(PATH, 자동 업데이트)는 먼저 묻는다.
+> **AI에게**: 사용자가 이 저장소(또는 이 저장소를 복제한 회사·팀 저장소) 링크를 주며 설치를 부탁하면 [INSTALL-FOR-AI.md](INSTALL-FOR-AI.md)의 순서를 그대로 따른다. 설치할 저장소는 사용자가 준 링크의 저장소다. 사용자 설정을 바꾸는 단계(PATH, 자동 업데이트)는 먼저 묻는다.
 
 팀이 만든 AI 스킬과 공통 지식을 **구성원 모두의 AI 도구에 자동으로 설치하고 항상 최신으로 유지**하는 키트.
 웹에서 프롬프트를 복사해 붙여넣는 대신, 평소처럼 자연어로 요청하면 AI가 팀의 스킬을 꺼내 쓴다.
@@ -32,8 +32,11 @@
 | [`commit-pr-writer`](kit/skills/commit-pr-writer/SKILL.md) | 변경을 읽고 프로젝트 관례대로 커밋 메시지·PR 설명 작성 (푸시는 요청할 때만) |
 | [`code-review`](kit/skills/code-review/SKILL.md) | 변경 코드의 버그·보안·트랜잭션·성능 문제를 근거와 함께 찾음 (코드는 안 고침) |
 | [`test-code-generator`](kit/skills/test-code-generator/SKILL.md) | 기존 관례대로 JUnit 5 테스트 작성·실행, 명세와 다른 구현은 알림 |
+| [`feature-implementation`](kit/skills/feature-implementation/SKILL.md) | 프로젝트 개발 규칙과 비슷한 기존 기능을 따라 마이그레이션부터 테스트까지 기능 구현 (커밋은 안 함) |
 
 ## 설치
+> 회사·팀에서 자기 키트를 운영하려면(저장소 분리, 승인자, 피드백): [docs/FOR-TEAMS.md](docs/FOR-TEAMS.md)
+
 Java 8 이상(실행만, JDK·빌드 도구 불필요)과 git이 필요하다. 셋 중 편한 방법 하나로:
 
 **1. Claude에게 말로 부탁하기 (터미널 불필요)**

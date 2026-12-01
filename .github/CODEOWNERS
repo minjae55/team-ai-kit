@@ -1,0 +1,11 @@
+# 스킬 승인자. 여기 적힌 사람(또는 팀)이 해당 경로를 바꾸는 PR의 리뷰어로 자동 지정된다.
+# 브랜치 보호에서 "Require review from Code Owners"를 켜면 이 사람의 승인 없이는 병합되지 않는다.
+# 회사·팀 저장소로 복사해 쓸 때는 아래 이름을 그 회사의 GitHub 사용자·팀(@조직/팀)으로 바꾼다.
+
+# 기본: 키트 관리자
+*                       @minjae55
+
+# 분야별 승인자를 두려면 경로마다 지정한다 (예시, 필요하면 주석을 풀고 바꾼다)
+# /kit/skills/query-analysis/     @조직/dba
+# /kit/skills/incident-analysis/  @조직/sre
+# /kit/context/                   @조직/leads

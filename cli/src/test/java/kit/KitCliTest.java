@@ -509,4 +509,32 @@ class KitCliTest {
         Files.createDirectories(file.getParent());
         Files.write(file, text.getBytes(StandardCharsets.UTF_8));
     }
+
+    @Test
+    void 키트_저장소_주소를_GitHub_웹_주소로() {
+        assertEquals("https://github.com/acme/ai-kit", Git.githubWebUrl("git@github.com:acme/ai-kit.git"));
+        assertEquals("https://github.com/acme/ai-kit", Git.githubWebUrl("https://github.com/acme/ai-kit.git"));
+        assertEquals("https://github.com/acme/ai-kit", Git.githubWebUrl("https://github.com/acme/ai-kit/"));
+        assertEquals("https://github.com/acme/ai-kit", Git.githubWebUrl("ssh://git@github.com/acme/ai-kit.git"));
+        assertEquals(null, Git.githubWebUrl("https://gitlab.example.com/acme/ai-kit.git"));
+        assertEquals(null, Git.githubWebUrl("/tmp/local/repo"));
+        assertEquals(null, Git.githubWebUrl(null));
+    }
+
+    @Test
+    void AI가_틀렸어요를_팀_저장소_이슈_양식으로() throws Exception {
+        Path home = tmp.resolve("share-home");
+        Path repo = home.resolve(".kit").resolve("repo");
+        Files.createDirectories(repo);
+        Git.runOrThrow(repo, "init", "-q");
+        Git.runOrThrow(repo, "remote", "add", "origin", "git@github.com:acme/ai-kit.git");
+        kit.core.KitEnv env = new kit.core.KitEnv(home, "unused");
+        String url = kit.ui.UiServer.shareIssueUrl(env, "query-analysis", "인덱스가 아니라 통계 문제였음");
+        assertTrue(url.startsWith("https://github.com/acme/ai-kit/issues/new?template=ai-wrong.yml"), url);
+        assertTrue(url.contains("&skill=query-analysis"), url);
+        assertTrue(url.contains("&truth=" + java.net.URLEncoder.encode("인덱스가 아니라 통계 문제였음", "UTF-8")), url);
+
+        Git.runOrThrow(repo, "remote", "set-url", "origin", "https://gitlab.example.com/acme/ai-kit.git");
+        assertEquals(null, kit.ui.UiServer.shareIssueUrl(env, "query-analysis", "x"), "GitHub가 아니면 공유 링크 없음");
+    }
 }

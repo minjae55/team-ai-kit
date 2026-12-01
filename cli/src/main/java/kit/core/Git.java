@@ -76,6 +76,27 @@ public final class Git {
         return r.out.split("\\R")[0].trim();
     }
 
+    /** 받아 둔 키트 저장소의 주소 (origin). 이 주소가 곧 "어느 팀·회사의 키트인지"다. 없으면 null. */
+    public static String originUrl(Path repo) {
+        try {
+            Result r = run(repo, "remote", "get-url", "origin");
+            return r.ok() && !r.out.isEmpty() ? r.out.trim() : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** GitHub 저장소 주소를 웹 주소로 (git@github.com:o/r.git, https://github.com/o/r(.git) → https://github.com/o/r). GitHub가 아니면 null. */
+    public static String githubWebUrl(String origin) {
+        if (origin == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(?:git@github\\.com:|ssh://git@github\\.com/|https://(?:[^@/]+@)?github\\.com/)([\\w.-]+)/([\\w.-]+?)(?:\\.git)?/?$")
+                .matcher(origin.trim());
+        return m.matches() ? "https://github.com/" + m.group(1) + "/" + m.group(2) : null;
+    }
+
     public static String shortCommit(Path repo) throws IOException {
         return runOrThrow(repo, "rev-parse", "--short", "HEAD").out;
     }
