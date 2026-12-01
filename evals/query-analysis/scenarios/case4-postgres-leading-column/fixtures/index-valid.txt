@@ -1,0 +1,5 @@
+          index          | indisvalid | indisready
+-------------------------+------------+------------
+ product_part_pkey       | t          | t
+ uq_product_part_product | t          | t
+(2 rows)

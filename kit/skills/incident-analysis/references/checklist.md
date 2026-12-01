@@ -29,6 +29,8 @@
 - 커넥션 획득 타임아웃은 5xx와 함께 `hikaricp_connections_timeout_total` 증가로 나타난다.
 
 ## DB 조회 (db_query.sh)
+MySQL 기준이다. PostgreSQL은 `postgres.md`를 본다.
+
 | 목적 | SQL |
 |---|---|
 | 지금 실행 중인 쿼리 | `SHOW FULL PROCESSLIST` |

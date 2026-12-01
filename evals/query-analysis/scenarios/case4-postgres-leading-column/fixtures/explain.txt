@@ -1,0 +1,7 @@
+                                   QUERY PLAN
+---------------------------------------------------------------------------------
+ Gather  (cost=1000.00..23874.61 rows=312 width=41)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on product_part pp1_0  (cost=0.00..22843.41 rows=130 width=41)
+         Filter: (part_id = 42)
+(4 rows)

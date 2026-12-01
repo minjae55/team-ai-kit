@@ -1,0 +1,7 @@
+EXPLAIN	explain.txt
+PG_INDEXES	indexes.txt
+PG_STAT_USER_INDEXES	index-usage.txt
+PG_INDEX	index-valid.txt
+PG_STAT_USER_TABLES	tables.txt
+PG_STAT_STATEMENTS	stats.txt
+PG_STATS	pg-stats.txt

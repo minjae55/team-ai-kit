@@ -1,0 +1,5 @@
+      indexrelname       | idx_scan | idx_tup_read |  size
+-------------------------+----------+--------------+--------
+ product_part_pkey       |      418 |          418 | 27 MB
+ uq_product_part_product |    96211 |       788430 | 41 MB
+(2 rows)

@@ -24,12 +24,13 @@ description: 서비스 장애나 지표 이상의 원인을 지표 → DB → �
 ## 2. 프로젝트 맥락 읽기
 현재 프로젝트의 `AGENTS.md`(또는 `CLAUDE.md`)에서 다음을 찾는다. 이 스킬은 프로젝트별 값을 갖고 있지 않다.
 - 지표 시스템 주소와 주요 PromQL
-- DB 접근 방법 (컨테이너 이름, 접속 정보 파일 경로)
+- DB 접근 방법 (컨테이너 이름, 접속 정보 파일 경로)과 DB 종류 (`INCIDENT_DB_TYPE`: `mysql` 기본, `postgres`)
 - 로그 위치, 알려진 과거 원인
 
 ## 3. 근거 수집 (이 순서대로)
 스크립트는 이 SKILL.md가 있는 폴더의 `scripts/` 안에 있다. 증상별로 무엇을 볼지는 `references/checklist.md`를 따른다.
 - 스크립트는 **전체 경로로 직접** 호출한다 (`python3 /…/scripts/prom_query.py …`, `bash /…/scripts/db_query.sh …`). `S="bash /…"; $S …`처럼 명령을 변수에 담으면 zsh에서 실패한다 (zsh는 변수를 공백으로 나누지 않음).
+- 명령이 권한 문제로 거부되면 **포기하지 말고** 변수·`;`·`&&` 없이 스크립트 하나를 전체 경로로 다시 호출한다. 그래도 막히면 그때 "확인 못 함"으로 적는다.
 
 **3-1. 지표** — `scripts/prom_query.py`
 - 이상 구간과, 바로 앞의 같은 길이 정상 구간을 **둘 다** 조회해서 비교한다.
@@ -47,7 +48,8 @@ python3 scripts/prom_query.py --start 2026-11-25T14:00 --end 2026-11-25T14:20 \
 ```bash
 bash scripts/db_query.sh "SHOW FULL PROCESSLIST"
 ```
-- 주의: DB 조회는 **지금 시점** 상태다. 지나간 구간은 `performance_schema`의 누적 통계와 지표로 추정한다.
+- **PostgreSQL이면** `SHOW FULL PROCESSLIST` 같은 MySQL 조회 대신 `references/postgres.md`의 조회를 쓴다 (`pg_stat_activity`, `pg_blocking_pids`, `pg_stat_statements`).
+- 주의: DB 조회는 **지금 시점** 상태다. 지나간 구간은 누적 통계(MySQL `performance_schema`, PostgreSQL `pg_stat_*`)와 지표로 추정한다.
 
 **3-3. 로그**
 - 로그 파일이 있으면 해당 구간의 에러, 예외, 느린 요청을 찾는다.
@@ -55,7 +57,7 @@ bash scripts/db_query.sh "SHOW FULL PROCESSLIST"
 
 **3-4. 최근 변경 (코드와 DB 둘 다)**
 - 코드: 이상 시작 시각 전후의 `git log --since/--until`과 변경 파일. 대상 API와 관련된 코드(서비스, 리포지토리, 설정) 변경이 있는지 본다.
-- **DB 스키마**: 인덱스·테이블 변경(DDL) 기록과 인덱스 상태(`IS_VISIBLE`)를 확인한다. 쿼리는 `references/checklist.md`의 "최근 변경"에 있다. 코드가 그대로인데 쿼리가 갑자기 인덱스를 못 탄다면 가장 먼저 의심한다.
+- **DB 스키마**: 인덱스·테이블 변경(DDL) 기록과 인덱스 상태(MySQL `IS_VISIBLE`, PostgreSQL `indisvalid`·마이그레이션 이력)를 확인한다. 쿼리는 `references/checklist.md`의 "최근 변경"에 있다. 코드가 그대로인데 쿼리가 갑자기 인덱스를 못 탄다면 가장 먼저 의심한다.
 
 ## 결론 내리기 전 점검
 - **"같은 대상이 직전에는 정상이었다"는 반대 근거가 있으면, 그사이 무엇이 바뀌었는지 찾기 전에는 결론 내리지 않는다.** 코드가 원인이라면 정상 구간에도 똑같이 느렸어야 한다.

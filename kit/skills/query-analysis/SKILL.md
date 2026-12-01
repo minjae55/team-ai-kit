@@ -10,7 +10,7 @@ description: 느린 SQL 쿼리의 원인을 실행 계획(EXPLAIN), 인덱스, �
 > 요약: 느린 쿼리의 원인을 실행 계획·인덱스로 찾고 개선안을 제안한다
 
 ## 절대 규칙
-- **읽기만 한다.** 인덱스 생성·삭제, `ANALYZE TABLE`, 설정 변경, 데이터 수정은 하지 않는다. 필요하면 "사람 승인 필요"로 제안한다.
+- **읽기만 한다.** 인덱스 생성·삭제, `ANALYZE TABLE`(PostgreSQL은 `ANALYZE`·`VACUUM`), 설정 변경, 데이터 수정은 하지 않는다. 필요하면 "사람 승인 필요"로 제안한다.
 - **`EXPLAIN ANALYZE`는 쿼리를 실제로 실행한다.** 큰 테이블에서 부하를 줄 수 있어 스크립트가 막는다. 꼭 필요하면 사람에게 요청한다.
 - **추측으로 인덱스를 권하지 않는다.** 실행 계획과 현재 인덱스 목록을 본 뒤, 무엇이 바뀌는지 근거를 붙여 제안한다.
 - 비밀값 파일(.env, 접속 정보 파일)은 열지 않는다.
@@ -18,10 +18,13 @@ description: 느린 SQL 쿼리의 원인을 실행 계획(EXPLAIN), 인덱스, �
 ## 1. 쿼리 확보
 - 사람이 SQL을 줬으면 그대로 쓴다.
 - 리포지토리 메서드·API만 줬으면 코드에서 실제 SQL을 찾는다 (JPA 메서드 이름, `@Query`, MyBatis XML). 바인딩 값은 대표값으로 채운다.
-- 프로젝트의 `AGENTS.md`(또는 `CLAUDE.md`)에서 DB 접근 방법(접속 설정 환경 변수)을 읽는다. 이 스킬은 프로젝트별 값을 갖고 있지 않다.
+- 프로젝트의 `AGENTS.md`(또는 `CLAUDE.md`)에서 DB 접근 방법(접속 설정 환경 변수)과 **DB 종류**(`INCIDENT_DB_TYPE`: `mysql` 기본, `postgres`)를 읽는다. 이 스킬은 프로젝트별 값을 갖고 있지 않다.
+- **PostgreSQL이면 아래 2절의 MySQL 조회 대신 `references/postgres.md`의 조회·읽는 법·개선안 쓰는 법을 따른다.**
 
 ## 2. 근거 수집
-스크립트는 이 SKILL.md가 있는 폴더의 `scripts/` 안에 있다. **전체 경로로 하나씩 직접** 호출한다 (`bash /…/scripts/db_query.sh "…"`). `sh`로 실행하거나 명령을 변수에 담지 않는다.
+스크립트는 이 SKILL.md가 있는 폴더의 `scripts/` 안에 있다. **전체 경로로 하나씩 직접** 호출한다 (`bash /…/scripts/db_query.sh "…"`). `sh`로 실행하거나 명령을 변수에 담지 않는다. 거부되면 포기하지 말고 변수·`;`·`&&` 없이 전체 경로로 다시 호출한다.
+
+아래는 MySQL 기준이다 (PostgreSQL: `references/postgres.md`).
 
 1. **실행 계획**: `EXPLAIN <쿼리>` (가능하면 `EXPLAIN FORMAT=TREE`도)
 2. **현재 인덱스**: `SELECT INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, CARDINALITY, IS_VISIBLE FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '<테이블>' ORDER BY INDEX_NAME, SEQ_IN_INDEX`
@@ -33,7 +36,7 @@ description: 느린 SQL 쿼리의 원인을 실행 계획(EXPLAIN), 인덱스, �
 
 ## 3. 판단
 - **검사한 행 수 vs 돌려준 행 수**: 수만 건을 읽고 20건을 돌려준다면 인덱스가 조건·정렬을 다 못 덮는 것이다.
-- `type`, `key`, `rows`, `filtered`, `Extra`(Using filesort, Using temporary, Using index)를 근거로 원인을 하나씩 적는다.
+- `type`, `key`, `rows`, `filtered`, `Extra`(Using filesort, Using temporary, Using index)를 근거로 원인을 하나씩 적는다. PostgreSQL은 `Seq Scan`/`Index Scan`/`Sort` 노드와 `Filter`, 예상 `rows`를 근거로 쓴다.
 - 인덱스를 제안할 때: **같다(=) 조건 컬럼 → 범위 조건 또는 정렬 컬럼** 순서로 묶고, 기존 인덱스와 겹치면 대체(기존 것 삭제 후보)인지 추가인지 밝힌다.
 - 인덱스 말고 쿼리를 고치는 편이 나은 경우(컬럼에 함수 적용, 앞에 %가 붙은 LIKE, 타입 불일치, 큰 OFFSET, N+1)를 먼저 확인한다.
 

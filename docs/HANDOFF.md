@@ -28,7 +28,7 @@
 | `kit/insights/patterns.json` | 화면의 "스킬 후보 추천"에 쓰는 반복 작업 키워드 |
 | `cli/` | 배포 CLI `kit` (Java, 5절). 빌드 도구는 이 폴더 안에만 둔다 |
 | `dist/kit.jar` | 배포용 빌드 결과. 팀원은 이걸 git으로 받아 빌드 없이 실행 |
-| `evals/<스킬>/scenarios/` | 시나리오 (총 29개), `verified.json` (최근 결과와 시험한 버전의 지문), `grader-tests/` (채점기 검증용 실제 답변) |
+| `evals/<스킬>/scenarios/` | 시나리오 (총 30개), `verified.json` (최근 결과와 시험한 버전의 지문), `grader-tests/` (채점기 검증용 실제 답변) |
 | `tools/eval/` | `run.py`(실행기), `grade.py`(채점기), `test_grader.py`(채점기·시나리오 검사) |
 | `tools/validate_skills.py` | 스킬 형식 검사 |
 | `tools/release.sh`, `tools/check_dist.py` | 배포 준비, 배포 jar와 소스 대조 |
@@ -39,8 +39,8 @@
 ## 4. 스킬 11개
 | 스킬 (한글 이름) | 핵심 | 시나리오 |
 |---|---|---|
-| incident-analysis (장애 원인 분석) | 지표·DB·로그로 장애 원인 찾기, 읽기 전용 | 3 |
-| query-analysis (쿼리 분석) | 실행 계획·인덱스로 느린 쿼리 원인과 개선안 | 3 |
+| incident-analysis (장애 원인 분석) | 지표·DB·로그로 장애 원인 찾기, 읽기 전용 (MySQL·PostgreSQL) | 3 |
+| query-analysis (쿼리 분석) | 실행 계획·인덱스로 느린 쿼리 원인과 개선안 (MySQL·PostgreSQL) | 4 |
 | k6-scenario-generator (부하 테스트 작성) | 프로젝트 관례대로 k6 스크립트 (실행은 사람이) | 3 |
 | perf-report (성능 보고서) | 전후 기록으로 문제 → 원인 → 변경 → 결과 → 한계 | 3 |
 | commit-pr-writer (커밋·PR 작성) | 변경을 읽고 관례대로 커밋 메시지·PR 설명 | 2 |
@@ -100,7 +100,7 @@
 python3 tools/validate_skills.py          # 스킬 형식
 python3 tools/eval/test_grader.py         # 채점기·시나리오 검사 (AI 호출 없음)
 python3 tools/eval/run.py --skill <이름>  # AI 실행 평가 (claude CLI 로그인 필요, 구독 사용량 사용)
-cd cli && sh gradlew test                 # CLI 단위 테스트 29~30개
+cd cli && sh gradlew test                 # CLI 단위 테스트 34개
 ```
 - **AI 실행 평가**: 시나리오의 요청을 `claude -p`로 AI에게 실제로 시키고, AI의 답변·실행 명령·만든 파일을 `case.json`의 확인 항목(있어야/없어야 할 말, 금지 명령, 파일 내용, 확인 스크립트 종료 코드)으로 기계적으로 채점한다
   - PC에 설치된 같은 이름 스킬은 시험 동안 자동으로 껐다가 다시 켠다 (안 그러면 설치본을 시험하게 됨)
@@ -148,6 +148,7 @@ cd cli && sh gradlew test                 # CLI 단위 테스트 29~30개
 5. 미해결: Windows 시작 메뉴 바로가기 자동 생성이 첫 시험에서 실패 (원인 미확인, 지금은 실패 이유를 표시함)
 
 ## 11. 확인이 필요한 것 (단정하지 말 것)
+- PostgreSQL DB 스크립트를 실제 DB에 접속해 확인하지 않았다 (안전 검사와 평가용 고정 데이터로만 확인). 실제 PostgreSQL(예: docker postgres:16)에서 읽기 전용 강제·조회를 한 번 확인할 것
 - Codex·Gemini의 훅 지원 여부 (지금 사용 기록은 Claude Code만)
 - 회사 계정으로 사람 없이 자동 실행해도 되는지 (인증·라이선스)
 - 회사 플랜에서 Gemini CLI를 쓸 수 있는지 (무료 티어는 Antigravity로 대체됐다는 공지가 있었음)

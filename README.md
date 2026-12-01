@@ -91,6 +91,7 @@ kit watch --project <폴더>   # 알림 웹훅을 받아 incident-analysis로 �
 자세한 배경과 로드맵: [docs/HANDOFF.md](docs/HANDOFF.md)
 
 ## 여러 프로젝트에서 쓰기
+- DB 조회 스크립트(장애 원인 분석·쿼리 분석)는 MySQL과 PostgreSQL을 지원한다. PostgreSQL은 접속 옵션으로 읽기 전용·10초 제한을 서버가 강제하고, psql 메타 명령·상태 변경 함수는 막는다
 - 스킬은 모든 프로젝트에서 같고, 프로젝트마다 다른 값은 각 폴더의 `AGENTS.md`에서 읽는다 (DB 종류 `INCIDENT_DB_TYPE=mysql|postgres`, 접속 설정 `INCIDENT_DB_*`, 지표 주소 `PROM_URL`, 테스트 명령 등)
 - `kit ui`의 **내 프로젝트**: 최근 30일 AI로 작업한 폴더를 자동으로 모아 사용 현황과 AI 작업 지침 상태(AGENTS.md·CLAUDE.md 유무, DB 종류, 지표 연결)를 보여 주고 고칠 점을 알려 준다
 - 홈의 시스템 현황: `PROM_URL`이 있는 프로젝트는 설정 없이 Spring Boot 기본 지표(p95, 처리량, 5xx 비율, DB 커넥션)를 보여 주고, 위쪽 목록에서 프로젝트를 고른다. 지표를 바꾸려면 `~/.kit/ui.json`의 `"projects": {"<폴더 이름>": {"title": …, "metrics": [...]}}`

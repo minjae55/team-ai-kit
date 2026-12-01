@@ -1,0 +1,5 @@
+        indexname         |                                         indexdef
+--------------------------+-------------------------------------------------------------------------------------------
+ product_part_pkey        | CREATE UNIQUE INDEX product_part_pkey ON public.product_part USING btree (id)
+ uq_product_part_product  | CREATE UNIQUE INDEX uq_product_part_product ON public.product_part USING btree (product_id, part_id)
+(2 rows)
