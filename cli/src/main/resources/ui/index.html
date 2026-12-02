@@ -124,6 +124,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
     <div class="sidecard">
       <nav class="nav" id="nav">
         <a data-p="home" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
+        <a data-p="chat"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>AI와 대화</a>
         <a data-p="library"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>스킬 라이브러리</a>
         <a data-p="agents"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>AI 에이전트</a>
         <a data-p="projects"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>내 프로젝트</a>
@@ -157,6 +158,27 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
       <div id="systemWrap"></div>
       <div class="h2"><b>✨ 스킬로 만들면 좋을 작업</b><button class="ghost" onclick="go('library')">전체 보기 →</button></div>
       <div id="homeRecs"></div>
+    </section>
+
+    <section class="page" id="p-chat">
+      <div class="hero"><h1>AI와 대화</h1><p>프로젝트 폴더를 고르고 말하면 Claude Code가 그 폴더에서 팀 스킬로 일해요. 화면에서는 중간에 권한을 물을 수 없어서, 보내기 전에 권한 단계를 골라요.</p></div>
+      <div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input id="chatDir" list="chatDirs" placeholder="프로젝트 폴더" style="flex:1;min-width:240px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">
+        <datalist id="chatDirs"></datalist>
+        <select id="chatMode" title="AI에게 허용할 것">
+          <option value="read">읽기만</option>
+          <option value="edit">파일 수정 허용</option>
+          <option value="test">파일 수정·테스트 실행 허용</option>
+        </select>
+        <button class="ghost" onclick="newChat()">새 대화</button>
+      </div>
+      <div class="card" id="chatLog" style="margin-top:12px;min-height:280px;max-height:58vh;overflow:auto"></div>
+      <div class="card" style="margin-top:12px;display:flex;gap:10px;align-items:flex-end">
+        <textarea id="chatInput" rows="2" placeholder="예) 이 쿼리 왜 느려? / 부품에 제조사 필드 추가해줘 (Enter 보내기, Shift+Enter 줄바꿈)" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit;resize:vertical"></textarea>
+        <button class="primary" id="chatSend" onclick="sendChat()">보내기</button>
+        <button class="ghost" id="chatStop" onclick="stopChat()" style="display:none">멈추기</button>
+      </div>
+      <div class="mut" style="margin-top:6px">비밀값 파일 읽기, git push, 파일 삭제·외부 접속 명령은 어느 단계에서도 막아요. 허용하지 않은 작업을 AI가 시도하면 막고 아래에 알려 드려요.</div>
     </section>
 
     <section class="page" id="p-library">
@@ -566,9 +588,63 @@ function renderProjects() {
 }
 function displayName(id) { const k = (S.skills || []).find(x => x.name === id); return k && k.displayName ? k.displayName : id; }
 async function pickMetrics(path) { try { await api("/api/metrics-project", {path}); } finally { load(); } }
+/* AI와 대화: 메시지마다 Claude Code를 실행하고 진행 과정을 받아 와 보여 준다 */
+const CHAT = { session: null, id: null, next: 0, running: false, items: [] };
+function chatInit() {
+  const dl = $("chatDirs"); if (dl) dl.innerHTML = (S.projects || []).map(p => `<option value="${esc(p.path)}">${esc(p.name)}</option>`).join("");
+  if ($("chatDir") && !$("chatDir").value) $("chatDir").value = localStorage.getItem("chatDir") || localStorage.getItem("runDir") || ((S.projects || [])[0] || {}).path || "";
+  if ($("chatMode") && !window._chatModeSet) { $("chatMode").value = localStorage.getItem("chatMode") || "read"; window._chatModeSet = true; }
+}
+function chatRender() {
+  const log = $("chatLog"); if (!log) return;
+  if (!CHAT.items.length) { log.innerHTML = `<div class="empty">무엇을 도와드릴까요? 아래에 입력하면 이 프로젝트에서 AI가 일해요.</div>`; return; }
+  log.innerHTML = CHAT.items.map(it => {
+    if (it.kind === "me") return `<div style="display:flex;justify-content:flex-end;margin:10px 0"><div style="max-width:78%;background:#5b8cff;color:#fff;padding:10px 14px;border-radius:16px 16px 4px 16px;white-space:pre-wrap">${esc(it.text)}</div></div>`;
+    if (it.kind === "text") return `<div style="margin:10px 0;line-height:1.6">${mdToHtml(it.text)}</div>`;
+    if (it.kind === "tool") return `<div class="mut" style="margin:4px 0;font-size:12px">⚙️ ${esc(it.text)}</div>`;
+    if (it.kind === "start") return `<div class="mut" style="margin:4px 0;font-size:12px">▶ ${esc(it.text)}</div>`;
+    if (it.kind === "denied") return `<div style="margin:4px 0;font-size:12px;color:var(--amber)">⛔ ${esc(it.text)}</div>`;
+    if (it.kind === "error") return `<div style="margin:8px 0;color:var(--red)">⚠️ ${esc(it.text)}</div>`;
+    if (it.kind === "result") {
+      const d = it.denials || [];
+      return `<div class="mut" style="margin:6px 0 14px;font-size:12px;border-top:1px dashed var(--line);padding-top:6px">${it.turns || 0}턴 · $${(it.cost || 0).toFixed(3)}(추정)${d.length ? `<div style="color:var(--amber);margin-top:4px">권한이 없어 막은 작업 ${d.length}개: ${d.map(esc).join(" / ")}<br>필요하면 위에서 권한 단계를 올리고 다시 보내 보세요.</div>` : ""}</div>`;
+    }
+    return "";
+  }).join("") + (CHAT.running ? `<div class="mut" style="margin:8px 0">AI가 일하는 중…</div>` : "");
+  log.scrollTop = log.scrollHeight;
+}
+function chatBusy(on) {
+  CHAT.running = on; $("chatSend").style.display = on ? "none" : ""; $("chatStop").style.display = on ? "" : "none"; chatRender();
+}
+async function sendChat() {
+  const msg = $("chatInput").value.trim(); if (!msg || CHAT.running) return;
+  const dir = $("chatDir").value.trim(), mode = $("chatMode").value;
+  localStorage.setItem("chatDir", dir); localStorage.setItem("chatMode", mode);
+  CHAT.items.push({kind: "me", text: msg}); $("chatInput").value = ""; chatBusy(true);
+  try {
+    const r = await api("/api/chat/send", {dir, message: msg, mode, session: CHAT.session || ""});
+    if (r.code !== 0) { CHAT.items.push({kind: "error", text: r.output}); chatBusy(false); return; }
+    CHAT.id = r.id; CHAT.next = 0; pollChat();
+  } catch (e) { CHAT.items.push({kind: "error", text: e.message}); chatBusy(false); }
+}
+async function pollChat() {
+  if (!CHAT.id) return;
+  try {
+    const r = await api("/api/chat/poll", {id: CHAT.id, from: CHAT.next});
+    (r.events || []).forEach(e => CHAT.items.push(e)); CHAT.next = r.next || CHAT.next;
+    if (r.sessionId) CHAT.session = r.sessionId;
+    if (r.done) { chatBusy(false); return; }
+    chatRender();
+  } catch (e) { /* 잠깐 끊겨도 다시 시도 */ }
+  setTimeout(pollChat, 800);
+}
+async function stopChat() { if (CHAT.id) await api("/api/chat/stop", {id: CHAT.id}); }
+function newChat() { if (CHAT.running) return; CHAT.session = null; CHAT.id = null; CHAT.items = []; chatRender(); }
+document.addEventListener("keydown", e => { if (e.target && e.target.id === "chatInput" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat(); } });
+
 function render() {
   if (!S) return; if ($("repoUrl")) $("repoUrl").textContent = S.repoUrl || "-";
-  renderHome(); renderLibrary(); renderAgents(); renderProjects(); renderActivity(); renderSettings(); }
+  renderHome(); renderLibrary(); renderAgents(); renderProjects(); renderActivity(); renderSettings(); chatInit(); if (!CHAT.items.length) chatRender(); }
 async function load() {
   if (location.protocol === "file:" || TOKEN.startsWith("__")) { $("hello").textContent = "kit ui 명령(또는 시작 메뉴의 팀 AI 키트)으로 열어야 데이터가 보여요"; return; }
   const open = [...document.querySelectorAll(".item.open")].map(el => el.textContent.slice(0, 40));

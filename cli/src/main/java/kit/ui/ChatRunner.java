@@ -1,0 +1,280 @@
+package kit.ui;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import kit.core.AlertWatch;
+import kit.core.KitEnv;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 화면 대화: 메시지 하나마다 Claude Code를 사람 없이(-p) 실행하고, 진행 과정과 답을 화면이 받아 가게 쌓아 둔다.
+ * 같은 대화의 다음 메시지는 세션을 이어서(--resume) 보낸다.
+ * 화면에서는 중간에 권한을 물을 수 없으므로, 보내기 전에 고른 권한 단계만 허용하고 나머지는 막는다(dontAsk).
+ */
+public final class ChatRunner {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final Map<String, Chat> CHATS = new ConcurrentHashMap<String, Chat>();
+
+    /** 테스트용: claude 대신 실행할 파일 */
+    static String claudeOverride;
+
+    public static void useClaudeForTest(String exe) {
+        claudeOverride = exe;
+    }
+
+    public static final class Chat {
+        final List<Map<String, Object>> events = new ArrayList<Map<String, Object>>();
+        volatile boolean done;
+        volatile String sessionId;
+        volatile Process process;
+    }
+
+    private final KitEnv env;
+
+    public ChatRunner(KitEnv env) {
+        this.env = env;
+    }
+
+    /** 권한 단계별 허용 도구. 비밀값 읽기·푸시·삭제는 어느 단계에서도 막는다 */
+    String[] tools(String mode) {
+        String skills = env.home().resolve(".claude").resolve("skills").toString();
+        List<String> allowed = new ArrayList<String>(Arrays.asList(
+                "Read", "Grep", "Glob", "Skill", "TodoWrite",
+                "Bash(bash " + skills + "/*)", "Bash(python3 " + skills + "/*)",
+                "Bash(git log *)", "Bash(git show *)", "Bash(git diff *)", "Bash(git status*)", "Bash(ls *)", "Bash(date *)"));
+        if ("edit".equals(mode) || "test".equals(mode)) {
+            allowed.addAll(Arrays.asList("Edit", "Write", "NotebookEdit", "Bash(mkdir *)"));
+        }
+        if ("test".equals(mode)) {
+            allowed.addAll(Arrays.asList("Bash(./gradlew *)", "Bash(sh gradlew *)", "Bash(gradle *)", "Bash(mvn *)",
+                    "Bash(./mvnw *)", "Bash(npm test*)", "Bash(npm run *)", "Bash(pnpm test*)", "Bash(yarn test*)"));
+        }
+        String denied = String.join(",",
+                "Read(**/.env*)", "Read(**/*.cnf)", "Read(**/application-local*)", "Read(**/*secret*)", "Read(**/*.pem)",
+                "Read(**/compose.override*)", "Bash(git push*)", "Bash(git reset --hard*)", "Bash(rm *)", "Bash(sudo *)",
+                "Bash(curl *)", "Bash(wget *)", "WebFetch", "WebSearch");
+        return new String[]{String.join(",", allowed), denied};
+    }
+
+    /** 메시지를 보낸다. 돌려준 id로 진행 과정을 받아 간다 */
+    public String send(String dir, String message, String sessionId, String mode) throws IOException {
+        if (message == null || message.trim().isEmpty()) {
+            throw new IllegalArgumentException("메시지가 비어 있어요");
+        }
+        if (message.length() > 8000) {
+            throw new IllegalArgumentException("메시지가 너무 길어요 (8000자까지)");
+        }
+        Path project = Paths.get(dir == null ? "" : dir.trim()).toAbsolutePath().normalize();
+        if (!Files.isDirectory(project)) {
+            throw new IllegalArgumentException("프로젝트 폴더가 없어요: " + project);
+        }
+        String m = mode == null ? "read" : mode;
+        if (!m.matches("read|edit|test")) {
+            throw new IllegalArgumentException("권한 단계는 read, edit, test 중 하나예요");
+        }
+        String path = AlertWatch.withToolPaths(System.getenv("PATH"), env.home());
+        String exe = claudeOverride != null ? claudeOverride : AlertWatch.resolveExecutable("claude", path);
+        String[] t = tools(m);
+        List<String> cmd = new ArrayList<String>(Arrays.asList(exe, "-p", message.trim(),
+                "--output-format", "stream-json", "--verbose", "--max-turns", "40",
+                "--permission-mode", "dontAsk", "--allowedTools", t[0], "--disallowedTools", t[1]));
+        if (sessionId != null && sessionId.matches("[0-9a-fA-F-]{8,64}")) {
+            cmd.add("--resume");
+            cmd.add(sessionId);
+        }
+        ProcessBuilder pb = new ProcessBuilder(cmd).directory(project.toFile()).redirectErrorStream(true);
+        pb.environment().putAll(AlertWatch.projectEnv(project));   // 팀 스킬 DB·지표 스크립트 접속 설정
+        pb.environment().put("PATH", path);
+        Chat chat = new Chat();
+        chat.sessionId = sessionId;
+        String id = newId();
+        CHATS.put(id, chat);
+        add(chat, event("start", "권한: " + label(m) + " · " + project.getFileName()));
+        try {
+            chat.process = pb.start();
+        } catch (IOException e) {
+            add(chat, event("error", "Claude Code를 실행하지 못했어요 (" + e.getMessage() + "). Claude Code가 설치돼 있는지 확인하세요"));
+            chat.done = true;
+            return id;
+        }
+        chat.process.getOutputStream().close();
+        Thread reader = new Thread(() -> read(chat), "kit-chat-" + id);
+        reader.setDaemon(true);
+        reader.start();
+        return id;
+    }
+
+    private void read(Chat chat) {
+        boolean gotResult = false;
+        StringBuilder raw = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(chat.process.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                JsonNode d;
+                try {
+                    d = JSON.readTree(line);
+                } catch (IOException e) {
+                    if (raw.length() < 2000) {
+                        raw.append(line).append('\n');
+                    }
+                    continue;
+                }
+                if (d == null || !d.isObject()) {
+                    continue;
+                }
+                if (d.hasNonNull("session_id")) {
+                    chat.sessionId = d.get("session_id").asText();
+                }
+                String type = d.path("type").asText();
+                if ("assistant".equals(type)) {
+                    for (JsonNode c : d.path("message").path("content")) {
+                        if ("text".equals(c.path("type").asText()) && !c.path("text").asText().trim().isEmpty()) {
+                            add(chat, event("text", c.path("text").asText()));
+                        } else if ("tool_use".equals(c.path("type").asText())) {
+                            add(chat, event("tool", describe(c.path("name").asText(), c.path("input"))));
+                        }
+                    }
+                } else if ("user".equals(type)) {
+                    for (JsonNode c : d.path("message").path("content")) {
+                        if (c.path("is_error").asBoolean(false)) {
+                            String msg = c.path("content").isTextual() ? c.path("content").asText() : c.path("content").toString();
+                            add(chat, event("denied", deniedText(msg)));
+                        }
+                    }
+                } else if ("result".equals(type)) {
+                    gotResult = true;
+                    Map<String, Object> e = event("result", d.path("result").asText(""));
+                    e.put("cost", d.path("total_cost_usd").asDouble(0));
+                    e.put("turns", d.path("num_turns").asInt(0));
+                    List<String> denials = new ArrayList<String>();
+                    for (JsonNode p : d.path("permission_denials")) {
+                        denials.add(describe(p.path("tool_name").asText(), p.path("tool_input")));
+                    }
+                    e.put("denials", denials);
+                    e.put("ok", !d.path("is_error").asBoolean(false));
+                    add(chat, e);
+                }
+            }
+            chat.process.waitFor();
+        } catch (IOException | InterruptedException e) {
+            add(chat, event("error", "대화가 중간에 끊겼어요: " + e.getMessage()));
+        } finally {
+            if (!gotResult) {
+                String out = raw.toString().trim();
+                add(chat, event("error", out.isEmpty() ? "답을 받지 못했어요 (멈췄거나 로그인·사용량 문제일 수 있어요)" : out));
+            }
+            chat.done = true;
+        }
+    }
+
+    /** 도구 오류 메시지: 권한 거부는 한국어 한 줄로, 그 밖의 오류는 앞부분만 */
+    static String deniedText(String msg) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(?:Permission to use|requested permissions to use) ([A-Za-z]+)").matcher(msg);
+        if (m.find()) {
+            return "권한이 없어 막았어요: " + m.group(1) + " (위에서 권한 단계를 올리면 허용돼요)";
+        }
+        return msg.length() > 300 ? msg.substring(0, 300) + "…" : msg;
+    }
+
+    /** 도구 사용을 사람이 읽는 한 줄로 */
+    static String describe(String name, JsonNode input) {
+        switch (name) {
+            case "Read":
+                return "파일 읽음: " + input.path("file_path").asText();
+            case "Edit":
+            case "Write":
+            case "NotebookEdit":
+                return "파일 수정: " + input.path("file_path").asText(input.path("notebook_path").asText());
+            case "Bash":
+                return "명령 실행: " + input.path("command").asText();
+            case "Grep":
+                return "검색: " + input.path("pattern").asText();
+            case "Glob":
+                return "파일 찾기: " + input.path("pattern").asText();
+            case "Skill":
+                return "팀 스킬 사용: " + input.path("skill").asText(input.path("command").asText());
+            default:
+                StringBuilder sb = new StringBuilder(name);
+                Iterator<String> it = input.fieldNames();
+                if (it.hasNext()) {
+                    String f = it.next();
+                    String v = input.path(f).asText();
+                    sb.append(": ").append(v.length() > 80 ? v.substring(0, 80) + "…" : v);
+                }
+                return sb.toString();
+        }
+    }
+
+    /** from번째 이후의 새 진행 과정 */
+    public static Map<String, Object> poll(String id, int from) {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        Chat chat = CHATS.get(id);
+        if (chat == null) {
+            out.put("error", "없는 대화예요");
+            out.put("done", true);
+            return out;
+        }
+        synchronized (chat.events) {
+            int start = Math.max(0, Math.min(from, chat.events.size()));
+            out.put("events", new ArrayList<Map<String, Object>>(chat.events.subList(start, chat.events.size())));
+            out.put("next", chat.events.size());
+        }
+        out.put("done", chat.done);
+        out.put("sessionId", chat.sessionId);
+        return out;
+    }
+
+    public static boolean stop(String id) {
+        Chat chat = CHATS.get(id);
+        if (chat == null || chat.process == null) {
+            return false;
+        }
+        chat.process.destroy();
+        add(chat, event("error", "멈췄어요"));
+        return true;
+    }
+
+    private static void add(Chat chat, Map<String, Object> e) {
+        synchronized (chat.events) {
+            chat.events.add(e);
+        }
+    }
+
+    private static Map<String, Object> event(String kind, String text) {
+        Map<String, Object> e = new LinkedHashMap<String, Object>();
+        e.put("kind", kind);
+        e.put("text", text);
+        return e;
+    }
+
+    static String label(String mode) {
+        return "edit".equals(mode) ? "파일 수정 허용" : "test".equals(mode) ? "파일 수정·테스트 실행 허용" : "읽기만";
+    }
+
+    private static String newId() {
+        byte[] b = new byte[8];
+        new SecureRandom().nextBytes(b);
+        StringBuilder sb = new StringBuilder();
+        for (byte x : b) {
+            sb.append(String.format("%02x", x));
+        }
+        return sb.toString();
+    }
+}

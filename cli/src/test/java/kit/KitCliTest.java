@@ -634,4 +634,72 @@ class KitCliTest {
         }
         return buf.toByteArray();
     }
+
+    @Test
+    void 화면_대화가_권한_단계대로_실행되고_진행_과정을_받아_옴() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(System.getProperty("os.name").toLowerCase().contains("win"));
+        Path home = tmp.resolve("chat-home");
+        Path proj = tmp.resolve("chat-proj");
+        Files.createDirectories(proj);
+        Path args = tmp.resolve("chat-args.txt");
+        Path fake = tmp.resolve("fake-claude-chat.sh");
+        Files.write(fake, ("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + args + "\"\npwd >> \"" + args + "\"\ncat <<'J'\n"
+                + "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"11111111-2222-3333-4444-555555555555\"}\n"
+                + "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/x/A.java\"}}]}}\n"
+                + "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/x/A.java\"}}]}}\n"
+                + "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"is_error\":true,\"content\":\"Claude requested permissions to use Edit\"}]}}\n"
+                + "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"원인은 인덱스예요\"}]}}\n"
+                + "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"원인은 인덱스예요\",\"num_turns\":3,\"total_cost_usd\":0.12,"
+                + "\"session_id\":\"11111111-2222-3333-4444-555555555555\",\"permission_denials\":[{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"/x/A.java\"}}]}\n"
+                + "J\n").getBytes(StandardCharsets.UTF_8));
+        fake.toFile().setExecutable(true);
+        kit.ui.ChatRunner.useClaudeForTest(fake.toString());
+        try {
+            kit.core.KitEnv env = new kit.core.KitEnv(home, "unused");
+            String id = new kit.ui.ChatRunner(env).send(proj.toString(), "이 쿼리 왜 느려?", null, "read");
+            java.util.Map<String, Object> r = null;
+            for (int i = 0; i < 100; i++) {
+                r = kit.ui.ChatRunner.poll(id, 0);
+                if (Boolean.TRUE.equals(r.get("done"))) {
+                    break;
+                }
+                Thread.sleep(50);
+            }
+            assertEquals(true, r.get("done"));
+            assertEquals("11111111-2222-3333-4444-555555555555", r.get("sessionId"));
+            String events = r.get("events").toString();
+            assertTrue(events.contains("파일 읽음: /x/A.java"), events);
+            assertTrue(events.contains("원인은 인덱스예요"), events);
+            assertTrue(events.contains("denials=[파일 수정: /x/A.java]"), events);
+            assertTrue(events.contains("권한이 없어 막았어요: Edit"), events);
+
+            java.util.List<String> a = Files.readAllLines(args, StandardCharsets.UTF_8);
+            assertEquals("이 쿼리 왜 느려?", a.get(a.indexOf("-p") + 1), "메시지는 인자 하나로 그대로");
+            String allowed = a.get(a.indexOf("--allowedTools") + 1);
+            assertFalse(allowed.contains("Edit"), "읽기만 단계는 수정 도구가 없다: " + allowed);
+            assertTrue(a.get(a.indexOf("--disallowedTools") + 1).contains("Bash(git push*)"));
+            assertEquals("dontAsk", a.get(a.indexOf("--permission-mode") + 1));
+            assertFalse(a.contains("--resume"), "첫 메시지는 새 세션");
+            assertTrue(a.get(a.size() - 1).endsWith("chat-proj"), "프로젝트 폴더에서 실행");
+
+            // 이어서 보내기: 세션을 잇고, 단계에 따라 도구가 늘어난다
+            String id2 = new kit.ui.ChatRunner(env).send(proj.toString(), "고쳐 줘", (String) r.get("sessionId"), "test");
+            for (int i = 0; i < 100 && !Boolean.TRUE.equals(kit.ui.ChatRunner.poll(id2, 0).get("done")); i++) {
+                Thread.sleep(50);
+            }
+            a = Files.readAllLines(args, StandardCharsets.UTF_8);
+            assertEquals("11111111-2222-3333-4444-555555555555", a.get(a.indexOf("--resume") + 1));
+            String allowed2 = a.get(a.indexOf("--allowedTools") + 1);
+            assertTrue(allowed2.contains("Edit") && allowed2.contains("Bash(./gradlew *)"), allowed2);
+
+            try {
+                new kit.ui.ChatRunner(env).send(proj.toString(), "x", null, "all");
+                org.junit.jupiter.api.Assertions.fail("모르는 권한 단계는 거부");
+            } catch (IllegalArgumentException expected) {
+                // 통과
+            }
+        } finally {
+            kit.ui.ChatRunner.useClaudeForTest(null);
+        }
+    }
 }

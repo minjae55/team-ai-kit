@@ -79,6 +79,12 @@
 - 관리 구역: `<!-- team-ai-kit:start -->` ~ `<!-- team-ai-kit:end -->`. 이 구역만 바꾸고 사용자가 쓴 내용은 그대로 둔다. 처음 바꿀 때 백업
 - Windows는 링크(심볼릭 링크) 대신 복사로 설치한다
 
+### AI와 대화 (화면 안에서 에이전트)
+- `ui/ChatRunner.java`: 메시지마다 `claude -p <메시지> --output-format stream-json --verbose --permission-mode dontAsk --allowedTools <단계별> --disallowedTools <항상 막을 것>`을 프로젝트 폴더에서 실행하고, 이어지는 메시지는 `--resume <세션>`. 프로젝트 AGENTS.md의 `INCIDENT_DB_*`·`PROM_URL`을 환경 변수로 넘긴다
+- 스트림을 읽어 진행 과정(도구 사용 한 줄, 권한 거부, 답, 비용·막은 작업)을 쌓고, 화면은 `/api/chat/poll`로 0.8초마다 받아 간다. `/api/chat/stop`으로 멈춘다
+- 사용자의 `~/.claude/settings.json` 허용 규칙도 함께 적용된다 (예: `ls`가 허용돼 있으면 읽기만 단계에서도 실행됨). 막는 규칙이 허용보다 우선한다
+- 실제 Claude로 확인: 질문·이어 묻기·읽기만 단계에서 수정 요청이 막히고 파일이 그대로인 것까지 (Mac)
+
 ### 빠른 실행 (화면 → 터미널 에이전트)
 - `ui/AgentLauncher.java`: 이 PC에 있는 터미널 AI 도구(claude, codex, gemini -i)를 찾고, `~/.kit/run/<시각>/`에 요청 파일과 실행 스크립트를 만든 뒤 macOS는 `osascript`로 터미널, Windows는 `start powershell`로 연다. 실패하면 붙여 넣을 명령을 돌려준다
 - 요청은 `"$(cat prompt.txt)"`(PowerShell은 `Get-Content -Raw`)로 한 인자로만 넘긴다. 테스트가 `$(touch …)`가 실행되지 않음을 확인한다

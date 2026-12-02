@@ -87,6 +87,12 @@ kit watch --project <폴더>   # 알림 웹훅을 받아 incident-analysis로 �
 
 자세한 배경과 로드맵: [docs/HANDOFF.md](docs/HANDOFF.md)
 
+## 화면에서 AI와 대화
+- `kit ui`의 **AI와 대화**: 프로젝트 폴더를 고르고 입력하면 Claude Code가 그 폴더에서 팀 스킬로 일하고, 진행 과정과 답을 화면에 보여 준다. 같은 대화에서 이어서 물을 수 있다
+- 권한 단계를 보내기 전에 고른다: 읽기만(기본) / 파일 수정 허용 / 파일 수정·테스트 실행 허용(`./gradlew`, `mvn`, `npm test` 등). 그 밖의 작업은 막고(`dontAsk`) 막은 작업을 알려 준다
+- 어느 단계에서도 막는 것: 비밀값 파일 읽기(`.env`, `*.cnf`, `application-local*` 등), `git push`, `git reset --hard`, `rm`, `sudo`, `curl`·`wget`, 웹 접속
+- 메시지마다 구독 사용량이 든다. 지금은 Claude Code만 지원한다
+
 ## 화면에서 바로 실행
 - `kit ui`의 빠른 실행 타일과 스킬 "자세히"의 예시 문장 옆 **실행**: 요청을 고치고 프로젝트 폴더·AI 도구를 고르면 새 터미널 창에서 대화형 에이전트가 그 요청으로 시작한다 (macOS 터미널, Windows PowerShell)
 - 요청 문장은 파일(`~/.kit/run/<시각>/prompt.txt`)로 넘겨 셸 명령으로 해석되지 않는다. 파일 수정·명령 실행 권한은 평소처럼 터미널에서 사람이 확인한다

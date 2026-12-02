@@ -116,6 +116,34 @@ public final class UiServer {
                 json(ex, 200, res);
                 return;
             }
+            if ("/api/chat/send".equals(path)) {
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                try {
+                    res.put("id", new ChatRunner(env).send(form.get("dir"), form.get("message"), form.get("session"), form.get("mode")));
+                    res.put("code", 0);
+                } catch (IllegalArgumentException e) {
+                    res.put("code", 1);
+                    res.put("output", e.getMessage());
+                }
+                json(ex, 200, res);
+                return;
+            }
+            if ("/api/chat/poll".equals(path)) {
+                int from = 0;
+                try {
+                    from = Integer.parseInt(form.getOrDefault("from", "0"));
+                } catch (NumberFormatException ignored) {
+                    // 처음부터
+                }
+                json(ex, 200, ChatRunner.poll(String.valueOf(form.get("id")), from));
+                return;
+            }
+            if ("/api/chat/stop".equals(path)) {
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                res.put("code", ChatRunner.stop(String.valueOf(form.get("id"))) ? 0 : 1);
+                json(ex, 200, res);
+                return;
+            }
             if ("/api/run".equals(path)) {
                 json(ex, 200, new AgentLauncher(env).launch(form.get("tool"), form.get("dir"), form.get("prompt")));
                 return;
