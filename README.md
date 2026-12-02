@@ -26,9 +26,6 @@
 | [`query-analysis`](kit/skills/query-analysis/SKILL.md) | 느린 쿼리의 원인을 실행 계획·인덱스·테이블 통계로 분석하고 인덱스·쿼리 개선안 제안 (읽기 전용) |
 | [`k6-scenario-generator`](kit/skills/k6-scenario-generator/SKILL.md) | 프로젝트의 기존 k6 관례대로 부하 테스트 스크립트 작성 (실행은 사람이) |
 | [`perf-report`](kit/skills/perf-report/SKILL.md) | 전후 측정 기록으로 "문제 → 원인 → 변경 → 결과 → 한계" 보고서 작성 |
-| [`contact-db-check`](kit/skills/contact-db-check/SKILL.md) | 연락처 DB(CSV)의 중복·누락·형식 오류·출처 없음·오래된 정보 점검 (원본 수정 안 함) |
-| [`mail-campaign`](kit/skills/mail-campaign/SKILL.md) | 명단과 템플릿으로 발송 목록·제외 목록·초안 작성, 발송 기록으로 중복 발송 방지 (직접 발송 안 함) |
-| [`company-research`](kit/skills/company-research/SKILL.md) | 분야별 채용 기업을 공개 정보만으로 출처·확인일과 함께 양식에 정리 |
 | [`commit-pr-writer`](kit/skills/commit-pr-writer/SKILL.md) | 변경을 읽고 프로젝트 관례대로 커밋 메시지·PR 설명 작성 (푸시는 요청할 때만) |
 | [`code-review`](kit/skills/code-review/SKILL.md) | 변경 코드의 버그·보안·트랜잭션·성능 문제를 근거와 함께 찾음 (코드는 안 고침) |
 | [`test-code-generator`](kit/skills/test-code-generator/SKILL.md) | 기존 관례대로 JUnit 5 테스트 작성·실행, 명세와 다른 구현은 알림 |
@@ -89,6 +86,10 @@ kit watch --project <폴더>   # 알림 웹훅을 받아 incident-analysis로 �
 - `tools/dashboard/`: 개인 AI 작업 대시보드 (`python3 tools/dashboard/build.py --open`, 내 PC 전용)
 
 자세한 배경과 로드맵: [docs/HANDOFF.md](docs/HANDOFF.md)
+
+## 화면에서 바로 실행
+- `kit ui`의 빠른 실행 타일과 스킬 "자세히"의 예시 문장 옆 **실행**: 요청을 고치고 프로젝트 폴더·AI 도구를 고르면 새 터미널 창에서 대화형 에이전트가 그 요청으로 시작한다 (macOS 터미널, Windows PowerShell)
+- 요청 문장은 파일(`~/.kit/run/<시각>/prompt.txt`)로 넘겨 셸 명령으로 해석되지 않는다. 파일 수정·명령 실행 권한은 평소처럼 터미널에서 사람이 확인한다
 
 ## 여러 프로젝트에서 쓰기
 - DB 조회 스크립트(장애 원인 분석·쿼리 분석)는 MySQL과 PostgreSQL을 지원한다. PostgreSQL은 접속 옵션으로 읽기 전용·10초 제한을 서버가 강제하고, psql 메타 명령·상태 변경 함수는 막는다

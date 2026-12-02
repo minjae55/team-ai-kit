@@ -169,7 +169,7 @@ public final class AlertWatch {
     }
 
     /** 이름만 주면 PATH(흔한 설치 위치 포함)에서 실행 파일을 찾는다. 못 찾으면 그대로 돌려준다 */
-    static String resolveExecutable(String name, String path) {
+    public static String resolveExecutable(String name, String path) {
         if (name.contains("/")) {
             return name;
         }
@@ -183,7 +183,7 @@ public final class AlertWatch {
     }
 
     /** 백그라운드·서비스로 띄우면 PATH가 짧아 docker 등을 못 찾는다. 흔한 설치 위치를 뒤에 붙인다 */
-    static String withToolPaths(String path, Path home) {
+    public static String withToolPaths(String path, Path home) {
         StringBuilder sb = new StringBuilder(path == null ? "/usr/bin:/bin" : path);
         String[] extra = {home.resolve(".docker/bin").toString(), "/Applications/Docker.app/Contents/Resources/bin",
                 "/usr/local/bin", "/opt/homebrew/bin", home.resolve(".local/bin").toString(), home.resolve(".kit/bin").toString()};

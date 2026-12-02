@@ -321,9 +321,37 @@ function openSkill(name) {
   const ex = k.examples.length ? k.examples : [];
   modal(`<div style="display:flex;align-items:center;gap:12px"><div class="tico ${tone(k.name)}" style="margin:0">${svg(iconFor(k.name))}</div><div><b style="font-size:19px">${esc(k.displayName || k.name)}</b> <span class="mut">${esc(k.name)}</span><div class="sub">${esc(k.summary)}</div></div></div>
     ${ex.length ? `<div class="sub" style="margin:14px 0 6px">AI 도구에서 이렇게 말하면 이 스킬이 자동으로 실행돼요</div>
-    ${ex.map(e => `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px"><span style="flex:1">"${esc(e)}"</span><button onclick="navigator.clipboard.writeText(${jsq(e)});this.textContent='복사됨'">복사</button></div>`).join("")}` : ""}
+    ${ex.map(e => `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px"><span style="flex:1">"${esc(e)}"</span><button onclick="navigator.clipboard.writeText(${jsq(e)});this.textContent='복사됨'">복사</button><button class="primary" onclick="openRun(${jsq(e)})">실행</button></div>`).join("")}` : ""}
     <div class="mut" style="margin:6px 0 4px">직접 부르려면 Claude Code에서 <code>/${esc(k.name)}</code>, Codex에서 <code>$${esc(k.name)}</code></div>
     <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:4px">${mdToHtml(k.body)}</div>`);
+}
+/** 빠른 실행: 요청을 고치고 프로젝트·AI 도구를 골라 새 터미널에서 에이전트를 시작 */
+function openRun(prompt) {
+  const tools = S.agentsCli || [], projects = S.projects || [];
+  if (!tools.length) {
+    modal(`<b style="font-size:18px">실행할 터미널 AI 도구가 없어요</b><div class="sub" style="margin-top:8px">Claude Code, Codex, Gemini CLI 중 하나를 설치하면 여기서 바로 실행할 수 있어요. 지금은 요청을 복사해서 AI 도구에 붙여 넣어 주세요.</div>
+      <div style="margin-top:10px"><button onclick="navigator.clipboard.writeText(${jsq(prompt)});this.textContent='복사됨'">요청 복사</button></div>`);
+    return;
+  }
+  const lastDir = localStorage.getItem("runDir") || (projects[0] && projects[0].path) || "";
+  const lastTool = localStorage.getItem("runTool") || tools[0].id;
+  modal(`<b style="font-size:18px">터미널에서 실행</b>
+    <div class="sub" style="margin:4px 0 12px">새 터미널 창에서 AI 에이전트가 이 요청으로 시작해요. 파일 수정·명령 실행 같은 권한은 터미널에서 직접 확인해요.</div>
+    <div class="mut">요청</div><textarea id="runPrompt" rows="3" style="width:100%;box-sizing:border-box;margin:4px 0 10px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">${esc(prompt)}</textarea>
+    <div class="mut">프로젝트 폴더</div>
+    <input id="runDir" list="runDirs" value="${esc(lastDir)}" placeholder="/Users/me/work/my-project" style="width:100%;box-sizing:border-box;margin:4px 0 10px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">
+    <datalist id="runDirs">${projects.map(p => `<option value="${esc(p.path)}">${esc(p.name)}</option>`).join("")}</datalist>
+    <div class="mut">AI 도구</div>
+    <select id="runTool" style="margin:4px 0 14px">${tools.map(t => `<option value="${esc(t.id)}" ${t.id === lastTool ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
+    <div style="text-align:right"><button class="primary" onclick="runAgent(this)">터미널 열기</button></div>`);
+}
+async function runAgent(btn) {
+  const prompt = $("runPrompt").value, dir = $("runDir").value, tool = $("runTool").value;
+  localStorage.setItem("runDir", dir); localStorage.setItem("runTool", tool);
+  btn.disabled = true;
+  try { const r = await api("/api/run", {prompt, dir, tool}); toast((r.code === 0 ? "✅ " : "⚠️ ") + "빠른 실행", r.output); if (r.code === 0) $("modal").style.display = "none"; }
+  catch (e) { toast("⚠️ 빠른 실행", e.message); }
+  finally { btn.disabled = false; }
 }
 function openNews(i) {
   const n = (S && S.news || [])[i]; if (!n) { modal(`<b>팀 소식</b><div class="empty" style="margin-top:10px">소식이 없어요</div>`); return; }
@@ -349,7 +377,7 @@ function renderHome() {
     <div class="tile item" onclick="toggle(this,event)"><div class="tico ${tone(k.name)}">${svg(iconFor(k.name))}</div>
       <div style="display:flex;align-items:center;gap:6px"><b style="flex:1">${esc(k.displayName || k.name)}</b><span class="chev">▶</span></div>
       <div class="one">${esc(k.tagline || k.summary)}</div>
-      <div class="more">${esc(k.summary)}<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span class="mut">${k.verifiedTotal ? "검증 " + k.verifiedPassed + "/" + k.verifiedTotal : ""}</span><button class="ghost" onclick="openSkill(${jsq(k.name)})">자세히 →</button></div></div>
+      <div class="more">${esc(k.summary)}<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span class="mut">${k.verifiedTotal ? "검증 " + k.verifiedPassed + "/" + k.verifiedTotal : ""}</span><span style="display:flex;gap:6px">${k.examples && k.examples.length ? `<button class="primary" onclick="openRun(${jsq(k.examples[0])})">실행</button>` : ""}<button class="ghost" onclick="openSkill(${jsq(k.name)})">자세히 →</button></span></div></div>
     </div>`).join("") || `<div class="empty">켜진 스킬이 없어요</div>`;
   $("recent").innerHTML = S.activity.slice(0, 5).map(activityItem).join("") || `<div class="empty">최근 활동이 없어요</div>`;
   renderUsage();

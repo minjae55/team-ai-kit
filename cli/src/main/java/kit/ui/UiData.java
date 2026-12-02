@@ -61,6 +61,7 @@ public final class UiData {
                     allSkills(lock), ChangeSummary.skillsAt(env.repoDir(), latest)));
         }
         m.put("tools", tools(lock));
+        m.put("agentsCli", new AgentLauncher(env).available());   // 빠른 실행에서 열 수 있는 터미널 AI 도구
         m.put("health", health(lock, repo));
         m.put("skills", repo ? skills(lock) : Collections.emptyList());
         m.put("news", repo ? news() : Collections.emptyList());

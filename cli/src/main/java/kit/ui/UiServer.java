@@ -116,6 +116,10 @@ public final class UiServer {
                 json(ex, 200, res);
                 return;
             }
+            if ("/api/run".equals(path)) {
+                json(ex, 200, new AgentLauncher(env).launch(form.get("tool"), form.get("dir"), form.get("prompt")));
+                return;
+            }
             if ("/api/metrics-project".equals(path)) {
                 String p = form.get("path");
                 new UiData(env).selectMetricsProject(p);

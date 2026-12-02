@@ -588,4 +588,50 @@ class KitCliTest {
         one.put("shop-a", tmp.resolve("shop-a"));
         assertEquals(tmp.resolve("shop-a"), kit.command.WatchCommand.route(one, null, null), "프로젝트가 하나면 그것");
     }
+
+    @Test
+    void 빠른_실행_요청은_파일로_넘겨_명령으로_해석되지_않음() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(System.getProperty("os.name").toLowerCase().contains("win"));
+        Path home = tmp.resolve("run-home");
+        Path proj = tmp.resolve("my project's dir");   // 공백·따옴표가 있는 폴더 이름
+        Files.createDirectories(proj);
+        kit.core.KitEnv env = new kit.core.KitEnv(home, "unused");
+        String evil = "부품 기능 추가해줘 \"$(touch " + tmp.resolve("pwned") + ")\" `id` ; echo hi";
+        kit.ui.AgentLauncher.Plan plan = new kit.ui.AgentLauncher(env).prepare("claude", proj.toString(), evil);
+
+        String script = new String(Files.readAllBytes(plan.script), StandardCharsets.UTF_8);
+        assertFalse(script.contains("touch"), "요청 내용은 스크립트에 들어가지 않는다");
+        // 실행 파일만 printf로 바꿔 돌려 보면, 요청이 글자 그대로 한 인자로 넘어가고 폴더도 맞다
+        String fake = script.replaceAll("(?m)^exec '[^']*' ", java.util.regex.Matcher.quoteReplacement("exec printf '%s|%s' \"$PWD\" "));
+        Path test = tmp.resolve("run-test.sh");
+        Files.write(test, fake.getBytes(StandardCharsets.UTF_8));
+        Process p = new ProcessBuilder("bash", test.toString()).redirectErrorStream(true).start();
+        String out = new String(readAllBytes(p.getInputStream()), StandardCharsets.UTF_8);
+        p.waitFor();
+        assertTrue(out.endsWith(proj.toRealPath() + "|" + evil) || out.endsWith(proj + "|" + evil), out);
+        assertFalse(Files.exists(tmp.resolve("pwned")), "요청 속 명령이 실행되면 안 된다");
+
+        try {
+            new kit.ui.AgentLauncher(env).prepare("rm", proj.toString(), "x");
+            org.junit.jupiter.api.Assertions.fail("모르는 도구는 거부");
+        } catch (IllegalArgumentException expected) {
+            // 통과
+        }
+        try {
+            new kit.ui.AgentLauncher(env).prepare("claude", tmp.resolve("없는폴더").toString(), "x");
+            org.junit.jupiter.api.Assertions.fail("없는 폴더는 거부");
+        } catch (IllegalArgumentException expected) {
+            // 통과
+        }
+    }
+
+    private static byte[] readAllBytes(java.io.InputStream in) throws IOException {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        byte[] b = new byte[4096];
+        int n;
+        while ((n = in.read(b)) > 0) {
+            buf.write(b, 0, n);
+        }
+        return buf.toByteArray();
+    }
 }

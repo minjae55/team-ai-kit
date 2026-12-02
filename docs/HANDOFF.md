@@ -23,12 +23,12 @@
 ## 3. 저장소 구조
 | 경로 | 내용 |
 |---|---|
-| `kit/skills/` | 팀 스킬 원본 11개 (아래 4절) |
+| `kit/skills/` | 팀 스킬 원본 8개 (아래 4절) |
 | `kit/context/AGENTS.md` | 팀 공통 원칙. 팀원 모든 AI 대화에 들어감 (안전, 작업 방식, 키트 사용법, 분석, 성능, 커밋) |
 | `kit/insights/patterns.json` | 화면의 "스킬 후보 추천"에 쓰는 반복 작업 키워드 |
 | `cli/` | 배포 CLI `kit` (Java, 5절). 빌드 도구는 이 폴더 안에만 둔다 |
 | `dist/kit.jar` | 배포용 빌드 결과. 팀원은 이걸 git으로 받아 빌드 없이 실행 |
-| `evals/<스킬>/scenarios/` | 시나리오 (총 30개), `verified.json` (최근 결과와 시험한 버전의 지문), `grader-tests/` (채점기 검증용 실제 답변) |
+| `evals/<스킬>/scenarios/` | 시나리오 (총 21개), `verified.json` (최근 결과와 시험한 버전의 지문), `grader-tests/` (채점기 검증용 실제 답변) |
 | `tools/eval/` | `run.py`(실행기), `grade.py`(채점기), `test_grader.py`(채점기·시나리오 검사) |
 | `tools/validate_skills.py` | 스킬 형식 검사 |
 | `tools/release.sh`, `tools/check_dist.py` | 배포 준비, 배포 jar와 소스 대조 |
@@ -36,7 +36,7 @@
 | `.github/workflows/` | CI (6절) |
 | `CONTRIBUTING.md` | 스킬·시나리오 추가 안내 |
 
-## 4. 스킬 11개
+## 4. 스킬 8개
 | 스킬 (한글 이름) | 핵심 | 시나리오 |
 |---|---|---|
 | incident-analysis (장애 원인 분석) | 지표·DB·로그로 장애 원인 찾기, 읽기 전용 (MySQL·PostgreSQL) | 3 |
@@ -47,12 +47,8 @@
 | code-review (코드 리뷰) | 버그·보안·트랜잭션·성능 문제를 근거와 함께 | 2 |
 | test-code-generator (테스트 코드 작성) | JUnit 테스트 작성·실행, 명세와 다른 구현은 알림 | 2 |
 | feature-implementation (기능 구현) | 프로젝트 개발 규칙과 비슷한 기존 기능을 따라 마이그레이션부터 테스트까지 구현 (초기 개발용) | 2 |
-| contact-db-check (연락처 DB 점검) | CSV 중복·누락·형식 오류 (원본은 안 고침) | 3 |
-| mail-campaign (메일 발송 준비) | 이미 보낸 사람·수신 거부를 뺀 목록과 초안 (발송은 사람이) | 3 |
-| company-research (채용 기업 조사) | 공개 정보만 출처·확인일과 함께 정리 | 3 |
 
 - SKILL.md 본문 위쪽의 `> 이름:`, `> 핵심:`, `> 요약:` 줄은 화면(kit ui)이 카드에 쓰는 값이다
-- 마지막 세 개(연락처·메일·기업 조사)를 팀 키트에 계속 둘지는 아직 결정하지 않았다
 
 ## 5. CLI `kit` (Java)
 - JDK 17로 개발, `--release 8`로 빌드 → **Java 8 이상 어디서나 실행**. picocli, Jackson, JDK 내장 HTTP 서버
@@ -82,6 +78,11 @@
 
 - 관리 구역: `<!-- team-ai-kit:start -->` ~ `<!-- team-ai-kit:end -->`. 이 구역만 바꾸고 사용자가 쓴 내용은 그대로 둔다. 처음 바꿀 때 백업
 - Windows는 링크(심볼릭 링크) 대신 복사로 설치한다
+
+### 빠른 실행 (화면 → 터미널 에이전트)
+- `ui/AgentLauncher.java`: 이 PC에 있는 터미널 AI 도구(claude, codex, gemini -i)를 찾고, `~/.kit/run/<시각>/`에 요청 파일과 실행 스크립트를 만든 뒤 macOS는 `osascript`로 터미널, Windows는 `start powershell`로 연다. 실패하면 붙여 넣을 명령을 돌려준다
+- 요청은 `"$(cat prompt.txt)"`(PowerShell은 `Get-Content -Raw`)로 한 인자로만 넘긴다. 테스트가 `$(touch …)`가 실행되지 않음을 확인한다
+- Windows에서는 아직 실제로 열어 보지 않았다
 
 ### 한 사람이 여러 프로젝트
 - 스킬은 공통, 프로젝트 값은 각 폴더 `AGENTS.md` (`INCIDENT_DB_TYPE`, `INCIDENT_DB_*`, `PROM_URL`). `AlertWatch.projectEnv`가 읽는다
