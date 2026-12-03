@@ -607,7 +607,7 @@ function chatRender() {
     if (it.kind === "error") return `<div style="margin:8px 0;color:var(--red)">⚠️ ${esc(it.text)}</div>`;
     if (it.kind === "result") {
       const d = it.denials || [];
-      return `<div class="mut" style="margin:6px 0 14px;font-size:12px;border-top:1px dashed var(--line);padding-top:6px">${it.turns || 0}턴 · $${(it.cost || 0).toFixed(3)}(추정)${d.length ? `<div style="color:var(--amber);margin-top:4px">권한이 없어 막은 작업 ${d.length}개: ${d.map(esc).join(" / ")}<br>필요하면 위에서 권한 단계를 올리고 다시 보내 보세요.</div>` : ""}</div>`;
+      return `<div class="mut" style="margin:6px 0 14px;font-size:12px;border-top:1px dashed var(--line);padding-top:6px">${it.turns || 0}턴 · API 환산 $${(it.cost || 0).toFixed(3)} (구독 로그인이면 추가 요금 없이 사용량 한도에서 차감)${d.length ? `<div style="color:var(--amber);margin-top:4px">권한이 없어 막은 작업 ${d.length}개: ${d.map(esc).join(" / ")}<br>필요하면 위에서 권한 단계를 올리고 다시 보내 보세요.</div>` : ""}</div>`;
     }
     return "";
   }).join("") + (CHAT.running ? `<div class="mut" style="margin:8px 0">AI가 일하는 중…</div>` : "");
