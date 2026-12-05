@@ -25,7 +25,8 @@
 설치 스크립트가 bash 용이라 `get.ps1`이 Git Bash를 찾아 대신 실행한다.
 1. 준비물 확인 (PowerShell): `git --version`, `java -version`. git이 없으면 Git for Windows(https://git-scm.com/download/win), Java가 없으면 https://adoptium.net 안내 후 멈춘다
 2. 키트 받기 (PowerShell): `git clone <저장소 주소> "$env:USERPROFILE\.kit\repo"` (이미 같은 저장소가 있으면 건너뜀)
-3. 설치 (PowerShell): `$env:KIT_NO_UI = "1"; iex (Get-Content -Raw "$env:USERPROFILE\.kit\repo\get.ps1")`
+3. 설치 (PowerShell): `$env:KIT_NO_UI = "1"; iex (Get-Content -Raw -Encoding UTF8 "$env:USERPROFILE\.kit\repo\get.ps1")`
+   - `-Encoding UTF8`을 빼면 Windows 기본 PowerShell(5.1)이 한글을 깨뜨려 스크립트가 문법 오류로 멈춘다
    - 결과의 점검 줄(오류·경고 수)을 알린다. Windows는 스킬을 링크 대신 복사로 설치한다(정상)
 4. PATH 등록 (동의 후, PowerShell): `[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";$env:USERPROFILE\.kit\bin", "User")`
    - 새 터미널부터 PowerShell·CMD에서 `kit` 명령을 쓸 수 있다 (`kit.cmd`)

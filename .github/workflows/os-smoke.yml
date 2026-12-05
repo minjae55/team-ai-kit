@@ -70,8 +70,8 @@ jobs:
           $env:KIT_BUILD_FROM_SOURCE = "1"
           git clone --quiet $env:GITHUB_WORKSPACE "$env:USERPROFILE\.kit\repo"
           git -C "$env:USERPROFILE\.kit\repo" checkout --quiet $env:GITHUB_SHA
-          # 사용자는 irm … | iex 로 돌리지만, get.ps1 끝의 exit 가 이 단계까지 끝내지 않게 별도 프로세스로 돌린다
-          powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.kit\repo\get.ps1" *>&1 | Tee-Object -FilePath install.log
+          # INSTALL-FOR-AI.md 의 Windows 3단계 명령 그대로. get.ps1 끝의 exit 가 이 단계까지 끝내지 않게 별도 PowerShell 로 돌린다
+          powershell -NoProfile -ExecutionPolicy Bypass -Command 'iex (Get-Content -Raw -Encoding UTF8 "$env:USERPROFILE\.kit\repo\get.ps1")' *>&1 | Tee-Object -FilePath install.log
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$env:USERPROFILE\.kit\bin\kit.jar")) { exit 1 }
 
       - name: 설치 실패 내용
