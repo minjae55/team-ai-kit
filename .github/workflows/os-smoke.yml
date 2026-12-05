@@ -37,6 +37,8 @@ jobs:
       - name: 테스트 실패 내용
         if: failure()
         shell: bash
+        env:
+          PYTHONUTF8: "1"   # Windows 콘솔 기본 인코딩으로 한글을 못 찍어 멈추지 않게
         run: python3 tools/ci/test_failures.py cli/build/test-results/test
 
       - name: Claude Code 가 있는 PC 흉내
@@ -55,7 +57,7 @@ jobs:
         run: |
           git clone --quiet "$GITHUB_WORKSPACE" ~/.kit/repo
           git -C ~/.kit/repo checkout --quiet "$GITHUB_SHA"
-          bash ~/.kit/repo/install.sh
+          bash ~/.kit/repo/install.sh 2>&1 | tee install.log || { tail -15 install.log | sed 's/^/::error title=설치::/'; exit 1; }
 
       - name: 설치 (Windows, get.ps1)
         if: ${{ !cancelled() && runner.os == 'Windows' }}
@@ -66,8 +68,12 @@ jobs:
           $env:KIT_BUILD_FROM_SOURCE = "1"
           git clone --quiet $env:GITHUB_WORKSPACE "$env:USERPROFILE\.kit\repo"
           git -C "$env:USERPROFILE\.kit\repo" checkout --quiet $env:GITHUB_SHA
-          iex (Get-Content -Raw "$env:USERPROFILE\.kit\repo\get.ps1")
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # 사용자는 irm … | iex 로 돌리지만, get.ps1 끝의 exit 가 이 단계까지 끝내지 않게 별도 프로세스로 돌린다
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.kit\repo\get.ps1" *>&1 | Tee-Object -FilePath install.log
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$env:USERPROFILE\.kit\bin\kit.jar")) {
+            Get-Content install.log -Tail 15 | ForEach-Object { Write-Output "::error title=설치 (Windows)::$_" }
+            exit 1
+          }
 
       - name: Windows PowerShell·CMD 에서 kit
         if: ${{ !cancelled() && runner.os == 'Windows' }}

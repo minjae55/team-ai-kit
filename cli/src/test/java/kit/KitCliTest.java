@@ -62,6 +62,25 @@ class KitCliTest {
         return Main.run(all);
     }
 
+    /** 링크로 깔렸는지. Windows(링크 권한 없음)는 복사로 대신 깔리므로 폴더면 된다 */
+    static boolean installed(Path skill) {
+        return Files.isSymbolicLink(skill) || (!linksWork() && Files.isDirectory(skill));
+    }
+
+    static Boolean links;
+    static boolean linksWork() {
+        if (links == null) {
+            try {
+                Path d = Files.createTempDirectory("kit-link");
+                Files.createSymbolicLink(d.resolve("l"), d);
+                links = true;
+            } catch (IOException | UnsupportedOperationException e) {
+                links = false;
+            }
+        }
+        return links;
+    }
+
     String output() {
         return new String(captured.toByteArray(), StandardCharsets.UTF_8);
     }
@@ -72,8 +91,8 @@ class KitCliTest {
 
         Path claudeSkill = home.resolve(".claude/skills/incident-analysis");
         Path codexSkill = home.resolve(".agents/skills/incident-analysis");
-        assertTrue(Files.isSymbolicLink(claudeSkill));
-        assertTrue(Files.isSymbolicLink(codexSkill));
+        assertTrue(installed(claudeSkill));
+        assertTrue(installed(codexSkill));
         assertTrue(Files.exists(claudeSkill.resolve("SKILL.md")));
 
         String claudeMd = ManagedBlock.read(home.resolve(".claude/CLAUDE.md"));
@@ -137,7 +156,7 @@ class KitCliTest {
 
         assertEquals(0, kit("sync"));
 
-        assertTrue(Files.isSymbolicLink(home.resolve(".claude/skills/query-analysis")));
+        assertTrue(installed(home.resolve(".claude/skills/query-analysis")));
         assertTrue(ManagedBlock.read(home.resolve(".codex/AGENTS.md")).contains("근거를 붙인다"), "Codex 복사본도 갱신");
         assertEquals("v0.2.0", LockFile.readOrNull(home.resolve(".kit/kit.lock.json")).version);
         String out = output();
@@ -246,7 +265,7 @@ class KitCliTest {
         assertEquals(0, kit("install"));
         assertEquals(0, kit("doctor"));
 
-        Files.delete(home.resolve(".claude/skills/incident-analysis"));
+        kit.core.Installer.deleteTree(home.resolve(".claude/skills/incident-analysis"));   // Windows는 복사본(폴더)
         assertEquals(1, kit("doctor"));
         assertTrue(output().contains("스킬 incident-analysis 이(가) 없습니다"));
     }
@@ -479,7 +498,7 @@ class KitCliTest {
         assertFalse(Files.exists(link, java.nio.file.LinkOption.NOFOLLOW_LINKS), "sync 해도 꺼 둔 스킬은 다시 생기지 않음");
 
         assertEquals(0, kit("skill", "enable", "incident-analysis"));
-        assertTrue(Files.isSymbolicLink(link));
+        assertTrue(installed(link));
         assertEquals(1, kit("skill", "disable", "no-such-skill"));
     }
 
