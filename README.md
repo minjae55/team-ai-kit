@@ -61,6 +61,7 @@ kit sync        # 최신 버전으로 맞추기
 kit doctor      # 설치 상태 점검 (아무것도 바꾸지 않음)
 kit list        # 설치된 버전과 스킬
 kit uninstall   # 키트가 설치한 것만 제거
+kit uninstall --purge   # 흔적 없이 완전 삭제 (~/.kit 폴더, 셸 설정의 PATH 줄까지. 화면 설정의 "완전 삭제"와 같음)
 kit auto on     # 자동 업데이트 + 스킬 사용 기록 켜기 (Claude Code 훅)
 kit rollback    # 업데이트 후 문제가 생기면 직전 버전으로 되돌리고 고정 (해제: kit unpin)
 kit init        # 지금 프로젝트를 훑어 AI 작업 지침(AGENTS.md) 초안 만들기

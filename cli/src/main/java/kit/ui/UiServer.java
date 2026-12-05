@@ -245,6 +245,9 @@ public final class UiServer {
                 args.add("uninstall");
                 if ("preview".equals(mode)) {
                     args.add("--dry-run");
+                } else if ("purge-preview".equals(mode)) {
+                    args.add("--dry-run");
+                    args.add("--purge");
                 } else if ("purge".equals(mode)) {
                     args.add("--purge");
                 } else if (!"remove".equals(mode)) {
@@ -268,7 +271,21 @@ public final class UiServer {
                 send(ex, 404, "text/plain", "not found");
                 return;
             }
-            json(ex, 200, run(args));
+            Map<String, Object> result = run(args);
+            json(ex, 200, result);
+            if ("/api/uninstall".equals(path) && "purge".equals(form.get("mode")) && Integer.valueOf(0).equals(result.get("code"))) {
+                // 완전 삭제 뒤에는 화면 서버도 끈다 (켜 둔 채 화면이 다시 읽으면 ~/.kit이 다시 생길 수 있다)
+                Thread t = new Thread(() -> {
+                    try {
+                        Thread.sleep(1500);
+                    } catch (InterruptedException ignored) {
+                        // 바로 종료
+                    }
+                    System.exit(0);
+                });
+                t.setDaemon(true);
+                t.start();
+            }
         } catch (Exception e) {
             Map<String, Object> err = new LinkedHashMap<String, Object>();
             err.put("error", e.toString());

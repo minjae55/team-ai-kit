@@ -72,6 +72,16 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .new{background:#6da7ff;color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:16px}
 .x{border:none;background:none;color:#8292c2;font-size:24px;padding:0 4px;line-height:1}
 
+/* AI에게 요청 */
+.ask{margin-bottom:18px}
+.ask-box{display:flex;gap:10px;align-items:stretch}
+.ask-box textarea{flex:1;min-height:58px;padding:14px 16px;border:1px solid #dce7ff;border-radius:16px;font:inherit;font-size:15px;resize:vertical;background:#fbfdff}
+.ask-box textarea:focus{outline:2px solid #bcd3ff;border-color:#9fbfff}
+.ask-box button{min-width:92px;border-radius:16px;font-size:15px}
+.ask-opts{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.ask-opts input{flex:1;min-width:220px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;font:inherit}
+.ask-opts select{padding:9px 12px;border-radius:12px}
+.chat-log{min-height:160px;max-height:52vh;overflow:auto;margin-bottom:12px;padding:4px 14px;border:1px solid var(--line2);border-radius:16px;background:#fbfdff}
 /* 빠른 실행 */
 .quick{padding:18px 21px 16px}
 .quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
@@ -189,10 +199,8 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
     <div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><ellipse cx="6" cy="9" rx="2.2" ry="2.8"/><ellipse cx="10" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="9" rx="2.2" ry="2.8"/><path d="M12.2 10.5c-3.3 0-6.2 3.6-6.2 6.4 0 2 1.6 3.1 3.4 3.1 1.2 0 1.9-.6 2.8-.6s1.6.6 2.8.6c1.8 0 3.4-1.1 3.4-3.1 0-2.8-2.9-6.4-6.2-6.4z"/></svg>AI Kit</div>
       <nav class="nav" id="nav">
         <a data-p="home" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
-        <a data-p="chat"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>AI와 대화</a>
         <a data-p="library"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>스킬 라이브러리</a>
         <a data-p="agents"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>AI 에이전트</a>
-        <a data-p="projects"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>내 프로젝트</a>
         <a data-p="activity"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>활동 기록</a>
         <a data-p="settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>설정</a>
       </nav>
@@ -211,12 +219,22 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
       <header class="hero home"><h1 id="hello">안녕하세요 👋</h1><p>오늘도 AI와 함께 더 스마트한 업무를 시작해 보세요.</p>
         <img src="/assets/cat-header.png" class="header-cat" alt=""><span class="paw" style="right:350px;bottom:42px;width:22px;height:22px;transform:rotate(-18deg)"><svg viewBox="0 0 24 24"><ellipse cx="6" cy="9" rx="2.2" ry="2.8"/><ellipse cx="10" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="9" rx="2.2" ry="2.8"/><path d="M12.2 10.5c-3.3 0-6.2 3.6-6.2 6.4 0 2 1.6 3.1 3.4 3.1 1.2 0 1.9-.6 2.8-.6s1.6.6 2.8.6c1.8 0 3.4-1.1 3.4-3.1 0-2.8-2.9-6.4-6.2-6.4z"/></svg></span><span class="paw" style="right:22px;bottom:70px;width:30px;height:30px;transform:rotate(14deg)"><svg viewBox="0 0 24 24"><ellipse cx="6" cy="9" rx="2.2" ry="2.8"/><ellipse cx="10" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="9" rx="2.2" ry="2.8"/><path d="M12.2 10.5c-3.3 0-6.2 3.6-6.2 6.4 0 2 1.6 3.1 3.4 3.1 1.2 0 1.9-.6 2.8-.6s1.6.6 2.8.6c1.8 0 3.4-1.1 3.4-3.1 0-2.8-2.9-6.4-6.2-6.4z"/></svg></span></header>
       <div id="banner"></div>
+      <section class="panel ask"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>AI에게 요청</h2><button class="ghost" id="chatNew" onclick="newChat()" style="display:none">새 대화</button></div>
+        <div id="chatLog" class="chat-log" style="display:none"></div>
+        <div class="ask-box"><textarea id="chatInput" rows="2" placeholder="예) 이 쿼리 왜 느려? / 부품에 제조사 필드 추가해줘 (Enter 실행, Shift+Enter 줄바꿈)"></textarea>
+          <button class="primary" id="chatSend" onclick="sendChat()">실행</button><button class="ghost" id="chatStop" onclick="stopChat()" style="display:none">멈추기</button></div>
+        <div class="ask-opts">
+          <input id="chatDir" list="chatDirs" placeholder="프로젝트 폴더" title="AI가 일할 폴더"><datalist id="chatDirs"></datalist>
+          <select id="chatTool" title="실행 도구" onchange="chatToolChanged()"></select>
+          <select id="chatMode" title="AI에게 허용할 것"><option value="read">읽기만</option><option value="edit">파일 수정 허용</option><option value="test">파일 수정·테스트 실행 허용</option></select>
+        </div>
+        <div class="mut" id="chatNote" style="margin-top:8px"></div></section>
       <section class="panel quick"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>빠른 실행</h2><button class="ghost" onclick="go('library')">전체 보기 →</button></div>
         <div class="quick-grid" id="tiles"></div></section>
       <div class="grid">
         <section class="panel"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>최근 활동</h2><button class="ghost" onclick="go('activity')">전체 보기 →</button></div>
           <div class="list narrow" id="recent"></div><img src="/assets/cat-activity.png" class="activity-cat" alt=""><span class="zz">z<b>Z</b></span></section>
-        <section class="panel"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span id="projTitle">프로젝트 현황</span></h2><button class="ghost" onclick="go('projects')">전체 보기 →</button></div>
+        <section class="panel"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span id="projTitle">프로젝트 현황</span></h2></div>
           <div id="homeProjects"></div></section>
         <section class="panel"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/></svg>업데이트 소식</h2><button class="ghost" onclick="go('settings')">전체 보기 →</button></div>
           <div id="homeNews"></div></section>
@@ -224,27 +242,6 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
       </div>
       <div id="alertsWrap"></div>
       <div class="foot">AI Kit · 팀의 반복 업무를 더 간편하게</div>
-    </section>
-
-    <section class="page" id="p-chat">
-      <div class="hero"><h1>AI와 대화</h1><p>프로젝트 폴더를 고르고 말하면 Claude Code가 그 폴더에서 팀 스킬로 일해요. 화면에서는 중간에 권한을 물을 수 없어서, 보내기 전에 권한 단계를 골라요.</p></div>
-      <div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <input id="chatDir" list="chatDirs" placeholder="프로젝트 폴더" style="flex:1;min-width:240px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">
-        <datalist id="chatDirs"></datalist>
-        <select id="chatMode" title="AI에게 허용할 것">
-          <option value="read">읽기만</option>
-          <option value="edit">파일 수정 허용</option>
-          <option value="test">파일 수정·테스트 실행 허용</option>
-        </select>
-        <button class="ghost" onclick="newChat()">새 대화</button>
-      </div>
-      <div class="card" id="chatLog" style="margin-top:12px;min-height:280px;max-height:58vh;overflow:auto"></div>
-      <div class="card" style="margin-top:12px;display:flex;gap:10px;align-items:flex-end">
-        <textarea id="chatInput" rows="2" placeholder="예) 이 쿼리 왜 느려? / 부품에 제조사 필드 추가해줘 (Enter 보내기, Shift+Enter 줄바꿈)" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit;resize:vertical"></textarea>
-        <button class="primary" id="chatSend" onclick="sendChat()">보내기</button>
-        <button class="ghost" id="chatStop" onclick="stopChat()" style="display:none">멈추기</button>
-      </div>
-      <div class="mut" style="margin-top:6px">비밀값 파일 읽기, git push, 파일 삭제·외부 접속 명령은 어느 단계에서도 막아요. 허용하지 않은 작업을 AI가 시도하면 막고 아래에 알려 드려요.</div>
     </section>
 
     <section class="page" id="p-library">
@@ -269,11 +266,6 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
       </div>
     </section>
 
-    <section class="page" id="p-projects">
-      <div class="hero"><h1>내 프로젝트</h1><p>최근 30일 AI로 작업한 폴더예요. 스킬은 모든 프로젝트에서 같고, 프로젝트마다 다른 값(DB, 명령, 규칙)은 각 폴더의 AI 작업 지침(AGENTS.md)에서 읽어요.</p></div>
-      <div class="grid-cards" id="projects"></div>
-    </section>
-
     <section class="page" id="p-activity">
       <div class="hero"><h1>활동 기록</h1><p>내가 개선한 것과 AI로 한 작업이에요. 누르면 자세히 보이고, 스킬을 쓴 결과는 평가해 주세요.</p></div>
       <div class="card"><div id="activity"></div></div>
@@ -290,9 +282,10 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
       <div class="g2">
         <div class="card"><b style="font-size:16px">자동 업데이트 · 사용 기록</b><div id="auto" style="margin-top:10px"></div></div>
         <div class="card"><b style="font-size:16px">버전 고정 · 되돌리기</b><div id="pin" style="margin-top:10px"></div></div>
-        <div class="card"><b style="font-size:16px">초기화</b>
-          <div class="sub" style="margin-top:8px">키트가 설치한 것(팀 스킬 연결, 공통 원칙 구역, 자동 업데이트 훅)을 지워 설치 전으로 되돌려요. 직접 만든 개인 스킬과 직접 쓴 지침은 그대로 둬요. 지울 목록을 먼저 보여 드려요.</div>
-          <div style="margin-top:10px"><button onclick="resetKit(this)" style="color:var(--red)">초기화…</button></div></div>
+        <div class="card"><b style="font-size:16px">키트 삭제</b>
+          <div class="sub" style="margin-top:8px"><b>설치만 제거</b>: 팀 스킬 연결, 공통 원칙 구역, 자동 업데이트 훅을 지워요. 기록(사용 기록·평가·오류 아카이브)은 남아서 다시 설치하면 이어져요.<br>
+            <b>완전 삭제</b>: 위에 더해 <code>~/.kit</code> 폴더(kit 실행 파일, 받아 둔 저장소, 모든 기록)와 셸 설정의 PATH 줄까지 지워 흔적을 남기지 않아요.<br>어느 쪽이든 직접 만든 개인 스킬과 직접 쓴 지침은 그대로 두고, 지울 목록을 먼저 보여 드려요.</div>
+          <div style="margin-top:10px;display:flex;gap:8px"><button onclick="resetKit(this, false)">설치만 제거…</button><button onclick="resetKit(this, true)" style="color:var(--red)">완전 삭제…</button></div></div>
         <div class="card"><b style="font-size:16px">파일 위치</b>
           <div class="sub" style="margin-top:8px;line-height:1.9">키트 저장소 <code id="repoUrl">-</code><br>설치 기록 <code>~/.kit/kit.lock.json</code><br>내 평가 <code>~/.kit/ratings.json</code><br>사용 기록 <code>~/.kit/usage.jsonl</code><br>화면 설정 <code>~/.kit/ui.json</code></div></div>
       </div>
@@ -393,20 +386,29 @@ async function saveArchive(btn) {
 }
 function toggle(el, e) { if (e && e.target.closest("button,.sw,a,input,code")) return; el.classList.toggle("open"); }
 function modal(html) { $("modalBody").innerHTML = html + `<div style="text-align:right;margin-top:16px"><button onclick="$('modal').style.display='none'">닫기</button></div>`; $("modal").style.display = "flex"; }
-async function resetKit(btn) {
+async function resetKit(btn, purge) {
   btn.disabled = true;
   try {
-    const pre = await api("/api/uninstall", {mode: "preview"});
-    if (pre.code !== 0) { toast("⚠️ 초기화", pre.output || pre.error); return; }
-    if (!confirm("아래 항목을 지웁니다. 개인 스킬과 직접 쓴 지침은 그대로 둡니다.\n\n" + pre.output + "\n\n계속할까요?")) return;
-    const purge = confirm("사용 기록·평가와 받아 둔 키트 폴더(~/.kit)까지 모두 지울까요?\n\n[확인] 모두 지우기 (완전 초기화)\n[취소] 키트 설치만 제거 (기록은 남김)");
-    const r = await api("/api/uninstall", {mode: purge ? "purge" : "remove"});
-    document.querySelector("main").innerHTML = `<div class="card" style="max-width:640px;margin:60px auto">
-      <b style="font-size:18px">${r.code === 0 ? "초기화했어요" : "초기화 중 문제가 있었어요"}</b>
-      <pre class="sub" style="white-space:pre-wrap;margin-top:12px">${esc(r.output || r.error || "")}</pre>
-      <div class="sub" style="margin-top:12px">새 AI 세션부터 팀 스킬이 빠져요. 이 창은 닫아도 돼요.<br>다시 쓰려면 AI 도구에 "${esc(S && S.repoWeb || "팀 키트 저장소 링크")} 설치해줘"라고 하면 돼요.</div></div>`;
-  } catch (e) { toast("⚠️ 초기화", e.message); }
+    const pre = await api("/api/uninstall", {mode: purge ? "purge-preview" : "preview"});
+    if (pre.code !== 0) { toast("⚠️ 키트 삭제", pre.output || pre.error); return; }
+    const items = (pre.output || "").split("\n").filter(l => l.startsWith("  ")).map(l => `<li>${esc(l.trim())}</li>`).join("");
+    modal(`<b style="font-size:18px;color:${purge ? "var(--red)" : "var(--ink)"}">${purge ? "키트 완전 삭제" : "키트 설치만 제거"}</b>
+      <div class="sub" style="margin-top:6px">${purge ? "아래를 모두 지워요. 기록도 함께 지워져 되돌릴 수 없어요. 끝나면 이 화면도 꺼져요." : "아래를 지워요. 기록은 남아요."} 개인 스킬과 직접 쓴 지침은 그대로 둬요.</div>
+      <ul class="sub" style="margin:12px 0 0;padding-left:20px;max-height:40vh;overflow:auto;line-height:1.7">${items || "<li>지울 것이 없어요</li>"}</ul>
+      <div style="text-align:right;margin-top:14px"><button class="primary" style="${purge ? "background:var(--red);border-color:var(--red)" : ""}" onclick="doReset(this, ${purge})">${purge ? "완전 삭제" : "제거"}</button></div>`);
+  } catch (e) { toast("⚠️ 키트 삭제", e.message); }
   finally { btn.disabled = false; }
+}
+async function doReset(btn, purge) {
+  btn.disabled = true;
+  try {
+    const r = await api("/api/uninstall", {mode: purge ? "purge" : "remove"});
+    $("modal").style.display = "none";
+    document.querySelector("main").innerHTML = `<div class="card" style="max-width:640px;margin:60px auto">
+      <b style="font-size:18px">${r.code !== 0 ? "삭제 중 문제가 있었어요" : purge ? "키트를 완전히 지웠어요" : "키트 설치를 제거했어요"}</b>
+      <pre class="sub" style="white-space:pre-wrap;margin-top:12px">${esc(r.output || r.error || "")}</pre>
+      <div class="sub" style="margin-top:12px">새 AI 세션부터 팀 스킬이 빠져요.${purge ? " 화면 서버도 꺼졌으니 이 탭은 닫으세요. 이미 열려 있던 터미널에는 kit 명령이 남아 있을 수 있지만 새 터미널부터는 없어요." : " 이 창은 닫아도 돼요."}<br>다시 쓰려면 AI 도구에 "${esc(S && S.repoWeb || "팀 키트 저장소 링크")} 설치해줘"라고 하면 돼요.</div></div>`;
+  } catch (e) { toast("⚠️ 키트 삭제", e.message); btn.disabled = false; }
 }
 function go(p) {
   document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-" + p));
@@ -425,37 +427,14 @@ function openSkill(name) {
   const ex = k.examples.length ? k.examples : [];
   modal(`<div style="display:flex;align-items:center;gap:12px"><div class="tico ${tone(k.name)}" style="margin:0">${svg(iconFor(k.name))}</div><div><b style="font-size:19px">${esc(k.displayName || k.name)}</b> <span class="mut">${esc(k.name)}</span><div class="sub">${esc(k.summary)}</div></div></div>
     ${ex.length ? `<div class="sub" style="margin:14px 0 6px">AI 도구에서 이렇게 말하면 이 스킬이 자동으로 실행돼요</div>
-    ${ex.map(e => `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px"><span style="flex:1">"${esc(e)}"</span><button onclick="navigator.clipboard.writeText(${jsq(e)});this.textContent='복사됨'">복사</button><button class="primary" onclick="openRun(${jsq(e)})">실행</button></div>`).join("")}` : ""}
+    ${ex.map(e => `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px"><span style="flex:1">"${esc(e)}"</span><button onclick="navigator.clipboard.writeText(${jsq(e)});this.textContent='복사됨'">복사</button><button class="primary" onclick="fillAsk(${jsq(e)})">실행</button></div>`).join("")}` : ""}
     <div class="mut" style="margin:6px 0 4px">직접 부르려면 Claude Code에서 <code>/${esc(k.name)}</code>, Codex에서 <code>$${esc(k.name)}</code></div>
     <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:4px">${mdToHtml(k.body)}</div>`);
 }
-/** 빠른 실행: 요청을 고치고 프로젝트·AI 도구를 골라 새 터미널에서 에이전트를 시작 */
-function openRun(prompt) {
-  const tools = S.agentsCli || [], projects = S.projects || [];
-  if (!tools.length) {
-    modal(`<b style="font-size:18px">실행할 터미널 AI 도구가 없어요</b><div class="sub" style="margin-top:8px">Claude Code, Codex, Gemini CLI 중 하나를 설치하면 여기서 바로 실행할 수 있어요. 지금은 요청을 복사해서 AI 도구에 붙여 넣어 주세요.</div>
-      <div style="margin-top:10px"><button onclick="navigator.clipboard.writeText(${jsq(prompt)});this.textContent='복사됨'">요청 복사</button></div>`);
-    return;
-  }
-  const lastDir = localStorage.getItem("runDir") || (projects[0] && projects[0].path) || "";
-  const lastTool = localStorage.getItem("runTool") || tools[0].id;
-  modal(`<b style="font-size:18px">터미널에서 실행</b>
-    <div class="sub" style="margin:4px 0 12px">새 터미널 창에서 AI 에이전트가 이 요청으로 시작해요. 파일 수정·명령 실행 같은 권한은 터미널에서 직접 확인해요.</div>
-    <div class="mut">요청</div><textarea id="runPrompt" rows="3" style="width:100%;box-sizing:border-box;margin:4px 0 10px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">${esc(prompt)}</textarea>
-    <div class="mut">프로젝트 폴더</div>
-    <input id="runDir" list="runDirs" value="${esc(lastDir)}" placeholder="/Users/me/work/my-project" style="width:100%;box-sizing:border-box;margin:4px 0 10px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">
-    <datalist id="runDirs">${projects.map(p => `<option value="${esc(p.path)}">${esc(p.name)}</option>`).join("")}</datalist>
-    <div class="mut">AI 도구</div>
-    <select id="runTool" style="margin:4px 0 14px">${tools.map(t => `<option value="${esc(t.id)}" ${t.id === lastTool ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
-    <div style="text-align:right"><button class="primary" onclick="runAgent(this)">터미널 열기</button></div>`);
-}
-async function runAgent(btn) {
-  const prompt = $("runPrompt").value, dir = $("runDir").value, tool = $("runTool").value;
-  localStorage.setItem("runDir", dir); localStorage.setItem("runTool", tool);
-  btn.disabled = true;
-  try { const r = await api("/api/run", {prompt, dir, tool}); toast((r.code === 0 ? "✅ " : "⚠️ ") + "빠른 실행", r.output); if (r.code === 0) $("modal").style.display = "none"; }
-  catch (e) { toast("⚠️ 빠른 실행", e.message); }
-  finally { btn.disabled = false; }
+/** 예시 요청을 홈의 "AI에게 요청" 칸에 채운다. 고친 뒤 실행 */
+function fillAsk(prompt) {
+  $("modal").style.display = "none"; go("home");
+  const t = $("chatInput"); t.value = prompt; t.focus(); t.setSelectionRange(t.value.length, t.value.length);
 }
 function openNews(i) {
   const n = (S && S.news || [])[i]; if (!n) { modal(`<b>팀 소식</b><div class="empty" style="margin-top:10px">소식이 없어요</div>`); return; }
@@ -476,10 +455,10 @@ function renderHome() {
     : `<section class="update"><span class="ico">📢</span><strong>${esc(S.latest)} 업데이트가 나왔어요</strong><span class="update-text">${esc(preview)}</span>
         <button class="ghost" onclick="act('업데이트', '/api/sync', {}, this)">지금 업데이트 →</button><button class="x" title="닫기" onclick="sessionStorage.setItem('bannerHidden', ${jsq(S.latest)});renderHome()">×</button></section>`;
   if (S.checking && !window._recheck) { window._recheck = setTimeout(() => { window._recheck = null; load(); }, 4000); }
-  // 빠른 실행: 많이 쓴 스킬 4개. 카드를 누르면 실행 창, 오른쪽 › 도 같다
+  // 빠른 실행: 많이 쓴 스킬 4개. 카드를 누르면 위 "AI에게 요청" 칸에 예시 요청이 채워진다
   const top = S.skills.filter(k => k.enabled).sort((a, b) => b.used30 - a.used30).slice(0, 4);
   $("tiles").innerHTML = top.map(k => {
-    const run = k.examples && k.examples.length ? `openRun(${jsq(k.examples[0])})` : `openSkill(${jsq(k.name)})`;
+    const run = k.examples && k.examples.length ? `fillAsk(${jsq(k.examples[0])})` : `openSkill(${jsq(k.name)})`;
     return `<div class="qt" onclick="${run}" title="${esc(k.summary)}"><div class="tico ${tone(k.name)}">${svg(iconFor(k.name))}</div>
       <strong>${esc(k.displayName || k.name)}</strong><small>${esc(k.tagline || k.summary)}</small><button class="go" aria-label="실행">›</button></div>`;
   }).join("") || `<div class="empty">켜진 스킬이 없어요</div>`;
@@ -531,7 +510,7 @@ function renderHomeProjects() {
     const probs = p.problems || [];
     const st = probs.length ? `<em class="chip amber">고칠 점 ${probs.length}</em>` : `<em class="chip green">준비됨</em>`;
     const tags = [p.dbType ? "DB 조회 ✓" : "DB 조회 ✗", p.prometheus ? "지표 ✓" : "지표 ✗"].join(" · ");
-    return `<div class="lrow" onclick="go('projects')" title="${esc(probs.concat(p.dbHint ? [p.dbHint] : []).join("\n") || p.path)}"><i class="${probs.length ? "amber" : "mint"}">${svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')}</i>
+    return `<div class="lrow" style="cursor:default" title="${esc(probs.concat(p.dbHint ? [p.dbHint] : []).join("\n") || p.path)}"><i class="${probs.length ? "amber" : "mint"}">${svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')}</i>
       <span class="t"><b style="font-weight:600">${esc(p.name)}</b> <span class="mut">${tags}</span></span><time>${esc(ago(p.lastUsed))}</time>${st}</div>`;
   }).join("") || `<div class="empty">아직 기록된 프로젝트가 없어요. 프로젝트 폴더에서 AI로 작업하면 여기에 쌓여요.</div>`}</div>
   ${list.length ? `<div class="mut" style="margin-top:8px">지표가 있는 프로젝트(AGENTS.md의 PROM_URL)에서 작업하면 여기에 지표가 나와요</div>` : ""}`;
@@ -690,37 +669,33 @@ function renderSettings() {
       <div class="more">${n.items.slice(0, 3).map(inline).join("<br>")}<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="mut">${esc(n.date)}${n.items.length > 3 ? ` · 외 ${n.items.length - 3}개` : ""}</span><button class="ghost" onclick="openNews(${i})">자세히 →</button></div></div></div>`).join("") || `<div class="mut">소식이 없어요</div>`;
 }
 
-/** 내 프로젝트: 한 줄(이름·상태) → 펼치면 경로·많이 쓴 스킬·DB·지표, 고칠 점 */
-function renderProjects() {
-  const list = S.projects || [];
-  if (!list.length) { $("projects").innerHTML = `<div class="empty">아직 기록된 프로젝트가 없어요. 프로젝트 폴더에서 AI로 작업하면 여기에 쌓여요.</div>`; return; }
-  $("projects").innerHTML = list.map(p => {
-    const probs = p.problems || [];
-    const st = probs.length ? `<span class="chip amber">● 고칠 점 ${probs.length}</span>` : `<span class="chip green">● 준비됨</span>`;
-    const skills = Object.entries(p.skills || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${esc(displayName(k))} ${v}회`).join(" · ");
-    const one = `대화 ${p.sessions}번 · 팀 스킬 ${p.skillUses}회${p.lastUsed ? " · " + esc(ago(p.lastUsed)) : ""}`;
-    return `<div class="card item" onclick="toggle(this,event)">
-      <div style="display:flex;align-items:center;gap:12px"><div class="tico ${probs.length ? "amber" : ""}" style="margin:0">${svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')}</div>
-        <div style="flex:1;min-width:0"><b style="font-size:16px">${esc(p.name)}</b><div class="one">${one}</div></div>${st}</div>
-      <div class="more"><code>${esc(p.path)}</code><br>
-        AI 작업 지침 ${p.agentsMd ? "AGENTS.md ✓" : "AGENTS.md ✗"} · ${p.claudeMd ? "CLAUDE.md ✓" : "CLAUDE.md ✗"}${p.dbType ? ` · DB ${esc(p.dbType)}` : ""}${p.prometheus ? " · 지표 연결" : ""}
-        ${skills ? `<br>많이 쓴 스킬: ${skills}` : ""}
-        ${p.dbHint ? `<div class="mut" style="margin-top:6px">${esc(p.dbHint)}</div>` : ""}
-        ${probs.map(x => `<div style="margin-top:6px;color:var(--amber)">• ${esc(x)}</div>`).join("")}</div></div>`;
-  }).join("");
-}
 function displayName(id) { const k = (S.skills || []).find(x => x.name === id); return k && k.displayName ? k.displayName : id; }
 async function pickMetrics(path) { try { await api("/api/metrics-project", {path}); } finally { load(); } }
-/* AI와 대화: 메시지마다 Claude Code를 실행하고 진행 과정을 받아 와 보여 준다 */
+/* AI에게 요청 (홈 맨 위): "이 화면에서"는 메시지마다 Claude Code를 실행하고 진행 과정을 받아 와 보여 준다.
+   "새 터미널"은 고른 AI 도구를 터미널 창에서 이 요청으로 시작한다 (권한은 터미널에서 직접 확인) */
 const CHAT = { session: null, id: null, next: 0, running: false, items: [] };
 function chatInit() {
   const dl = $("chatDirs"); if (dl) dl.innerHTML = (S.projects || []).map(p => `<option value="${esc(p.path)}">${esc(p.name)}</option>`).join("");
   if ($("chatDir") && !$("chatDir").value) $("chatDir").value = localStorage.getItem("chatDir") || localStorage.getItem("runDir") || ((S.projects || [])[0] || {}).path || "";
   if ($("chatMode") && !window._chatModeSet) { $("chatMode").value = localStorage.getItem("chatMode") || "read"; window._chatModeSet = true; }
+  const tools = S.agentsCli || [], sel = $("chatTool"), cur = sel.value || localStorage.getItem("chatTool") || "screen";
+  const opts = (tools.some(t => t.id === "claude") ? [["screen", "이 화면에서 · Claude Code"]] : []).concat(tools.map(t => [t.id, "새 터미널 · " + t.name]));
+  sel.innerHTML = opts.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("") || `<option value="">AI 도구 없음</option>`;
+  sel.value = opts.some(o => o[0] === cur) ? cur : (opts[0] || [""])[0];
+  chatToolChanged();
+}
+function chatToolChanged() {
+  const screen = $("chatTool").value === "screen";
+  $("chatMode").disabled = !screen;
+  $("chatMode").title = screen ? "AI에게 허용할 것" : "터미널에서는 권한을 그때그때 직접 확인해요";
+  $("chatNote").textContent = !$("chatTool").value ? "Claude Code, Codex, Gemini CLI 중 하나를 설치하면 여기서 바로 실행할 수 있어요."
+    : screen ? "이 화면에서는 중간에 권한을 물을 수 없어서 권한 단계를 미리 골라요. 비밀값 파일 읽기, git push, 삭제·외부 접속 명령은 어느 단계에서도 막아요."
+    : "새 터미널 창에서 AI가 이 요청으로 시작해요. 파일 수정·명령 실행 권한은 터미널에서 직접 확인해요.";
 }
 function chatRender() {
   const log = $("chatLog"); if (!log) return;
-  if (!CHAT.items.length) { log.innerHTML = `<div class="empty">무엇을 도와드릴까요? 아래에 입력하면 이 프로젝트에서 AI가 일해요.</div>`; return; }
+  log.style.display = CHAT.items.length ? "" : "none"; $("chatNew").style.display = CHAT.items.length && !CHAT.running ? "" : "none";
+  if (!CHAT.items.length) { log.innerHTML = ""; return; }
   log.innerHTML = CHAT.items.map(it => {
     if (it.kind === "me") return `<div style="display:flex;justify-content:flex-end;margin:10px 0"><div style="max-width:78%;background:#5b8cff;color:#fff;padding:10px 14px;border-radius:16px 16px 4px 16px;white-space:pre-wrap">${esc(it.text)}</div></div>`;
     if (it.kind === "text") return `<div style="margin:10px 0;line-height:1.6">${mdToHtml(it.text)}</div>`;
@@ -730,7 +705,7 @@ function chatRender() {
     if (it.kind === "error") return `<div style="margin:8px 0;color:var(--red)">⚠️ ${esc(it.text)}</div>`;
     if (it.kind === "result") {
       const d = it.denials || [];
-      return `<div class="mut" style="margin:6px 0 14px;font-size:12px;border-top:1px dashed var(--line);padding-top:6px">${it.turns || 0}턴 · API 환산 $${(it.cost || 0).toFixed(3)} (구독 로그인이면 추가 요금 없이 사용량 한도에서 차감)${d.length ? `<div style="color:var(--amber);margin-top:4px">권한이 없어 막은 작업 ${d.length}개: ${d.map(esc).join(" / ")}<br>필요하면 위에서 권한 단계를 올리고 다시 보내 보세요.</div>` : ""}</div>`;
+      return `<div class="mut" style="margin:6px 0 14px;font-size:12px;border-top:1px dashed var(--line);padding-top:6px">${it.turns || 0}턴 · API 환산 $${(it.cost || 0).toFixed(3)} (구독 로그인이면 추가 요금 없이 사용량 한도에서 차감)${d.length ? `<div style="color:var(--amber);margin-top:4px">권한이 없어 막은 작업 ${d.length}개: ${d.map(esc).join(" / ")}<br>필요하면 아래에서 권한 단계를 올리고 다시 보내 보세요.</div>` : ""}</div>`;
     }
     return "";
   }).join("") + (CHAT.running ? `<div class="mut" style="margin:8px 0">AI가 일하는 중…</div>` : "");
@@ -741,8 +716,16 @@ function chatBusy(on) {
 }
 async function sendChat() {
   const msg = $("chatInput").value.trim(); if (!msg || CHAT.running) return;
-  const dir = $("chatDir").value.trim(), mode = $("chatMode").value;
-  localStorage.setItem("chatDir", dir); localStorage.setItem("chatMode", mode);
+  const dir = $("chatDir").value.trim(), mode = $("chatMode").value, tool = $("chatTool").value;
+  localStorage.setItem("chatDir", dir); localStorage.setItem("chatMode", mode); localStorage.setItem("chatTool", tool);
+  if (!tool) { toast("⚠️ 실행", "실행할 AI 도구가 없어요"); return; }
+  if (tool !== "screen") {
+    const btn = $("chatSend"); btn.disabled = true;
+    try { const r = await api("/api/run", {prompt: msg, dir, tool}); toast((r.code === 0 ? "✅ " : "⚠️ ") + "새 터미널", r.output); if (r.code === 0) $("chatInput").value = ""; }
+    catch (e) { toast("⚠️ 새 터미널", e.message); }
+    finally { btn.disabled = false; }
+    return;
+  }
   CHAT.items.push({kind: "me", text: msg}); $("chatInput").value = ""; chatBusy(true);
   try {
     const r = await api("/api/chat/send", {dir, message: msg, mode, session: CHAT.session || ""});
@@ -767,7 +750,7 @@ document.addEventListener("keydown", e => { if (e.target && e.target.id === "cha
 
 function render() {
   if (!S) return; if ($("repoUrl")) $("repoUrl").textContent = S.repoUrl || "-";
-  renderHome(); renderLibrary(); renderAgents(); renderProjects(); renderActivity(); renderSettings(); chatInit(); if (!CHAT.items.length) chatRender(); }
+  renderHome(); renderLibrary(); renderAgents(); renderActivity(); renderSettings(); chatInit(); if (!CHAT.items.length) chatRender(); }
 async function load() {
   if (location.protocol === "file:" || TOKEN.startsWith("__")) { $("hello").textContent = "kit ui 명령(또는 시작 메뉴의 팀 AI 키트)으로 열어야 데이터가 보여요"; return; }
   const open = [...document.querySelectorAll(".item.open")].map(el => el.textContent.slice(0, 40));

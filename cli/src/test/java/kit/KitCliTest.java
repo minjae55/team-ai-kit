@@ -539,6 +539,28 @@ class KitCliTest {
     }
 
     @Test
+    void 완전_삭제는_키트_폴더와_PATH_줄까지_지우고_다른_줄은_남긴다() throws Exception {
+        assertEquals(0, kit("install"));
+        Path rc = home.resolve(".zshrc");
+        write(rc, "export EDITOR=vim\n\nexport PATH=\"$HOME/.kit/bin:$PATH\"  # team-ai-kit\nalias ll='ls -al'\n");
+        Files.write(home.resolve(".kit/error-archive.jsonl"), "{}\n".getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(0, kit("uninstall", "--purge", "--dry-run"));
+        assertTrue(output().contains("PATH 등록 줄 삭제"), output());
+        assertTrue(output().contains("키트 폴더 삭제"), output());
+        assertTrue(Files.exists(home.resolve(".kit")), "미리보기는 아무것도 안 지움");
+        assertTrue(new String(Files.readAllBytes(rc), StandardCharsets.UTF_8).contains("team-ai-kit"));
+
+        assertEquals(0, kit("uninstall", "--purge"));
+        assertFalse(Files.exists(home.resolve(".kit")));
+        assertFalse(Files.exists(home.resolve(".claude/skills/incident-analysis"), java.nio.file.LinkOption.NOFOLLOW_LINKS));
+        assertEquals("export EDITOR=vim\nalias ll='ls -al'\n", new String(Files.readAllBytes(rc), StandardCharsets.UTF_8));
+        assertFalse(ManagedBlock.has(home.resolve(".claude/CLAUDE.md")));
+        assertFalse(Files.exists(home.resolve(".claude/skills")), "비게 된 스킬 폴더도 남기지 않음");
+        assertTrue(Files.isDirectory(home.resolve(".claude")), "도구 폴더 자체는 그대로");
+    }
+
+    @Test
     void 오류_아카이브_저장_목록_빈값_거부() throws Exception {
         kit.core.KitEnv env = new kit.core.KitEnv(tmp.resolve("arc-home"), "unused");
         kit.core.ErrorArchive arc = new kit.core.ErrorArchive(env);

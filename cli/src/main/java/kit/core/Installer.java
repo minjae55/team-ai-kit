@@ -171,6 +171,14 @@ public final class Installer {
                     deleteManaged(target, lock.mode);
                 }
             }
+            Path dir = tool.skillsDir(env);
+            if (!dryRun && Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
+                try (java.util.stream.Stream<Path> left = Files.list(dir)) {
+                    if (!left.findAny().isPresent()) {
+                        Files.delete(dir);   // 키트 스킬만 있던 빈 폴더는 남기지 않는다 (다른 게 있으면 그대로)
+                    }
+                }
+            }
         }
         if (st.contextFile != null) {
             Path cf = env.home().getFileSystem().getPath(st.contextFile);
