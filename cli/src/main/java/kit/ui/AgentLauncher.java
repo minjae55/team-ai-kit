@@ -66,10 +66,16 @@ public final class AgentLauncher {
         if (!isWindows()) {
             return null;
         }
-        for (String dir : System.getenv().getOrDefault("PATH", "").split(File.pathSeparator)) {
-            for (String ext : new String[]{".cmd", ".exe", ".bat", ".ps1"}) {
+        List<String> dirs = new ArrayList<String>(Arrays.asList(kit.core.WindowsShortcut.pathEnv().split(File.pathSeparator)));
+        // PATH에 없어도 흔한 설치 위치: npm 전역(%APPDATA%\npm), 공식 설치(%USERPROFILE%\.local\bin)
+        if (System.getenv("APPDATA") != null) {
+            dirs.add(new File(System.getenv("APPDATA"), "npm").getPath());
+        }
+        dirs.add(new File(System.getProperty("user.home"), ".local\\bin").getPath());
+        for (String dir : dirs) {
+            for (String ext : new String[]{".exe", ".cmd", ".bat"}) {
                 File f = new File(dir, name + ext);
-                if (f.isFile()) {
+                if (!dir.isEmpty() && f.isFile()) {
                     return f.getAbsolutePath();
                 }
             }
@@ -214,8 +220,17 @@ public final class AgentLauncher {
             List<String> command;
             if (isWindows()) {
                 Path script = runDir.resolve("install.ps1");
-                String ps = "Write-Host '팀 AI 키트: " + t[1] + " 설치' -ForegroundColor Cyan\r\nWrite-Host '> " + cmd.replace("'", "''") + "'\r\n"
-                        + cmd + "\r\nWrite-Host ''\r\nWrite-Host '설치가 끝나면 키트 화면에서 [다시 확인]을 누르세요. 처음 한 번은 여기서 " + t[0] + " 를 실행해 로그인하세요.' -ForegroundColor Cyan\r\n";
+                String ps = "$ProgressPreference = 'SilentlyContinue'\r\n"   // 진행 막대가 Windows PowerShell 다운로드를 크게 늦춘다
+                        + "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12\r\n"
+                        + "Write-Host '팀 AI 키트: " + t[1] + " 설치' -ForegroundColor Cyan\r\n"
+                        + "Write-Host '> " + cmd.replace("'", "''") + "'\r\n"
+                        + "Write-Host '받는 중이에요. 1~3분 걸릴 수 있어요...'\r\n"
+                        + "try { " + cmd + " } catch { Write-Host ('설치 중 오류: ' + $_.Exception.Message) -ForegroundColor Red }\r\n"
+                        + "Write-Host ''\r\n"
+                        + "$found = Get-Command " + t[0] + " -ErrorAction SilentlyContinue\r\n"
+                        + "if (-not $found -and (Test-Path \"$env:USERPROFILE\\.local\\bin\\" + t[0] + ".exe\")) { $found = $true }\r\n"
+                        + "if ($found) { Write-Host '설치됐어요. 키트 화면에서 [다시 확인]을 누르세요. 처음 한 번은 새 터미널에서 " + t[0] + " 를 실행해 로그인하세요.' -ForegroundColor Green }\r\n"
+                        + "else { Write-Host '설치를 확인하지 못했어요. 위 메시지를 확인하세요. Codex·Gemini CLI는 Node.js(npm)가 필요해요.' -ForegroundColor Yellow }\r\n";
                 byte[] body = ps.getBytes(StandardCharsets.UTF_8);
                 byte[] withBom = new byte[body.length + 3];
                 withBom[0] = (byte) 0xEF;

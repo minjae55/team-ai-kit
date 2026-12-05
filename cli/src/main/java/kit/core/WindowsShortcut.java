@@ -91,7 +91,7 @@ public final class WindowsShortcut {
         if (builtin.isFile()) {
             return builtin.getAbsolutePath();
         }
-        for (String dir : System.getenv().getOrDefault("PATH", "").split(java.io.File.pathSeparator)) {
+        for (String dir : kit.core.WindowsShortcut.pathEnv().split(java.io.File.pathSeparator)) {
             for (String n : new String[]{"powershell.exe", "pwsh.exe"}) {
                 java.io.File f = new java.io.File(dir, n);
                 if (f.isFile()) {
@@ -102,5 +102,14 @@ public final class WindowsShortcut {
         String pf = System.getenv("ProgramFiles");
         java.io.File pwsh = new java.io.File(pf == null ? "C:\\Program Files" : pf, "PowerShell\\7\\pwsh.exe");
         return pwsh.isFile() ? pwsh.getAbsolutePath() : "powershell.exe";
+    }
+
+    /**
+     * PATH 값. Windows의 변수 이름은 보통 "Path"인데 System.getenv()가 돌려주는 Map은 대소문자를 구분해서
+     * getenv().get("PATH")는 빈 값이 된다. System.getenv(이름)은 대소문자를 가리지 않으므로 이걸 쓴다.
+     */
+    public static String pathEnv() {
+        String p = System.getenv("PATH");
+        return p == null ? "" : p;
     }
 }

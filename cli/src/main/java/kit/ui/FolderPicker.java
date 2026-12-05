@@ -75,7 +75,7 @@ public final class FolderPicker {
     }
 
     private static boolean onPath(String exe) {
-        for (String dir : System.getenv().getOrDefault("PATH", "").split(java.io.File.pathSeparator)) {
+        for (String dir : kit.core.WindowsShortcut.pathEnv().split(java.io.File.pathSeparator)) {
             if (Files.isExecutable(Paths.get(dir, exe))) {
                 return true;
             }
