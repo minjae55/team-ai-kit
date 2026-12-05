@@ -183,7 +183,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .mdx pre{background:var(--soft);border-radius:12px;padding:12px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace}
 .mdx table{border-collapse:collapse;font-size:13px;margin:8px 0;width:100%}.mdx td,.mdx th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 .mdx blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--blue);background:var(--blue-bg);border-radius:8px;color:var(--blue-ink)}
-#toast{position:fixed;right:22px;bottom:22px;max-width:520px;z-index:11;display:none}
+#toast{position:fixed;right:22px;bottom:22px;width:min(380px,calc(100vw - 44px));z-index:11;display:none;cursor:pointer;padding:14px 16px}
 #toast pre{margin:8px 0 0;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:260px;overflow:auto;color:var(--sub)}
 .page{display:none}.page.on{display:block}
 
@@ -212,7 +212,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
   <main class="main">
     <div class="top">
       <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="스킬, 기능을 검색해 보세요…" autocomplete="off"></label>
-      <button class="bell" title="팀 소식" onclick="openNews(0)"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" id="bellBadge">1</span></button>
+      <button class="bell" title="알림" onclick="openNoti()"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" id="bellBadge">1</span></button>
     </div>
 
     <section class="page on" id="p-home">
@@ -295,7 +295,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 </div>
 
 <div id="modal" onclick="if(event.target===this)this.style.display='none'"><div class="card" id="modalBody"></div></div>
-<div id="toast" class="card"><div id="toastTitle" style="font-weight:600"></div><pre id="toastBody"></pre><div style="text-align:right;margin-top:8px"><button onclick="$('toast').style.display='none'">닫기</button></div></div>
+<div id="toast" class="card" onclick="if(!event.target.closest('.x'))openNoti()" title="눌러서 자세히 보기"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><div id="toastTitle" style="font-weight:600"></div><div id="toastBody" class="sub" style="margin-top:4px;white-space:pre-line"></div><div class="mut" style="margin-top:6px;font-size:12px">오른쪽 위 🔔 알림에서 다시 볼 수 있어요</div></div><button class="x" title="닫기" onclick="$('toast').style.display='none'">×</button></div></div>
 
 <script>
 const TOKEN = "__KIT_TOKEN__";
@@ -350,10 +350,36 @@ async function api(path, body) {
   if (body) { opt.headers["Content-Type"] = "application/x-www-form-urlencoded"; opt.body = new URLSearchParams(body).toString(); }
   const r = await fetch(path, opt); if (!r.ok) throw new Error("요청 실패 " + r.status); return r.json();
 }
-/** 알림: ms를 주면 그 뒤에 저절로 닫힌다 (실패 알림은 사람이 읽고 닫게 그대로 둔다) */
+/* 알림: 오른쪽 아래에는 핵심 한두 줄만 잠깐 보이고 저절로 사라진다. 전체 내용은 오른쪽 위 🔔에 쌓인다 (이 브라우저에 최근 30개)
+   ms: 생략하면 성공 6초·실패 10초 뒤 사라짐, -1이면 사람이 닫을 때까지 */
+function notiList() { try { return JSON.parse(localStorage.getItem("kitNoti") || "[]"); } catch (e) { return []; } }
+function notiSave(l) { localStorage.setItem("kitNoti", JSON.stringify(l.slice(0, 30))); }
+function notiCore(body) {
+  const lines = String(body || "").split("\n").map(l => l.trim()).filter(Boolean);
+  const pick = lines.slice(0, 2).map(l => l.length > 110 ? l.slice(0, 110) + "…" : l);
+  return pick.join("\n") + (lines.length > 2 ? "\n…" : "");
+}
 function toast(title, body, ms) {
-  $("toastTitle").textContent = title; $("toastBody").textContent = body || ""; $("toast").style.display = "block";
-  clearTimeout(window._toastT); if (ms) window._toastT = setTimeout(() => { $("toast").style.display = "none"; }, ms);
+  const l = notiList(); l.unshift({t: title, b: String(body || ""), at: Date.now(), read: false}); notiSave(l); bellBadge();
+  $("toastTitle").textContent = title; $("toastBody").textContent = notiCore(body); $("toast").style.display = "block";
+  const wait = ms === -1 ? 0 : ms || (String(title).startsWith("⚠️") ? 10000 : 6000);
+  clearTimeout(window._toastT); if (wait) window._toastT = setTimeout(() => { $("toast").style.display = "none"; }, wait);
+}
+function bellBadge() {
+  const n = notiList().filter(x => !x.read).length + (S && S.updateAvailable ? 1 : 0), b = $("bellBadge");
+  if (!b) return; b.textContent = n > 9 ? "9+" : n; b.style.display = n ? "grid" : "none";
+}
+function openNoti() {
+  const l = notiList(); $("toast").style.display = "none";
+  const news = (S && S.news || [])[0];
+  modal(`<div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:18px">🔔 알림</b>${l.length ? `<button class="ghost" onclick="notiSave([]);openNoti()">모두 지우기</button>` : ""}</div>
+    ${S && S.updateAvailable ? `<div style="margin-top:10px;padding:10px 14px;border:1px solid #cfe0ff;border-radius:14px;background:#f7faff"><b>📢 ${esc(S.latest)} 업데이트가 나왔어요</b> <button class="ghost" onclick="act('업데이트', '/api/sync', {}, this)">지금 업데이트 →</button></div>` : ""}
+    <div style="max-height:56vh;overflow:auto;margin-top:10px">${l.map(x => `<div class="item" onclick="toggle(this,event)" style="margin-bottom:8px;padding:2px 14px 8px;border:1px solid ${x.read ? "var(--line)" : "#cfe0ff;background:#f7faff"};border-radius:14px">
+      <div class="row" style="border-top:none;padding-bottom:2px"><b style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.t)}</b><span class="mut">${esc(ago(new Date(x.at).toISOString()))}</span><span class="chev">▶</span></div>
+      <div class="sub" style="margin-top:4px;white-space:pre-line">${esc(notiCore(x.b))}</div>
+      <div class="more"><pre class="sub" style="white-space:pre-wrap;margin:8px 0 0;font:12px/1.5 ui-monospace,Menlo,monospace;max-height:260px;overflow:auto">${esc(x.b)}</pre></div></div>`).join("") || `<div class="empty">아직 알림이 없어요</div>`}</div>
+    ${news ? `<div class="mut" style="margin-top:10px">팀 소식: <button class="ghost" onclick="openNews(0)">${esc(news.version)} 소식 보기 →</button></div>` : ""}`);
+  notiSave(l.map(x => Object.assign(x, {read: true}))); bellBadge();
 }
 /** kit sync 출력에서 핵심만: 버전 변화, 새·빠진 스킬, 소식 3줄 */
 function syncSummary(out) {
@@ -386,9 +412,9 @@ async function act(title, path, body, btn) {
   try {
     const r = await api(path, body), ok = r.code === 0;
     if (path === "/api/sync" && ok) {
-      toast("✅ " + title, syncSummary(r.output) + (r.restarting ? "\n\n🔄 새 버전 화면으로 다시 켜는 중…" : ""), r.restarting ? 0 : 7000);
+      toast("✅ " + title, syncSummary(r.output) + (r.restarting ? "\n\n🔄 새 버전 화면으로 다시 켜는 중…" : ""), r.restarting ? -1 : 7000);
       if (r.restarting) { waitRestart(); return; }
-    } else toast((ok ? "✅ " : "⚠️ ") + title, r.output || r.error, ok ? 6000 : 0);
+    } else toast((ok ? "✅ " : "⚠️ ") + title, r.output || r.error);
   }
   catch (e) { toast("⚠️ " + title, e.message); }
   finally { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.l; } load(); }
@@ -484,7 +510,7 @@ function renderHome() {
   $("hello").textContent = `안녕하세요${S.user ? ", " + S.user + "님" : ""}! 👋`;
   $("meAv").textContent = (S.user || "?")[0].toUpperCase();
   $("meName").textContent = (S.user || "사용자") + "님"; $("meVer").textContent = "팀 AI 키트 " + (S.version || "미설치");
-  $("bellBadge").style.display = S.updateAvailable ? "grid" : "none";
+  bellBadge();
   // 지금 버전은 왼쪽 아래에 늘 보이므로, 한 줄 알림은 새 버전이 나왔을 때만 띄운다
   const hidden = sessionStorage.getItem("bannerHidden") === S.latest;
   const preview = (S.updatePreview || []).filter(l => !l.startsWith("  ") && l !== "변경 내역:")[0] || "팀 스킬과 공통 원칙이 바뀌었어요";

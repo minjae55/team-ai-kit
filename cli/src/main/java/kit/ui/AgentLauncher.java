@@ -133,7 +133,7 @@ public final class AgentLauncher {
             withBom[2] = (byte) 0xBF;
             System.arraycopy(body, 0, withBom, 3, body.length);
             Files.write(plan.script, withBom);
-            plan.command = Arrays.asList("cmd", "/c", "start", "\"팀 AI 키트\"", "powershell", "-NoExit",
+            plan.command = Arrays.asList("cmd", "/c", "start", "\"팀 AI 키트\"", kit.core.WindowsShortcut.powershell(), "-NoExit",
                     "-ExecutionPolicy", "Bypass", "-File", plan.script.toString());
             plan.manual = "cd " + project + "; " + tool[2] + " " + extra + "\"<요청>\"";
         } else {
@@ -223,7 +223,7 @@ public final class AgentLauncher {
                 withBom[2] = (byte) 0xBF;
                 System.arraycopy(body, 0, withBom, 3, body.length);
                 Files.write(script, withBom);
-                command = Arrays.asList("cmd", "/c", "start", "\"팀 AI 키트\"", "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-File", script.toString());
+                command = Arrays.asList("cmd", "/c", "start", "\"팀 AI 키트\"", kit.core.WindowsShortcut.powershell(), "-NoExit", "-ExecutionPolicy", "Bypass", "-File", script.toString());
             } else {
                 Path script = runDir.resolve("install.sh");
                 String sh = "#!/bin/bash\nprintf '\\033[36m팀 AI 키트: %s 설치\\033[0m\\n> %s\\n' " + shQuote(t[1]) + " " + shQuote(cmd) + "\n"

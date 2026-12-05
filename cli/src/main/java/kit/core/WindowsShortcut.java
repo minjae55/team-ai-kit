@@ -38,7 +38,7 @@ public final class WindowsShortcut {
                 + "$s.TargetPath = '" + q(cmd) + "'; $s.Arguments = 'ui'; "
                 + "$s.WorkingDirectory = '" + q(cmd.getParent()) + "'; $s.Description = '팀 AI 키트 화면'; $s.Save()";
         try {
-            Process p = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps)
+            Process p = new ProcessBuilder(powershell(), "-NoProfile", "-NonInteractive", "-Command", ps)
                     .redirectErrorStream(true).start();
             String out = new String(readAll(p.getInputStream()), java.nio.charset.Charset.defaultCharset()).trim();
             boolean done = p.waitFor(30, TimeUnit.SECONDS);
@@ -76,5 +76,31 @@ public final class WindowsShortcut {
 
     private static String q(Path p) {
         return p.toString().replace("'", "''");   // PowerShell 작은따옴표 문자열
+    }
+
+    /**
+     * PowerShell 실행 파일의 전체 경로. 키트를 띄운 환경의 PATH에 PowerShell 폴더가 없을 때가 있어서
+     * (CreateProcess error=2) 이름만으로 부르지 않고 Windows 기본 위치를 먼저 찾는다.
+     */
+    public static String powershell() {
+        String root = System.getenv("SystemRoot");
+        if (root == null || root.isEmpty()) {
+            root = "C:\\Windows";
+        }
+        java.io.File builtin = new java.io.File(root, "System32\\WindowsPowerShell\\v1.0\\powershell.exe");
+        if (builtin.isFile()) {
+            return builtin.getAbsolutePath();
+        }
+        for (String dir : System.getenv().getOrDefault("PATH", "").split(java.io.File.pathSeparator)) {
+            for (String n : new String[]{"powershell.exe", "pwsh.exe"}) {
+                java.io.File f = new java.io.File(dir, n);
+                if (f.isFile()) {
+                    return f.getAbsolutePath();
+                }
+            }
+        }
+        String pf = System.getenv("ProgramFiles");
+        java.io.File pwsh = new java.io.File(pf == null ? "C:\\Program Files" : pf, "PowerShell\\7\\pwsh.exe");
+        return pwsh.isFile() ? pwsh.getAbsolutePath() : "powershell.exe";
     }
 }

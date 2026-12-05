@@ -27,7 +27,7 @@ public final class FolderPicker {
                     "-e", "tell application \"System Events\" to activate",
                     "-e", "tell application \"System Events\" to return POSIX path of (choose folder with prompt \"프로젝트 폴더를 고르세요\")");
         } else if (os.contains("win")) {
-            cmd = Arrays.asList("powershell", "-NoProfile", "-STA", "-Command",
+            cmd = Arrays.asList(kit.core.WindowsShortcut.powershell(), "-NoProfile", "-STA", "-Command",
                     "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; "
                             // 보이지 않는 맨 앞 창을 주인으로 띄워야 폴더 창이 브라우저 뒤에 숨지 않는다
                             + "$f=New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false;Width=1;Height=1;Opacity=0;StartPosition='CenterScreen'}; "
