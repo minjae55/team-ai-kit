@@ -57,7 +57,7 @@ jobs:
         run: |
           git clone --quiet "$GITHUB_WORKSPACE" ~/.kit/repo
           git -C ~/.kit/repo checkout --quiet "$GITHUB_SHA"
-          bash ~/.kit/repo/install.sh 2>&1 | tee install.log || { tail -15 install.log | sed 's/^/::error title=설치::/'; exit 1; }
+          bash ~/.kit/repo/install.sh 2>&1 | tee install.log
 
       - name: 설치 (Windows, get.ps1)
         if: ${{ !cancelled() && runner.os == 'Windows' }}
@@ -72,10 +72,14 @@ jobs:
           git -C "$env:USERPROFILE\.kit\repo" checkout --quiet $env:GITHUB_SHA
           # 사용자는 irm … | iex 로 돌리지만, get.ps1 끝의 exit 가 이 단계까지 끝내지 않게 별도 프로세스로 돌린다
           powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.kit\repo\get.ps1" *>&1 | Tee-Object -FilePath install.log
-          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$env:USERPROFILE\.kit\bin\kit.jar")) {
-            Get-Content install.log -Tail 15 | ForEach-Object { Write-Output "::error title=설치 (Windows)::$_" }
-            exit 1
-          }
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$env:USERPROFILE\.kit\bin\kit.jar")) { exit 1 }
+
+      - name: 설치 실패 내용
+        if: failure()
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: python3 tools/ci/annotate_log.py install.log install
 
       - name: Windows 사용자 PATH 등록 (안내 4단계)
         if: ${{ !cancelled() && runner.os == 'Windows' }}
