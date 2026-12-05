@@ -17,7 +17,7 @@ import java.util.concurrent.Callable;
 @Command(name = "uninstall", description = "키트가 설치한 것만 제거한다 (개인 스킬과 직접 쓴 지침은 그대로)")
 public class UninstallCommand extends Common implements Callable<Integer> {
 
-    @Option(names = "--purge", description = "흔적 없이 완전 삭제: 키트 폴더(~/.kit: 실행 파일·저장소·기록)와 셸 설정의 PATH 줄까지 지운다")
+    @Option(names = "--purge", description = "흔적 없이 완전 삭제: 키트 폴더(~/.kit: 실행 파일·저장소·기록)와 PATH 등록(셸 설정 줄, Windows 사용자 PATH)까지 지운다")
     boolean purge;
 
     @Option(names = "--dry-run", description = "지울 내용만 보여 주고 아무것도 바꾸지 않는다")
@@ -46,6 +46,9 @@ public class UninstallCommand extends Common implements Callable<Integer> {
             for (Path rc : shellPathLines(env)) {
                 stdout.println("  PATH 등록 줄 삭제 " + rc + " (# team-ai-kit 표시 줄)");
             }
+            if (windowsUserPathHasKit(env)) {
+                stdout.println("  Windows 사용자 PATH에서 삭제 " + env.kitDir().resolve("bin"));
+            }
             if (Files.exists(env.kitDir())) {
                 stdout.println("  키트 폴더 삭제 " + env.kitDir() + " (kit 실행 파일, 받아 둔 저장소, 사용 기록, 평가, 오류 아카이브, 화면 설정)");
             }
@@ -61,10 +64,97 @@ public class UninstallCommand extends Common implements Callable<Integer> {
             for (Path rc : shellPathLines(env)) {
                 removePathLine(rc);
             }
-            Installer.deleteTree(env.kitDir());
+            removeFromWindowsUserPath(env);
+            List<Path> locked = deleteWhatWeCan(env.kitDir());
+            if (!locked.isEmpty()) {
+                if (!kit.core.WindowsShortcut.isWindows()) {
+                    throw new java.io.IOException("지우지 못한 파일: " + locked);
+                }
+                // Windows: 지금 돌고 있는 kit(이 명령이나 화면 서버)이 kit.jar 를 잡고 있다 → 끝난 뒤 지우는 작업을 띄운다
+                deferredDelete(env);
+                stdout.println("  실행 중인 kit 파일(" + locked.get(0).getFileName() + ")은 kit이 꺼진 뒤 몇 초 안에 지워져요");
+            }
         }
         stdout.println("완료");
         return 0;
+    }
+
+    /** 지울 수 있는 것은 다 지우고, 잠겨서 못 지운 파일 목록을 돌려준다 (Windows에서 실행 중인 kit.jar) */
+    static List<Path> deleteWhatWeCan(Path root) throws java.io.IOException {
+        List<Path> locked = new ArrayList<Path>();
+        if (!Files.exists(root, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            return locked;
+        }
+        List<Path> paths = new ArrayList<Path>();
+        try (java.util.stream.Stream<Path> s = Files.walk(root)) {
+            s.sorted(java.util.Comparator.reverseOrder()).forEach(paths::add);
+        }
+        for (Path p : paths) {
+            try {
+                Files.delete(p);
+            } catch (java.nio.file.DirectoryNotEmptyException e) {
+                // 안에 잠긴 파일이 남은 폴더
+            } catch (java.io.IOException e) {
+                locked.add(p);
+            }
+        }
+        return locked;
+    }
+
+    /** 이 kit 이 끝난 뒤 ~/.kit 을 마저 지우는 cmd 작업 (3초 간격으로 10번까지 다시 시도) */
+    private static void deferredDelete(KitEnv env) {
+        String dir = env.kitDir().toString();
+        String cmd = "for /l %i in (1,1,10) do @if exist \"" + dir + "\" (ping -n 4 127.0.0.1 >nul & rmdir /s /q \"" + dir + "\" 2>nul)";
+        try {
+            new ProcessBuilder("cmd", "/c", cmd).directory(env.home().toFile())
+                    .redirectErrorStream(true).redirectOutput(new java.io.File("NUL")).start();
+        } catch (java.io.IOException ignored) {
+            // 못 띄우면 다음에 kit uninstall --purge 를 다시 하면 된다
+        }
+    }
+
+    /** get.ps1 안내대로 사용자 PATH(레지스트리)에 넣은 %USERPROFILE%\.kit\bin 이 있는지 */
+    static boolean windowsUserPathHasKit(KitEnv env) {
+        if (!kit.core.WindowsShortcut.isWindows()) {
+            return false;
+        }
+        String out = userPathScript(env, false);
+        return out != null && out.contains("KIT_IN_PATH");
+    }
+
+    private static void removeFromWindowsUserPath(KitEnv env) {
+        if (kit.core.WindowsShortcut.isWindows()) {
+            userPathScript(env, true);
+        }
+    }
+
+    private static String userPathScript(KitEnv env, boolean remove) {
+        String bin = env.kitDir().resolve("bin").toString().replace("'", "''");
+        String ps = "$p=[Environment]::GetEnvironmentVariable('Path','User'); if($p){"
+                + "$k=@($p -split ';' | Where-Object { $_ -and ($_.TrimEnd('\\') -ieq '" + bin + "') });"
+                + "if($k.Count -gt 0){ 'KIT_IN_PATH';"
+                + (remove ? "$n=($p -split ';' | Where-Object { $_ -and ($_.TrimEnd('\\') -ine '" + bin + "') }) -join ';';"
+                        + "[Environment]::SetEnvironmentVariable('Path',$n,'User') }}" : "}}");
+        try {
+            Process pr = new ProcessBuilder(kit.core.WindowsShortcut.powershell(), "-NoProfile", "-NonInteractive", "-Command", ps)
+                    .redirectErrorStream(true).start();
+            pr.getOutputStream().close();
+            String out = new String(readAllBytes(pr.getInputStream()), StandardCharsets.UTF_8);
+            pr.waitFor();
+            return out;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static byte[] readAllBytes(java.io.InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[4096];
+        int n;
+        while ((n = in.read(b)) != -1) {
+            buf.write(b, 0, n);
+        }
+        return buf.toByteArray();
     }
 
     static final String PATH_MARK = "# team-ai-kit";

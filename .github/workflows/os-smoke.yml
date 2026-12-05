@@ -75,6 +75,12 @@ jobs:
             exit 1
           }
 
+      - name: Windows 사용자 PATH 등록 (안내 4단계)
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: powershell
+        run: |
+          [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";$env:USERPROFILE\.kit\bin", "User")
+
       - name: Windows PowerShell·CMD 에서 kit
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: cmd

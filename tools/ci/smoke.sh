@@ -57,11 +57,14 @@ sleep 2
 
 step "완전 삭제 (kit uninstall --purge)"
 "$kit" uninstall --purge || true
-sleep 3   # Windows: 실행 중이던 kit.jar 가 풀린 뒤 지우는 경우를 기다린다
+for _ in $(seq 1 20); do [ -e "$home/.kit" ] || break; sleep 1; done   # Windows: 실행 중이던 kit.jar 는 kit 이 끝난 뒤 지워진다
 [ ! -e "$home/.kit" ] || { ls -R "$home/.kit" | head -20; fail "~/.kit 이 남았습니다"; }
 [ ! -e "$home/.claude/skills" ] || fail "~/.claude/skills 가 남았습니다"
 if [ -f "$home/.claude/CLAUDE.md" ]; then
   grep -q "team-ai-kit" "$home/.claude/CLAUDE.md" && fail "CLAUDE.md 에 키트 구역이 남았습니다"
+fi
+if [ "$win" = 1 ]; then
+  powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','User')" | grep -qi '\.kit\\bin' && fail "Windows 사용자 PATH 에 .kit\\bin 이 남았습니다"
 fi
 for rc in .zshrc .bashrc .profile; do
   [ -f "$home/$rc" ] && grep -q "# team-ai-kit" "$home/$rc" && fail "$rc 에 PATH 줄이 남았습니다"

@@ -414,15 +414,19 @@ public final class UiServer {
         all.add(env.repoUrl());
         all.addAll(args);
         PrintStream real = System.out;
+        PrintStream realErr = System.err;
         ByteArrayOutputStream buf = new ByteArrayOutputStream();
         int code;
         try {
-            System.setOut(new PrintStream(buf, true, "UTF-8"));
+            PrintStream both = new PrintStream(buf, true, "UTF-8");
+            System.setOut(both);
+            System.setErr(both);   // 오류 메시지(picocli가 stderr로 찍음)도 화면에 보이게
             code = Main.run(all.toArray(new String[0]));
         } catch (IOException e) {
             code = 1;
         } finally {
             System.setOut(real);
+            System.setErr(realErr);
         }
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("code", code);
