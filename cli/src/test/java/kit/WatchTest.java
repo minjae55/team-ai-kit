@@ -77,6 +77,7 @@ class WatchTest {
 
     @Test
     void webhook_runs_analysis_with_fake_claude_and_writes_result() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(kit.core.WindowsShortcut.isWindows(), "가짜 claude 가 sh 스크립트라 Windows에서는 못 돌린다");
         Path home = tmp.resolve("home");
         Path project = Files.createDirectories(tmp.resolve("project"));
         Path fake = tmp.resolve("fake-claude.sh");

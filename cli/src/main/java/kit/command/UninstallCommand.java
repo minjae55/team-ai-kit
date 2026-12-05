@@ -91,7 +91,7 @@ public class UninstallCommand extends Common implements Callable<Integer> {
         }
         for (Path p : paths) {
             try {
-                Files.delete(p);
+                deleteOne(p);
             } catch (java.nio.file.DirectoryNotEmptyException e) {
                 // 안에 잠긴 파일이 남은 폴더
             } catch (java.io.IOException e) {
@@ -101,10 +101,23 @@ public class UninstallCommand extends Common implements Callable<Integer> {
         return locked;
     }
 
+    /** Windows는 읽기 전용 파일(git이 받아 둔 .git/objects)을 그냥은 못 지운다 → 읽기 전용을 풀고 다시 */
+    private static void deleteOne(Path p) throws java.io.IOException {
+        try {
+            Files.delete(p);
+        } catch (java.nio.file.AccessDeniedException e) {
+            if (!kit.core.WindowsShortcut.isWindows()) {
+                throw e;
+            }
+            Files.setAttribute(p, "dos:readonly", false, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+            Files.delete(p);
+        }
+    }
+
     /** 이 kit 이 끝난 뒤 ~/.kit 을 마저 지우는 cmd 작업 (3초 간격으로 10번까지 다시 시도) */
     private static void deferredDelete(KitEnv env) {
         String dir = env.kitDir().toString();
-        String cmd = "for /l %i in (1,1,10) do @if exist \"" + dir + "\" (ping -n 4 127.0.0.1 >nul & rmdir /s /q \"" + dir + "\" 2>nul)";
+        String cmd = "for /l %i in (1,1,10) do @if exist \"" + dir + "\" (ping -n 4 127.0.0.1 >nul & attrib -r /s /d \"" + dir + "\\*\" >nul 2>nul & rmdir /s /q \"" + dir + "\" 2>nul)";
         try {
             new ProcessBuilder("cmd", "/c", cmd).directory(env.home().toFile())
                     .redirectErrorStream(true).redirectOutput(new java.io.File("NUL")).start();

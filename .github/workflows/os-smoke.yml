@@ -63,6 +63,8 @@ jobs:
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: powershell
         run: |
+          # GitHub 기본값(Stop)이면 git·gradle이 stderr에 한 줄만 써도 PowerShell이 단계를 끊어서, 실제 사용자 환경처럼 Continue로
+          $ErrorActionPreference = 'Continue'
           $env:KIT_REPO = $env:GITHUB_WORKSPACE
           $env:KIT_NO_UI = "1"
           $env:KIT_BUILD_FROM_SOURCE = "1"

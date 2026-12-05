@@ -62,9 +62,9 @@ class KitCliTest {
         return Main.run(all);
     }
 
-    /** 링크로 깔렸는지. Windows(링크 권한 없음)는 복사로 대신 깔리므로 폴더면 된다 */
+    /** 링크로 깔렸는지. Windows는 기본이 복사 설치이고, 링크를 못 만드는 PC도 복사로 대신 깔리므로 폴더면 된다 */
     static boolean installed(Path skill) {
-        return Files.isSymbolicLink(skill) || (!linksWork() && Files.isDirectory(skill));
+        return Files.isSymbolicLink(skill) || ((kit.core.WindowsShortcut.isWindows() || !linksWork()) && Files.isDirectory(skill));
     }
 
     static Boolean links;
