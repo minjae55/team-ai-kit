@@ -357,6 +357,42 @@ public final class UiData {
         return t.length() > max ? t.substring(0, max).trim() + "…" : t;
     }
 
+    private static final java.util.regex.Pattern ACK = java.util.regex.Pattern.compile(
+            "^(ㅇ+|ㅇㅋ|ㄱ+|다\\s*ㄱ+|ok|okay|네|넵|응|좋아|그래|계속|진행|진행해|이어서\\s*해)([,\\s]+(ㅇ+|ㅇㅋ|ㄱ+|다\\s*ㄱ+|ok|okay|네|넵|응|좋아|그래|계속|진행|진행해|이어서\\s*해))*[.!~ ]*$",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+    static final int KEY_REQUESTS = 8;
+
+    /**
+     * 세션 안 요청의 핵심만: 요청마다 첫 문장 한 줄, "ㅇㅇ"·"ㄱ" 같은 맞장구, 셸 명령 기록, 바로 앞과 같은 요청은 뺀다.
+     * 많으면 처음 3개와 마지막 5개만 남기고 가운데는 개수로만 (AI 답은 담지 않는다).
+     * text: 화면용 한 줄, full: "AI가 틀렸어요" 이슈에 넣을 요청 원문(최대 300자)
+     */
+    public static List<Map<String, Object>> keyRequests(List<String> prompts) {
+        List<Map<String, Object>> all = new ArrayList<Map<String, Object>>();
+        String prev = null;
+        for (String p : prompts) {
+            String line = summarizePrompt(p, 70);
+            // "<bash-input>" 같은 직접 친 셸 명령·대화 이어 쓰기 안내는 사람이 한 요청이 아니다
+            if (p.trim().startsWith("<") || ACK.matcher(p.trim()).matches() || line.equals(prev)) {
+                continue;
+            }
+            prev = line;
+            Map<String, Object> r = new LinkedHashMap<String, Object>();
+            r.put("text", line);
+            r.put("full", p.length() > 300 ? p.substring(0, 300) : p);
+            all.add(r);
+        }
+        if (all.size() <= KEY_REQUESTS) {
+            return all;
+        }
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>(all.subList(0, 3));
+        Map<String, Object> gap = new LinkedHashMap<String, Object>();
+        gap.put("skipped", all.size() - KEY_REQUESTS);
+        out.add(gap);
+        out.addAll(all.subList(all.size() - (KEY_REQUESTS - 3), all.size()));
+        return out;
+    }
+
     /** 스킬 id → 한글 이름 (활동 요약에 씀) */
     private Map<String, String> skillNames() {
         Map<String, String> m = new LinkedHashMap<String, String>();
@@ -475,8 +511,9 @@ public final class UiData {
             String gist = s.title.isEmpty() ? summarizePrompt(s.firstPrompt, 40) : summarizePrompt(s.title, 40);
             a.put("summary", (used.isEmpty() ? "" : String.join("·", used) + " · ") + gist);
             a.put("detail", summarizePrompt(s.firstPrompt, 200));
+            a.put("requests", keyRequests(s.promptTexts));
             a.put("meta", (used.isEmpty() ? "스킬 안 씀" : "쓴 스킬: " + String.join(", ", used)) + " · 요청 " + s.prompts + "개");
-            a.put("time", s.start);
+            a.put("time", s.end == null ? s.start : s.end);   // 마지막으로 활동한 시각 (이어 쓴 대화가 위로)
             a.put("project", s.project);
             out.add(a);
         }

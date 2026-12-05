@@ -702,4 +702,24 @@ class KitCliTest {
             kit.ui.ChatRunner.useClaudeForTest(null);
         }
     }
+
+    @Test
+    void activityKeepsOnlyKeyRequests() {
+        java.util.List<String> prompts = new java.util.ArrayList<String>(Arrays.asList(
+                "주문 취소 API 만들어줘. 재고도 되돌려야 해", "ㅇㅇ", "ㄱ", "네, 진행해", "<bash-input>git status</bash-input>",
+                "테스트도 추가해줘", "테스트도 추가해줘"));
+        java.util.List<java.util.Map<String, Object>> rs = kit.ui.UiData.keyRequests(prompts);
+        assertEquals(2, rs.size(), "맞장구·셸 명령 기록·바로 앞과 같은 요청은 빠진다");
+        assertEquals("주문 취소 API 만들어줘.", rs.get(0).get("text"), "요청마다 첫 문장만");
+        assertEquals("주문 취소 API 만들어줘. 재고도 되돌려야 해", rs.get(0).get("full"));
+
+        java.util.List<String> many = new java.util.ArrayList<String>();
+        for (int i = 1; i <= 20; i++) {
+            many.add("요청 번호 " + i + " 처리해줘");
+        }
+        rs = kit.ui.UiData.keyRequests(many);
+        assertEquals(9, rs.size(), "처음 3개 + 생략 표시 + 마지막 5개");
+        assertEquals(12, rs.get(3).get("skipped"));
+        assertEquals("요청 번호 20 처리해줘", rs.get(8).get("text"));
+    }
 }

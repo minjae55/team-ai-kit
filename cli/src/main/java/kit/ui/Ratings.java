@@ -36,11 +36,19 @@ public final class Ratings {
     }
 
     public void rate(String session, String skill, String rating, String note) throws IOException {
+        rate(session, skill, rating, note, "");
+    }
+
+    /** request: 틀린 답이 나온 요청 (세션 안 여러 요청 중 사람이 고른 것) */
+    public void rate(String session, String skill, String rating, String note, String request) throws IOException {
         ObjectNode all = all();
         ObjectNode r = JSON.createObjectNode();
         r.put("skill", skill == null ? "" : skill);
         r.put("rating", rating);
         r.put("note", note == null ? "" : note);
+        if (request != null && !request.isEmpty()) {
+            r.put("request", request);
+        }
         r.put("time", Instant.now().toString());
         all.set(session, r);
         Files.createDirectories(file.getParent());

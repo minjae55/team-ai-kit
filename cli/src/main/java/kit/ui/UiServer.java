@@ -103,12 +103,14 @@ public final class UiServer {
                     return;
                 }
                 String note = form.get("note");
-                new Ratings(env).rate(session, form.get("skill"), rating, note == null ? "" : note.substring(0, Math.min(note.length(), 300)));
+                String request = form.get("request");
+                request = request == null ? "" : request.substring(0, Math.min(request.length(), 300));
+                new Ratings(env).rate(session, form.get("skill"), rating, note == null ? "" : note.substring(0, Math.min(note.length(), 300)), request);
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 res.put("code", 0);
                 res.put("output", "wrong".equals(rating) ? "AI 실수 노트에 기록했어요. 팀에 알려 스킬을 고치면 모두가 같은 실수를 안 해요." : "평가를 남겼어요.");
                 if ("wrong".equals(rating)) {
-                    String issue = shareIssueUrl(env, form.get("skill"), note);
+                    String issue = shareIssueUrl(env, form.get("skill"), note, request);
                     if (issue != null) {
                         res.put("issueUrl", issue);   // 팀 저장소에 이슈로 공유 (사람이 내용을 보고 직접 제출)
                     }
@@ -275,6 +277,11 @@ public final class UiServer {
      * 보내지는 않는다: 브라우저에서 사람이 내용을 확인·수정한 뒤 직접 제출한다. GitHub 저장소가 아니면 null.
      */
     public static String shareIssueUrl(KitEnv env, String skill, String note) {
+        return shareIssueUrl(env, skill, note, "");
+    }
+
+    /** request: 틀린 답이 나온 요청을 양식의 "무엇을 요청했나요"에 미리 채운다 */
+    public static String shareIssueUrl(KitEnv env, String skill, String note, String request) {
         String web = Git.githubWebUrl(Git.originUrl(env.repoDir()));
         if (web == null) {
             return null;
@@ -293,7 +300,8 @@ public final class UiServer {
                     + "&title=" + java.net.URLEncoder.encode("[AI가 틀렸어요] " + s, "UTF-8")
                     + "&skill=" + java.net.URLEncoder.encode(s, "UTF-8")
                     + "&version=" + java.net.URLEncoder.encode(version, "UTF-8")
-                    + "&truth=" + java.net.URLEncoder.encode(n, "UTF-8");
+                    + "&truth=" + java.net.URLEncoder.encode(n, "UTF-8")
+                    + (request == null || request.isEmpty() ? "" : "&request=" + java.net.URLEncoder.encode(request, "UTF-8"));
         } catch (java.io.UnsupportedEncodingException e) {
             return null;
         }

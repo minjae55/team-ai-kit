@@ -86,6 +86,12 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .rate{display:flex;gap:6px;flex-wrap:wrap}
 .rate button{padding:4px 9px;font-size:12px}
 .rate button.sel{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-ink)}
+.reqs{margin:0;padding:0;list-style:none}
+.reqs li{display:flex;align-items:center;gap:8px;padding:3px 0;color:var(--ink)}
+.reqs li .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reqs li.gap{color:var(--sub);font-size:12px}
+.reqs li button{padding:1px 7px;font-size:11px;opacity:.55}
+.reqs li:hover button{opacity:1}
 #modal{position:fixed;inset:0;background:rgba(15,18,25,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
 #modal .card{max-width:760px;width:100%;max-height:86vh;overflow:auto}
 .mdx h1,.mdx h2,.mdx h3{margin:18px 0 8px;letter-spacing:-.3px}.mdx h1{font-size:20px}.mdx h2{font-size:17px}.mdx h3{font-size:15px}
@@ -299,11 +305,11 @@ async function act(title, path, body, btn) {
 }
 /** 펼치기: 한 줄 → 누르면 2~3줄 (버튼·스위치·링크를 누른 건 무시) */
 /** AI가 틀렸어요: 내 PC에 기록하고, 팀 저장소가 GitHub면 이슈 양식을 열어 팀에 공유 (내용 확인 후 사람이 직접 제출) */
-async function rateWrong(session, skill) {
-  const n = prompt("실제 원인이나 정답은 무엇이었나요? (AI 실수 노트에 기록돼요)");
+async function rateWrong(session, skill, request) {
+  const n = prompt((request ? "요청: " + request.slice(0, 80) + "\n\n" : "") + "실제 원인이나 정답은 무엇이었나요? (AI 실수 노트에 기록돼요)");
   if (n === null) return;
   try {
-    const r = await api("/api/rate", {session, skill, rating: "wrong", note: n});
+    const r = await api("/api/rate", {session, skill, rating: "wrong", note: n, request: request || ""});
     toast((r.code === 0 ? "✅ " : "⚠️ ") + "AI가 틀렸어요", r.output || r.error);
     if (r.issueUrl && confirm("팀 저장소에 이슈로 공유할까요?\n\n브라우저에 양식이 열려요. 회사 내부 정보·개인정보가 없는지 확인한 뒤 직접 제출하세요.")) window.open(r.issueUrl, "_blank");
   } catch (e) { toast("⚠️ AI가 틀렸어요", e.message); }
@@ -532,15 +538,24 @@ function rateButtons(a) {
   return `<div class="rate" style="margin-top:8px">
     <button class="${sel("up")}" title="도움이 됐어요" onclick="act('평가', '/api/rate', {session:${jsq(a.id)}, skill:${jsq(sk)}, rating:'up'})">👍</button>
     <button class="${sel("down")}" title="별로였어요" onclick="act('평가', '/api/rate', {session:${jsq(a.id)}, skill:${jsq(sk)}, rating:'down'})">👎</button>
-    <button class="${sel("wrong")}" onclick="rateWrong(${jsq(a.id)}, ${jsq(sk)})">AI가 틀렸어요</button>
+    ${a.requests && a.requests.length ? (a.rating === "wrong" ? `<button class="sel" disabled>AI가 틀렸어요</button>` : "")
+      : `<button class="${sel("wrong")}" onclick="rateWrong(${jsq(a.id)}, ${jsq(sk)})">AI가 틀렸어요</button>`}
   </div>`;
+}
+/** 세션 안 요청의 핵심 한 줄씩. 팀 스킬을 쓴 대화면 줄마다 "틀렸어요"로 그 요청을 골라 알린다 */
+function requestList(a) {
+  const rs = a.requests || [];
+  if (!rs.length) return esc(a.detail);
+  const canRate = a.kind === "ai" && a.skills && a.skills.length;
+  return `<ul class="reqs">${rs.map(r => r.skipped ? `<li class="gap">⋯ 요청 ${r.skipped}개 생략</li>`
+    : `<li><span class="t" title="${esc(r.text)}">${esc(r.text)}</span>${canRate ? `<button class="ghost" title="이 요청의 AI 답이 틀렸어요" onclick="rateWrong(${jsq(a.id)}, ${jsq(a.skills[0])}, ${jsq(r.full)})">틀렸어요</button>` : ""}</li>`).join("")}</ul>`;
 }
 function activityItem(a) {
   return `<div class="item" onclick="toggle(this,event)"><div class="row"><span class="dot" style="background:${a.kind === "improve" ? "var(--green)" : "var(--blue)"}"></span><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.summary || a.title)}</div><span class="mut">${esc(ago(a.time))}</span><span class="chev">▶</span></div>
-    <div class="more">${esc(a.detail)}<div class="mut" style="margin-top:4px">${esc(a.meta || "")}${a.project ? (a.meta ? " · " : "") + esc(a.project) : ""}</div>${rateButtons(a)}</div></div>`;
+    <div class="more">${requestList(a)}<div class="mut" style="margin-top:4px">${esc(a.meta || "")}${a.project ? (a.meta ? " · " : "") + esc(a.project) : ""}</div>${rateButtons(a)}</div></div>`;
 }
 function renderActivity() {
-  const list = S.activity.filter(a => match(a.title, a.summary, a.detail, a.project));
+  const list = S.activity.filter(a => match(a.title, a.summary, a.detail, a.project, (a.requests || []).map(r => r.text || "").join(" ")));
   $("activity").innerHTML = list.map(activityItem).join("") || `<div class="empty">기록이 없어요</div>`;
   $("notes").innerHTML = S.notes.map(n => `
     <div class="item" onclick="toggle(this,event)"><div class="row"><span style="font-size:18px">${n.source === "auto" ? "🤖" : "🙋"}</span>
