@@ -645,6 +645,28 @@ class KitCliTest {
     }
 
     @Test
+    void 프로필은_이름과_사진을_저장하고_이상한_값은_거부한다() throws Exception {
+        kit.core.KitEnv env = new kit.core.KitEnv(tmp.resolve("prof-home"), "unused");
+        assertEquals(null, kit.ui.Profile.read(env), "저장 전에는 없음 (처음 화면에서 묻는다)");
+        kit.ui.Profile.save(env, "  민재 ", "data:image/jpeg;base64,/9j/4AAQ");
+        kit.ui.Profile p = kit.ui.Profile.read(env);
+        assertEquals("민재", p.name);
+        assertEquals("data:image/jpeg;base64,/9j/4AAQ", p.photo);
+        kit.ui.Profile.save(env, "민재", "");
+        assertEquals("", kit.ui.Profile.read(env).photo, "사진 빼기");
+        for (String[] bad : new String[][]{{" ", ""}, {"민재", "javascript:alert(1)"}, {"민재", "data:image/svg+xml;base64,PHN2Zz4="},
+                {"민재", "data:image/png;base64,AAA\"><script>"}}) {
+            try {
+                kit.ui.Profile.save(env, bad[0], bad[1]);
+                throw new AssertionError("거부해야 함: " + bad[0] + " / " + bad[1]);
+            } catch (IllegalArgumentException expected) {
+                // 이름 없음, 이미지 아닌 주소, 스크립트가 들어갈 수 있는 SVG
+            }
+        }
+        assertEquals("민재", kit.ui.Profile.read(env).name, "거부한 값은 저장 안 함");
+    }
+
+    @Test
     void kit_archive_add는_저장하고_요청_AI답_정답이_채워진_이슈_링크를_준다() throws Exception {
         assertEquals(0, kit("install"));
         Git.runOrThrow(home.resolve(".kit/repo"), "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");

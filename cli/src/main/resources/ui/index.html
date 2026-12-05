@@ -39,7 +39,8 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .side-bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:0}
 .side-cat{width:100%;max-height:150px;object-fit:contain;margin-bottom:-4px;min-height:0;flex-shrink:1}
 .me{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;background:#f0f5ff;color:var(--ink)}
-.av{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;background:#d9e9ff;color:#397fe9;font-weight:800;flex:none}
+.av{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;background:#d9e9ff;color:#397fe9;font-weight:800;flex:none;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
+.me{cursor:pointer}.me:hover{background:#e6eeff}
 .main{min-width:0;flex:1;padding:10px 8px 0 0;position:relative;max-width:1240px}
 .top{position:absolute;right:8px;top:12px;display:flex;align-items:center;gap:22px;z-index:3}
 .search{width:380px;height:52px;display:flex;align-items:center;gap:12px;padding:0 20px;border:1px solid #e0eaff;border-radius:28px;background:#ffffffd9;box-shadow:0 3px 10px #648cdd14;color:#7d8dbb}
@@ -205,7 +206,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
         <a data-p="settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>설정</a>
       </nav>
     <div class="side-bottom"><img src="/assets/cat-sidebar.png" alt="" class="side-cat">
-      <div class="me"><div class="av" id="meAv">·</div><div style="min-width:0"><div style="font-size:14px;font-weight:700" id="meName">-</div><div class="mut" id="meVer">팀 AI 키트</div></div></div>
+      <div class="me" onclick="openProfile()" title="프로필 바꾸기"><div class="av" id="meAv">·</div><div style="min-width:0"><div style="font-size:14px;font-weight:700" id="meName">-</div><div class="mut" id="meVer">팀 AI 키트</div></div></div>
     </div>
   </aside>
 
@@ -283,6 +284,9 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
       <div class="g2">
         <div class="card"><b style="font-size:16px">자동 업데이트 · 사용 기록</b><div id="auto" style="margin-top:10px"></div></div>
         <div class="card"><b style="font-size:16px">버전 고정 · 되돌리기</b><div id="pin" style="margin-top:10px"></div></div>
+        <div class="card"><b style="font-size:16px">프로필</b>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:10px"><div class="av" id="setAv"></div><div style="min-width:0"><b id="setName">-</b><div class="mut">이름과 사진은 이 PC에만 저장해요</div></div></div>
+          <div style="margin-top:10px"><button onclick="openProfile()">바꾸기…</button></div></div>
         <div class="card"><b style="font-size:16px">키트 삭제</b>
           <div class="sub" style="margin-top:8px"><b>설치만 제거</b>: 팀 스킬 연결, 공통 원칙 구역, 자동 업데이트 훅을 지워요. 기록(사용 기록·평가·오류 아카이브)은 남아서 다시 설치하면 이어져요.<br>
             <b>완전 삭제</b>: 위에 더해 <code>~/.kit</code> 폴더(kit 실행 파일, 받아 둔 저장소, 모든 기록)와 셸 설정의 PATH 줄까지 지워 흔적을 남기지 않아요.<br>어느 쪽이든 직접 만든 개인 스킬과 직접 쓴 지침은 그대로 두고, 지울 목록을 먼저 보여 드려요.</div>
@@ -447,6 +451,59 @@ async function saveArchive(btn) {
   } catch (e) { toast("⚠️ 오류 아카이브", e.message); }
   finally { btn.disabled = false; load(); }
 }
+/* 프로필: 이름과 사진은 이 PC(~/.kit/profile.json)에만 저장한다. 사진은 192px 정사각형으로 줄여서 보낸다 */
+function setAvatar(el, name, photo) {
+  if (photo) el.innerHTML = `<img alt="" src="${esc(photo)}">`;
+  else el.textContent = (name || "?")[0].toUpperCase();
+}
+function openProfile(first) {
+  window._prof = {photo: S.photo || ""};
+  modal(`<b style="font-size:18px">${first ? "반가워요! 👋 프로필을 정해 주세요" : "프로필"}</b>
+    <div class="sub" style="margin-top:4px">${first ? "화면에서 부를 이름과 사진이에요. 나중에 왼쪽 아래 내 이름을 눌러 바꿀 수 있어요." : "화면에서 부를 이름과 사진이에요."} 이 PC에만 저장해요.</div>
+    <div style="display:flex;align-items:center;gap:16px;margin-top:16px">
+      <div class="av" id="profAv" style="width:84px;height:84px;font-size:32px"></div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+        <button onclick="$('profFile').click()">📷 사진 고르기</button>
+        <button class="ghost" id="profRm" onclick="window._prof.photo='';profPreview()">사진 빼기</button>
+        <input type="file" id="profFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none" onchange="profPick(this)">
+      </div>
+    </div>
+    <div class="mut" style="margin-top:14px">이름</div>
+    <input id="profName" maxlength="40" value="${esc(S.user || "")}" placeholder="예) 민재" oninput="profPreview()" onkeydown="if(event.key==='Enter')saveProfile(this)"
+      style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">
+    <div style="text-align:right;margin-top:12px"><button class="primary" onclick="saveProfile(this)">${first ? "시작하기" : "저장"}</button></div>`);
+  profPreview(); setTimeout(() => $("profName").focus(), 50);
+}
+function profPreview() {
+  setAvatar($("profAv"), $("profName").value.trim(), window._prof.photo);
+  $("profRm").style.display = window._prof.photo ? "" : "none";
+}
+function profPick(input) {
+  const f = input.files && input.files[0]; input.value = "";
+  if (!f) return;
+  if (f.size > 20 * 1024 * 1024) { toast("⚠️ 프로필", "20MB보다 작은 사진을 골라 주세요"); return; }
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const n = 192, c = document.createElement("canvas"); c.width = c.height = n;
+    const side = Math.min(img.width, img.height);   // 가운데를 정사각형으로 잘라 줄인다
+    c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, n, n);
+    URL.revokeObjectURL(url);
+    window._prof.photo = c.toDataURL("image/jpeg", 0.85); profPreview();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("⚠️ 프로필", "이 사진은 열 수 없어요. PNG·JPEG 사진을 골라 주세요"); };
+  img.src = url;
+}
+async function saveProfile(btn) {
+  const name = $("profName").value.trim();
+  if (!name) { toast("⚠️ 프로필", "이름을 적어 주세요"); $("profName").focus(); return; }
+  btn.disabled = true;
+  try {
+    const r = await api("/api/profile", {name, photo: window._prof.photo || ""});
+    if (r.code !== 0) { toast("⚠️ 프로필", r.output); return; }
+    $("modal").style.display = "none"; toast("✅ 프로필", r.output); load();
+  } catch (e) { toast("⚠️ 프로필", e.message); }
+  finally { btn.disabled = false; }
+}
 function toggle(el, e) { if (e && e.target.closest("button,.sw,a,input,code")) return; el.classList.toggle("open"); }
 function modal(html) { $("modalBody").innerHTML = html + `<div style="text-align:right;margin-top:16px"><button onclick="$('modal').style.display='none'">닫기</button></div>`; $("modal").style.display = "flex"; }
 async function resetKit(btn, purge) {
@@ -508,9 +565,11 @@ function openNews(i) {
 
 function renderHome() {
   $("hello").textContent = `안녕하세요${S.user ? ", " + S.user + "님" : ""}! 👋`;
-  $("meAv").textContent = (S.user || "?")[0].toUpperCase();
+  setAvatar($("meAv"), S.user, S.photo);
+  setAvatar($("setAv"), S.user, S.photo); $("setName").textContent = S.user || "사용자";
   $("meName").textContent = (S.user || "사용자") + "님"; $("meVer").textContent = "팀 AI 키트 " + (S.version || "미설치");
   bellBadge();
+  if (!S.profileSet && !window._profAsked) { window._profAsked = true; openProfile(true); }
   // 지금 버전은 왼쪽 아래에 늘 보이므로, 한 줄 알림은 새 버전이 나왔을 때만 띄운다
   const hidden = sessionStorage.getItem("bannerHidden") === S.latest;
   const preview = (S.updatePreview || []).filter(l => !l.startsWith("  ") && l !== "변경 내역:")[0] || "팀 스킬과 공통 원칙이 바뀌었어요";

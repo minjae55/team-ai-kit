@@ -38,7 +38,10 @@ public final class UiData {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         LockFile lock = LockFile.readOrNull(env.lockFile());
         boolean repo = Git.isRepo(env.repoDir());
-        m.put("user", userName());
+        Profile profile = Profile.read(env);
+        m.put("user", profile != null ? profile.name : userName());
+        m.put("photo", profile != null ? profile.photo : "");
+        m.put("profileSet", profile != null);   // 처음 화면에 들어오면 이름·사진을 정하게 한다
         m.put("installed", lock != null);
         m.put("version", lock == null ? null : lock.version);
         String running = UiData.class.getPackage().getImplementationVersion();

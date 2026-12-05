@@ -145,6 +145,19 @@ public final class UiServer {
                 json(ex, 200, res);
                 return;
             }
+            if ("/api/profile".equals(path)) {
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                try {
+                    Profile.save(env, form.get("name"), form.get("photo"));
+                    res.put("code", 0);
+                    res.put("output", "프로필을 저장했어요");
+                } catch (IllegalArgumentException e) {
+                    res.put("code", 1);
+                    res.put("output", e.getMessage());
+                }
+                json(ex, 200, res);
+                return;
+            }
             if ("/api/archive".equals(path)) {
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 try {
