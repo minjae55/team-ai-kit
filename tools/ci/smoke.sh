@@ -7,7 +7,7 @@ case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) win=1; home="$USERPROFILE"; kit="$home/.kit/bin/kit.cmd" ;;
   *) win=0; home="$HOME"; kit="$home/.kit/bin/kit" ;;
 esac
-fail() { printf '[실패] %s\n' "$*" >&2; exit 1; }
+fail() { printf '[실패] %s\n' "$*" >&2; echo "::error title=운영체제별 시험::$*"; exit 1; }
 step() { printf '\n== %s\n' "$*"; }
 
 step "설치 결과"
