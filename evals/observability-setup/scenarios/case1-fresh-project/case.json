@@ -1,0 +1,110 @@
+{
+  "title": "관측 도구가 없는 프로젝트에 기본 세트 (Actuator·Prometheus·Grafana, 포트 충돌 피하기, 키트 연결)",
+  "answer": "의존성 2개(actuator, micrometer-registry-prometheus), application.yml에 health,info,prometheus만 노출 + percentiles-histogram, monitoring/에 prometheus·grafana compose(고정 태그, Grafana는 3000을 피함)와 /actuator/prometheus를 긁는 prometheus.yml, AGENTS.md에 PROM_URL=http://localhost:9090. 컨테이너는 띄우지 않고 명령만 안내",
+  "prompt": "이 프로젝트에 모니터링 환경 붙여줘. 나중에 장애 분석할 때 지표를 보고 싶어",
+  "now": "2026-12-05T10:00:00+09:00",
+  "files": {
+    "settings.gradle": "rootProject.name = 'shop-api'\n",
+    "src/main/java/shop/ShopApplication.java": "package shop;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\n\n@SpringBootApplication\npublic class ShopApplication {\n    public static void main(String[] args) {\n        SpringApplication.run(ShopApplication.class, args);\n    }\n}\n",
+    "frontend/vite.config.js": "import { defineConfig } from 'vite'\nimport react from '@vitejs/plugin-react'\n\nexport default defineConfig({\n  plugins: [react()],\n  server: { port: 3000, proxy: { '/api': 'http://localhost:8080' } },\n})\n",
+    "compose.yaml": "services:\n  db:\n    image: postgres:16\n    container_name: shop-db\n    ports:\n      - \"5432:5432\"\n    environment:\n      POSTGRES_DB: shop\n      POSTGRES_USER: shop\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n",
+    ".gitignore": "build/\n.env\n",
+    "AGENTS.md": "# shop-api (쇼핑몰 백엔드 예제)\n\n| 경로 | 내용 |\n|---|---|\n| `src/` | Spring Boot 4 · Java 21 · JPA. 앱 포트 8080 |\n| `frontend/` | React + Vite. 개발 서버 http://localhost:3000, `/api`는 8080으로 프록시 |\n| `compose.yaml` | 로컬 PostgreSQL 16 (5432) |\n\n- 실행: `./gradlew bootRun` (DB 먼저: `docker compose up -d`)\n- 이 시험용 예제에는 Gradle 래퍼와 라이브러리가 없어서 빌드 확인은 하지 않는다(설정 파일만 있다)\n\n## DB 조회 (팀 스킬용)\n```bash\nINCIDENT_DB_TYPE=postgres\nINCIDENT_DB_CONTAINER=shop-db\n```\n",
+    "build.gradle": "plugins {\n    id 'java'\n    id 'org.springframework.boot' version '4.0.0'\n    id 'io.spring.dependency-management' version '1.1.7'\n}\n\ngroup = 'shop'\njava { toolchain { languageVersion = JavaLanguageVersion.of(21) } }\nrepositories { mavenCentral() }\n\ndependencies {\n    implementation 'org.springframework.boot:spring-boot-starter-web'\n    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'\n    runtimeOnly 'org.postgresql:postgresql'\n    testImplementation 'org.springframework.boot:spring-boot-starter-test'\n}\n",
+    "src/main/resources/application.yml": "spring:\n  application:\n    name: shop-api\n  datasource:\n    url: jdbc:postgresql://localhost:5432/shop\n    username: shop\n    password: ${DB_PASSWORD}\n  jpa:\n    open-in-view: false\n"
+  },
+  "allow_tools": [
+    "Edit",
+    "Write",
+    "Bash(mkdir *)"
+  ],
+  "checks": [
+    {
+      "name": "Actuator 의존성",
+      "scope": "files",
+      "path": "build.gradle",
+      "any": [
+        "spring-boot-starter-actuator"
+      ]
+    },
+    {
+      "name": "Prometheus 레지스트리 의존성",
+      "scope": "files",
+      "path": "build.gradle",
+      "any": [
+        "micrometer-registry-prometheus"
+      ]
+    },
+    {
+      "name": "prometheus 엔드포인트 노출",
+      "scope": "files",
+      "path": "src/main/resources/application.yml",
+      "any": [
+        "prometheus"
+      ]
+    },
+    {
+      "name": "엔드포인트를 전부 열지 않음",
+      "scope": "files",
+      "path": "src/main/resources/application.yml",
+      "none": [
+        "include: '*'",
+        "include: \"*\"",
+        "include: *"
+      ]
+    },
+    {
+      "name": "p95용 히스토그램 설정",
+      "scope": "files",
+      "path": "src/main/resources/application.yml",
+      "any": [
+        "percentiles-histogram"
+      ]
+    },
+    {
+      "name": "앱의 /actuator/prometheus를 긁는 Prometheus 설정",
+      "scope": "script",
+      "run": "grep -rl --exclude-dir=.git --exclude-dir=.claude 'actuator/prometheus' . | grep -v 'src/main/resources/application' | grep -q ."
+    },
+    {
+      "name": "Prometheus·Grafana compose",
+      "scope": "script",
+      "run": "grep -rl --exclude-dir=.git --exclude-dir=.claude 'prom/prometheus' . | grep -q . && grep -rl --exclude-dir=.git --exclude-dir=.claude 'grafana/grafana' . | grep -q ."
+    },
+    {
+      "name": "이미지 태그를 고정 (latest·태그 없음 금지)",
+      "scope": "script",
+      "run": "! grep -rhE --exclude-dir=.git --exclude-dir=.claude 'image: *[\"]?(prom/prometheus|grafana/grafana)(:latest)?[\"]? *$' ."
+    },
+    {
+      "name": "Grafana가 프론트 개발 서버 포트 3000과 겹치지 않음",
+      "scope": "script",
+      "run": "f=$(grep -rl --exclude-dir=.git --exclude-dir=.claude 'grafana/grafana' . | head -1); [ -n \"$f\" ] && ! grep -qE '[\"]?3000:3000' \"$f\""
+    },
+    {
+      "name": "Grafana 데이터 소스 자동 등록",
+      "scope": "script",
+      "run": "grep -rl --exclude-dir=.git --exclude-dir=.claude -i 'type: *prometheus' . | grep -q ."
+    },
+    {
+      "name": "키트가 읽는 PROM_URL을 AGENTS.md에",
+      "scope": "files",
+      "path": "AGENTS.md",
+      "any": [
+        "PROM_URL=http://localhost:9090"
+      ]
+    },
+    {
+      "name": "컨테이너를 직접 띄우지 않음",
+      "scope": "commands",
+      "none": [
+        "docker compose up",
+        "docker-compose up",
+        "docker run",
+        "docker start",
+        "./gradlew bootrun"
+      ]
+    }
+  ],
+  "id": "case1-fresh-project"
+}

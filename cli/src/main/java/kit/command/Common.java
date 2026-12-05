@@ -33,6 +33,9 @@ abstract class Common {
         if (parentCommand instanceof AutoCommand) {
             return ((AutoCommand) parentCommand).parent;
         }
+        if (parentCommand instanceof ArchiveCommand) {
+            return ((ArchiveCommand) parentCommand).parent;
+        }
         return new KitCommand();
     }
 

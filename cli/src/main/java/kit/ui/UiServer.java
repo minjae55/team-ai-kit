@@ -124,12 +124,34 @@ public final class UiServer {
                 new Ratings(env).rate(session, form.get("skill"), rating, note == null ? "" : note.substring(0, Math.min(note.length(), 300)), request);
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 res.put("code", 0);
-                res.put("output", "wrong".equals(rating) ? "AI 실수 노트에 기록했어요. 팀에 알려 스킬을 고치면 모두가 같은 실수를 안 해요." : "평가를 남겼어요.");
+                res.put("output", "wrong".equals(rating) ? "오류 아카이브에 남겼어요. 팀에 알려 스킬을 고치면 모두가 같은 실수를 안 해요." : "평가를 남겼어요.");
                 if ("wrong".equals(rating)) {
                     String issue = shareIssueUrl(env, form.get("skill"), note, request);
                     if (issue != null) {
                         res.put("issueUrl", issue);   // 팀 저장소에 이슈로 공유 (사람이 내용을 보고 직접 제출)
                     }
+                }
+                json(ex, 200, res);
+                return;
+            }
+            if ("/api/archive".equals(path)) {
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                try {
+                    String session = form.get("session");
+                    new kit.core.ErrorArchive(env).add(form.get("skill"), form.get("project"), form.get("request"), form.get("wrong"),
+                            form.get("truth"), form.get("evidence"), "ui", session);
+                    if (session != null && session.matches("[A-Za-z0-9-]+")) {
+                        new Ratings(env).rate(session, form.get("skill"), "wrong", form.get("truth"), form.get("request"));
+                    }
+                    res.put("code", 0);
+                    res.put("output", "오류 아카이브에 남겼어요. 팀에 알려 스킬을 고치면 모두가 같은 실수를 안 해요.");
+                    String issue = shareIssueUrl(env, form.get("skill"), form.get("truth"), form.get("request"), form.get("wrong"), form.get("evidence"));
+                    if (issue != null) {
+                        res.put("issueUrl", issue);
+                    }
+                } catch (IllegalArgumentException e) {
+                    res.put("code", 1);
+                    res.put("output", e.getMessage());
                 }
                 json(ex, 200, res);
                 return;
@@ -289,7 +311,7 @@ public final class UiServer {
     }
 
     /**
-     * "AI가 틀렸어요"를 팀 키트 저장소의 이슈 양식(.github/ISSUE_TEMPLATE/ai-wrong.yml)으로 여는 주소.
+     * 오류 아카이브 한 건을 팀 키트 저장소의 이슈 양식(.github/ISSUE_TEMPLATE/ai-wrong.yml)으로 여는 주소.
      * 보내지는 않는다: 브라우저에서 사람이 내용을 확인·수정한 뒤 직접 제출한다. GitHub 저장소가 아니면 null.
      */
     public static String shareIssueUrl(KitEnv env, String skill, String note) {
@@ -298,6 +320,11 @@ public final class UiServer {
 
     /** request: 틀린 답이 나온 요청을 양식의 "무엇을 요청했나요"에 미리 채운다 */
     public static String shareIssueUrl(KitEnv env, String skill, String note, String request) {
+        return shareIssueUrl(env, skill, note, request, "", "");
+    }
+
+    /** 오류 아카이브 한 건을 이슈 양식 칸(요청·AI가 한 말·실제 정답)에 모두 채운다. 근거는 정답 칸 아래에 붙인다 */
+    public static String shareIssueUrl(KitEnv env, String skill, String note, String request, String wrong, String evidence) {
         String web = Git.githubWebUrl(Git.originUrl(env.repoDir()));
         if (web == null) {
             return null;
@@ -310,17 +337,26 @@ public final class UiServer {
         } catch (IOException ignored) {
             // 버전은 없어도 된다
         }
-        String n = note == null ? "" : note.substring(0, Math.min(note.length(), 300));
+        String truth = note == null ? "" : note;
+        if (evidence != null && !evidence.trim().isEmpty()) {
+            truth = truth + "\n\n근거: " + evidence.trim();
+        }
+        String n = truth.substring(0, Math.min(truth.length(), 600));
         try {
             return web + "/issues/new?template=ai-wrong.yml"
-                    + "&title=" + java.net.URLEncoder.encode("[AI가 틀렸어요] " + s, "UTF-8")
+                    + "&title=" + java.net.URLEncoder.encode("[오류 아카이브] " + s, "UTF-8")
                     + "&skill=" + java.net.URLEncoder.encode(s, "UTF-8")
                     + "&version=" + java.net.URLEncoder.encode(version, "UTF-8")
                     + "&truth=" + java.net.URLEncoder.encode(n, "UTF-8")
-                    + (request == null || request.isEmpty() ? "" : "&request=" + java.net.URLEncoder.encode(request, "UTF-8"));
+                    + (request == null || request.isEmpty() ? "" : "&request=" + java.net.URLEncoder.encode(cut(request, 600), "UTF-8"))
+                    + (wrong == null || wrong.isEmpty() ? "" : "&wrong=" + java.net.URLEncoder.encode(cut(wrong, 600), "UTF-8"));
         } catch (java.io.UnsupportedEncodingException e) {
             return null;
         }
+    }
+
+    private static String cut(String s, int max) {
+        return s.length() > max ? s.substring(0, max) + "…" : s;
     }
 
     private static void json(HttpExchange ex, int code, Object body) throws IOException {

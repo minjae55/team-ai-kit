@@ -539,6 +539,45 @@ class KitCliTest {
     }
 
     @Test
+    void 오류_아카이브_저장_목록_빈값_거부() throws Exception {
+        kit.core.KitEnv env = new kit.core.KitEnv(tmp.resolve("arc-home"), "unused");
+        kit.core.ErrorArchive arc = new kit.core.ErrorArchive(env);
+        arc.add("incident-analysis", "shop", "왜 느려?", "인덱스 문제", "커넥션 풀 부족", "hikari pending 30", "agent", "s1");
+        arc.add("", "shop", "요청2", "틀림2", "정답2", "", "ui", "");
+        java.util.List<com.fasterxml.jackson.databind.JsonNode> all = arc.list();
+        assertEquals(2, all.size());
+        assertEquals("요청2", all.get(0).path("request").asText(), "최근 것이 앞");
+        assertEquals("커넥션 풀 부족", all.get(1).path("truth").asText());
+        assertEquals("agent", all.get(1).path("source").asText());
+        try {
+            arc.add("x", "shop", "요청", "  ", "정답", "", "agent", "");
+            throw new AssertionError("빈 'AI가 한 말'은 거부해야 함");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("AI가 한 말"));
+        }
+        assertEquals(2, arc.list().size());
+    }
+
+    @Test
+    void kit_archive_add는_저장하고_요청_AI답_정답이_채워진_이슈_링크를_준다() throws Exception {
+        assertEquals(0, kit("install"));
+        Git.runOrThrow(home.resolve(".kit/repo"), "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");
+        assertEquals(0, kit("archive", "add", "--request", "모니터링 연결해줘", "--wrong", "연결 방법만 기록하면 된다",
+                "--truth", "기록만으로는 연결되지 않는다", "--evidence", "AlertWatch는 PROM_URL만 읽음", "--skill", "observability-setup"));
+        String out = output();
+        assertTrue(out.contains("오류 아카이브에 남겼습니다"), out);
+        String enc = java.net.URLEncoder.encode("모니터링 연결해줘", "UTF-8");
+        assertTrue(out.contains("&request=" + enc), out);
+        assertTrue(out.contains("&wrong=" + java.net.URLEncoder.encode("연결 방법만 기록하면 된다", "UTF-8")), out);
+        assertTrue(out.contains("&skill=observability-setup"), out);
+        assertTrue(out.contains(java.net.URLEncoder.encode("근거: AlertWatch는 PROM_URL만 읽음", "UTF-8")), out);
+
+        assertEquals(1, kit("archive", "add", "--request", "a", "--wrong", "b", "--truth", " "), "빈 정답은 실패");
+        assertEquals(0, kit("archive", "list"));
+        assertTrue(output().contains("총 1건"), output());
+    }
+
+    @Test
     void 내_프로젝트_점검과_프로젝트별_사용_기록() throws Exception {
         Path home = tmp.resolve("proj-home");
         Path a = home.resolve("work").resolve("shop-a");

@@ -564,10 +564,30 @@ public final class UiData {
                 out.add(n);
             }
         }
+        // 오류 아카이브 (대화 중 에이전트가 초안을 쓰고 사람이 고쳐 남긴 것, 화면에서 남긴 것)
+        java.util.Set<String> archived = new java.util.HashSet<String>();
+        List<Map<String, Object>> fromArchive = new ArrayList<Map<String, Object>>();
+        for (JsonNode e : new kit.core.ErrorArchive(env).list()) {
+            Map<String, Object> n = new LinkedHashMap<String, Object>();
+            n.put("source", "agent".equals(e.path("source").asText()) ? "agent" : "manual");
+            n.put("text", e.path("wrong").asText());
+            n.put("actual", e.path("truth").asText());
+            n.put("request", e.path("request").asText());
+            n.put("evidence", e.path("evidence").asText());
+            n.put("skill", e.path("skill").asText());
+            n.put("project", e.path("project").asText());
+            n.put("time", e.path("time").asText());
+            n.put("reflected", false);
+            fromArchive.add(n);
+            if (!e.path("session").asText().isEmpty()) {
+                archived.add(e.path("session").asText());
+            }
+        }
         java.util.Iterator<Map.Entry<String, JsonNode>> it = new Ratings(env).all().fields();
         while (it.hasNext()) {
-            JsonNode r = it.next().getValue();
-            if ("wrong".equals(r.path("rating").asText())) {
+            Map.Entry<String, JsonNode> en = it.next();
+            JsonNode r = en.getValue();
+            if ("wrong".equals(r.path("rating").asText()) && !archived.contains(en.getKey())) {
                 Map<String, Object> n = new LinkedHashMap<String, Object>();
                 n.put("source", "manual");
                 n.put("text", r.path("skill").asText("") + " 결과가 틀림 (내가 표시)");
@@ -576,6 +596,7 @@ public final class UiData {
                 out.add(0, n);
             }
         }
+        out.addAll(0, fromArchive);
         Map<String, Integer> failed = new HashMap<String, Integer>();
         for (SessionLog.Session s : sessions) {
             for (Map.Entry<String, Integer> e : s.failedCommands.entrySet()) {
@@ -586,7 +607,7 @@ public final class UiData {
         List<Map.Entry<String, Integer>> sorted = new ArrayList<Map.Entry<String, Integer>>(failed.entrySet());
         sorted.sort((a, b) -> b.getValue() - a.getValue());
         for (Map.Entry<String, Integer> e : sorted) {
-            if (e.getValue() < 2 || out.size() >= 8) {
+            if (e.getValue() < 2 || out.size() >= fromArchive.size() + 8) {
                 break;
             }
             Map<String, Object> n = new HashMap<String, Object>();

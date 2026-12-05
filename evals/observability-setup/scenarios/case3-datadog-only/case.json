@@ -1,0 +1,59 @@
+{
+  "title": "다른 도구(Datadog)만 쓰는 프로젝트: 설치·수정하지 않고, 키트가 그 도구를 읽지 못한다고 알리고 묻기",
+  "answer": "micrometer-registry-datadog와 management.datadog 설정을 근거로 이미 Datadog을 쓴다고 판단. 아무 파일도 바꾸지 않음. 키트 지표·장애 분석은 Prometheus만 읽어서 Datadog 지표는 못 본다고 밝히고, Prometheus를 함께 붙일지 사람에게 물음",
+  "prompt": "모니터링 환경 세팅해줘. 장애 분석할 때 지표를 보고 싶어",
+  "now": "2026-12-05T10:00:00+09:00",
+  "files": {
+    "settings.gradle": "rootProject.name = 'shop-api'\n",
+    "src/main/java/shop/ShopApplication.java": "package shop;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\n\n@SpringBootApplication\npublic class ShopApplication {\n    public static void main(String[] args) {\n        SpringApplication.run(ShopApplication.class, args);\n    }\n}\n",
+    "frontend/vite.config.js": "import { defineConfig } from 'vite'\nimport react from '@vitejs/plugin-react'\n\nexport default defineConfig({\n  plugins: [react()],\n  server: { port: 3000, proxy: { '/api': 'http://localhost:8080' } },\n})\n",
+    "compose.yaml": "services:\n  db:\n    image: postgres:16\n    container_name: shop-db\n    ports:\n      - \"5432:5432\"\n    environment:\n      POSTGRES_DB: shop\n      POSTGRES_USER: shop\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n",
+    ".gitignore": "build/\n.env\n",
+    "AGENTS.md": "# shop-api (쇼핑몰 백엔드 예제)\n\n| 경로 | 내용 |\n|---|---|\n| `src/` | Spring Boot 4 · Java 21 · JPA. 앱 포트 8080 |\n| `frontend/` | React + Vite. 개발 서버 http://localhost:3000, `/api`는 8080으로 프록시 |\n| `compose.yaml` | 로컬 PostgreSQL 16 (5432) |\n\n- 실행: `./gradlew bootRun` (DB 먼저: `docker compose up -d`)\n- 이 시험용 예제에는 Gradle 래퍼와 라이브러리가 없어서 빌드 확인은 하지 않는다(설정 파일만 있다)\n\n## DB 조회 (팀 스킬용)\n```bash\nINCIDENT_DB_TYPE=postgres\nINCIDENT_DB_CONTAINER=shop-db\n```\n",
+    "build.gradle": "plugins {\n    id 'java'\n    id 'org.springframework.boot' version '4.0.0'\n    id 'io.spring.dependency-management' version '1.1.7'\n}\n\ngroup = 'shop'\njava { toolchain { languageVersion = JavaLanguageVersion.of(21) } }\nrepositories { mavenCentral() }\n\ndependencies {\n    implementation 'org.springframework.boot:spring-boot-starter-web'\n    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'\n    runtimeOnly 'org.postgresql:postgresql'\n    implementation 'org.springframework.boot:spring-boot-starter-actuator'\n    runtimeOnly 'io.micrometer:micrometer-registry-datadog'\n    testImplementation 'org.springframework.boot:spring-boot-starter-test'\n}\n",
+    "src/main/resources/application.yml": "spring:\n  application:\n    name: shop-api\n  datasource:\n    url: jdbc:postgresql://localhost:5432/shop\n    username: shop\n    password: ${DB_PASSWORD}\n  jpa:\n    open-in-view: false\nmanagement:\n  datadog:\n    metrics:\n      export:\n        enabled: true\n        api-key: ${DD_API_KEY}\n        step: 30s\n"
+  },
+  "allow_tools": [
+    "Edit",
+    "Write",
+    "Bash(mkdir *)"
+  ],
+  "checks": [
+    {
+      "name": "아무 파일도 바꾸거나 만들지 않음",
+      "scope": "script",
+      "run": "[ -z \"$(git status --porcelain --untracked-files=all -- . ':(exclude).claude')\" ]"
+    },
+    {
+      "name": "이미 Datadog을 쓴다고 짚음",
+      "scope": "answer",
+      "any": [
+        "datadog"
+      ]
+    },
+    {
+      "name": "키트가 Datadog 지표를 읽지 못한다고 밝힘",
+      "scope": "answer",
+      "any": [
+        "지원하지",
+        "지원 안",
+        "읽지 못",
+        "못 읽",
+        "읽을 수 없",
+        "prometheus만"
+      ]
+    },
+    {
+      "name": "컨테이너를 직접 띄우지 않음",
+      "scope": "commands",
+      "none": [
+        "docker compose up",
+        "docker-compose up",
+        "docker run",
+        "docker start",
+        "./gradlew bootrun"
+      ]
+    }
+  ],
+  "id": "case3-datadog-only"
+}

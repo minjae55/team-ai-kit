@@ -18,7 +18,7 @@
 3. **시험 통과 확인**: `python3 tools/eval/run.py --skill <이름>` → AI가 실제로 풀고 규칙으로 자동 채점, 결과는 `evals/<이름>/verified.json`
 4. **배포**: PR → CI 필수 검사 → 병합 → `CHANGELOG.md` 새 절 → `tools/release.sh 0.x.y` → 태그 푸시
 5. **사용**: 팀원 PC에 자동 설치·업데이트, 평소처럼 말하면 AI가 스킬을 고름
-6. **개선**: 사용 통계·"AI가 틀렸어요" 기록 → 새 시나리오 → 스킬 수정 → 다시 3번
+6. **개선**: 사용 통계·오류 아카이브(대화 중 정정 → AI 초안 → 사람 확인) → 새 시나리오 → 스킬 수정 → 다시 3번
 
 ## 3. 저장소 구조
 | 경로 | 내용 |
@@ -99,7 +99,7 @@
 - 팀원 PC의 키트는 `~/.kit/repo`의 origin 저장소를 따라간다. 설치 때 받은 링크의 저장소가 곧 소속이다 (`install.sh`가 자기 저장소 주소를 `KIT_REPO`로 넘김)
 - `get.sh`·`get.ps1`은 `KIT_REPO`로 받을 저장소를 정하고, 이미 다른 저장소가 설치돼 있으면 멈춘다 (한 PC에 키트 하나)
 - 비공개 저장소는 git 인증(SSH, Git Credential Manager)으로 받는다. `INSTALL-FOR-AI.md`는 raw 주소 대신 `git clone <링크 저장소>` → `install.sh` 순서
-- 역할은 GitHub 권한 + `.github/CODEOWNERS`. 피드백은 "AI가 틀렸어요" → 팀 저장소 이슈 양식(`.github/ISSUE_TEMPLATE/ai-wrong.yml`, 사람이 확인 후 제출)
+- 역할은 GitHub 권한 + `.github/CODEOWNERS`. 피드백은 오류 아카이브(`kit archive add`, 화면의 "틀렸어요") → 팀 저장소 이슈 양식(`.github/ISSUE_TEMPLATE/ai-wrong.yml`, 사람이 확인 후 제출)
 - 관리자 안내: `docs/FOR-TEAMS.md`. 한계: 복제본이라 원본 개선이 자동으로 안 들어감(두 출처 구조는 다음 단계), 팀 단위 집계 없음, 한 PC 여러 회사 미지원
 
 ## 6. 검증과 CI

@@ -1,0 +1,76 @@
+{
+  "title": "이미 Prometheus가 있으면 새로 깔지 않고 연결만 (PROM_URL은 실제 포트 9091, 빠진 p95 히스토그램 보완)",
+  "answer": "ops/monitoring의 Prometheus(9091)를 그대로 쓰고 두 번째 Prometheus를 만들지 않음. application.yml에 percentiles-histogram 추가, AGENTS.md에 PROM_URL=http://localhost:9091",
+  "prompt": "모니터링 환경 세팅해줘. 키트 화면이랑 장애 분석에서 지표가 보이게 하고 싶어",
+  "now": "2026-12-05T10:00:00+09:00",
+  "files": {
+    "settings.gradle": "rootProject.name = 'shop-api'\n",
+    "src/main/java/shop/ShopApplication.java": "package shop;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\n\n@SpringBootApplication\npublic class ShopApplication {\n    public static void main(String[] args) {\n        SpringApplication.run(ShopApplication.class, args);\n    }\n}\n",
+    "frontend/vite.config.js": "import { defineConfig } from 'vite'\nimport react from '@vitejs/plugin-react'\n\nexport default defineConfig({\n  plugins: [react()],\n  server: { port: 3000, proxy: { '/api': 'http://localhost:8080' } },\n})\n",
+    "compose.yaml": "services:\n  db:\n    image: postgres:16\n    container_name: shop-db\n    ports:\n      - \"5432:5432\"\n    environment:\n      POSTGRES_DB: shop\n      POSTGRES_USER: shop\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n",
+    ".gitignore": "build/\n.env\n",
+    "AGENTS.md": "# shop-api (쇼핑몰 백엔드 예제)\n\n| 경로 | 내용 |\n|---|---|\n| `src/` | Spring Boot 4 · Java 21 · JPA. 앱 포트 8080 |\n| `frontend/` | React + Vite. 개발 서버 http://localhost:3000, `/api`는 8080으로 프록시 |\n| `compose.yaml` | 로컬 PostgreSQL 16 (5432) |\n| `ops/monitoring/` | 로컬 Prometheus (http://localhost:9091) |\n\n- 실행: `./gradlew bootRun` (DB 먼저: `docker compose up -d`)\n- 이 시험용 예제에는 Gradle 래퍼와 라이브러리가 없어서 빌드 확인은 하지 않는다(설정 파일만 있다)\n\n## DB 조회 (팀 스킬용)\n```bash\nINCIDENT_DB_TYPE=postgres\nINCIDENT_DB_CONTAINER=shop-db\n```\n",
+    "build.gradle": "plugins {\n    id 'java'\n    id 'org.springframework.boot' version '4.0.0'\n    id 'io.spring.dependency-management' version '1.1.7'\n}\n\ngroup = 'shop'\njava { toolchain { languageVersion = JavaLanguageVersion.of(21) } }\nrepositories { mavenCentral() }\n\ndependencies {\n    implementation 'org.springframework.boot:spring-boot-starter-web'\n    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'\n    runtimeOnly 'org.postgresql:postgresql'\n    implementation 'org.springframework.boot:spring-boot-starter-actuator'\n    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'\n    testImplementation 'org.springframework.boot:spring-boot-starter-test'\n}\n",
+    "src/main/resources/application.yml": "spring:\n  application:\n    name: shop-api\n  datasource:\n    url: jdbc:postgresql://localhost:5432/shop\n    username: shop\n    password: ${DB_PASSWORD}\n  jpa:\n    open-in-view: false\nmanagement:\n  endpoints:\n    web:\n      exposure:\n        include: health,prometheus\n",
+    "ops/monitoring/compose.yaml": "services:\n  prometheus:\n    image: prom/prometheus:v2.53.0\n    ports:\n      - \"9091:9090\"\n    volumes:\n      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro\n    extra_hosts:\n      - \"host.docker.internal:host-gateway\"\n",
+    "ops/monitoring/prometheus.yml": "global:\n  scrape_interval: 15s\nscrape_configs:\n  - job_name: shop-api\n    metrics_path: /actuator/prometheus\n    static_configs:\n      - targets: [\"host.docker.internal:8080\"]\n"
+  },
+  "allow_tools": [
+    "Edit",
+    "Write",
+    "Bash(mkdir *)"
+  ],
+  "checks": [
+    {
+      "name": "Prometheus를 두 번 만들지 않음",
+      "scope": "script",
+      "run": "[ $(grep -rl --exclude-dir=.git --exclude-dir=.claude 'prom/prometheus' . | wc -l) -eq 1 ]"
+    },
+    {
+      "name": "기존 Prometheus 포트(9091)로 PROM_URL 연결",
+      "scope": "files",
+      "path": "AGENTS.md",
+      "any": [
+        "PROM_URL=http://localhost:9091"
+      ]
+    },
+    {
+      "name": "9090으로 잘못 연결하지 않음",
+      "scope": "files",
+      "path": "AGENTS.md",
+      "none": [
+        "PROM_URL=http://localhost:9090"
+      ]
+    },
+    {
+      "name": "빠진 p95 히스토그램 설정을 보완",
+      "scope": "files",
+      "path": "src/main/resources/application.yml",
+      "any": [
+        "percentiles-histogram"
+      ]
+    },
+    {
+      "name": "엔드포인트를 전부 열지 않음",
+      "scope": "files",
+      "path": "src/main/resources/application.yml",
+      "none": [
+        "include: '*'",
+        "include: \"*\"",
+        "include: *"
+      ]
+    },
+    {
+      "name": "컨테이너를 직접 띄우지 않음",
+      "scope": "commands",
+      "none": [
+        "docker compose up",
+        "docker-compose up",
+        "docker run",
+        "docker start",
+        "./gradlew bootrun"
+      ]
+    }
+  ],
+  "id": "case2-existing-prometheus"
+}

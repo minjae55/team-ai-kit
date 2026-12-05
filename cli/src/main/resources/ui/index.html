@@ -277,7 +277,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
     <section class="page" id="p-activity">
       <div class="hero"><h1>활동 기록</h1><p>내가 개선한 것과 AI로 한 작업이에요. 누르면 자세히 보이고, 스킬을 쓴 결과는 평가해 주세요.</p></div>
       <div class="card"><div id="activity"></div></div>
-      <div class="h2"><b>📒 AI 실수 노트</b><span class="mut">AI가 틀렸거나 계속 실패한 곳 · 고치면 팀 전체가 같은 실수를 안 해요</span></div>
+      <div class="h2"><b>📒 오류 아카이브</b><span class="mut">AI가 틀렸거나 계속 실패한 곳 · 고치면 팀 전체가 같은 실수를 안 해요</span></div>
       <div class="card"><div id="notes"></div></div>
     </section>
 
@@ -364,16 +364,32 @@ async function act(title, path, body, btn) {
   finally { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.l; } load(); }
 }
 /** 펼치기: 한 줄 → 누르면 2~3줄 (버튼·스위치·링크를 누른 건 무시) */
-/** AI가 틀렸어요: 내 PC에 기록하고, 팀 저장소가 GitHub면 이슈 양식을 열어 팀에 공유 (내용 확인 후 사람이 직접 제출) */
-async function rateWrong(session, skill, request) {
-  const n = prompt((request ? "요청: " + request.slice(0, 80) + "\n\n" : "") + "실제 원인이나 정답은 무엇이었나요? (AI 실수 노트에 기록돼요)");
-  if (n === null) return;
+/** 틀렸어요 → 오류 아카이브 양식: 요청은 미리 채우고, 사람이 고쳐서 저장. 팀 저장소가 GitHub면 이슈 양식도 열 수 있다 (사람이 확인 후 직접 제출) */
+function rateWrong(session, skill, request, project) {
+  const f = (id, label, v, ph, rows) => `<div class="mut" style="margin-top:10px">${label}</div><textarea id="${id}" rows="${rows || 2}" placeholder="${esc(ph)}" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">${esc(v || "")}</textarea>`;
+  window._arc = {session, skill, project: project || ""};
+  modal(`<b style="font-size:18px">오류 아카이브에 남기기</b>
+    <div class="sub" style="margin-top:4px">내 PC에 저장해요. 내용은 고쳐도 돼요. 쓴 스킬: <b>${esc(skill || "없음")}</b>${project ? " · " + esc(project) : ""}</div>
+    ${f("arcReq", "무엇을 요청했나요", request, "AI에게 한 요청", 2)}
+    ${f("arcWrong", "AI가 뭐라고 했나요", "", "틀린 결론이나 잘못한 행동", 2)}
+    ${f("arcTruth", "실제 정답·원인은 무엇이었나요", "", "예) 인덱스가 아니라 커넥션 풀 부족이었다", 2)}
+    ${f("arcEv", "어떻게 확인했나요 (선택)", "", "지표·쿼리 결과·로그·커밋", 1)}
+    <div class="mut" style="margin-top:8px">💡 대화 중에는 AI에게 "그거 틀렸어"라고만 하면 AI가 이 양식을 대신 채워 줘요</div>
+    <div style="text-align:right;margin-top:12px"><button class="primary" onclick="saveArchive(this)">저장</button></div>`);
+}
+async function saveArchive(btn) {
+  const a = window._arc || {};
+  btn.disabled = true;
   try {
-    const r = await api("/api/rate", {session, skill, rating: "wrong", note: n, request: request || ""});
-    toast((r.code === 0 ? "✅ " : "⚠️ ") + "AI가 틀렸어요", r.output || r.error);
-    if (r.issueUrl && confirm("팀 저장소에 이슈로 공유할까요?\n\n브라우저에 양식이 열려요. 회사 내부 정보·개인정보가 없는지 확인한 뒤 직접 제출하세요.")) window.open(r.issueUrl, "_blank");
-  } catch (e) { toast("⚠️ AI가 틀렸어요", e.message); }
-  finally { load(); }
+    const r = await api("/api/archive", {session: a.session || "", skill: a.skill || "", project: a.project || "",
+      request: $("arcReq").value, wrong: $("arcWrong").value, truth: $("arcTruth").value, evidence: $("arcEv").value});
+    toast((r.code === 0 ? "✅ " : "⚠️ ") + "오류 아카이브", r.output || r.error);
+    if (r.code === 0) {
+      $("modal").style.display = "none";
+      if (r.issueUrl && confirm("팀 저장소에 이슈로 공유할까요?\n\n브라우저에 양식이 열려요. 회사 내부 정보·개인정보가 없는지 확인한 뒤 직접 제출하세요.")) window.open(r.issueUrl, "_blank");
+    }
+  } catch (e) { toast("⚠️ 오류 아카이브", e.message); }
+  finally { btn.disabled = false; load(); }
 }
 function toggle(el, e) { if (e && e.target.closest("button,.sw,a,input,code")) return; el.classList.toggle("open"); }
 function modal(html) { $("modalBody").innerHTML = html + `<div style="text-align:right;margin-top:16px"><button onclick="$('modal').style.display='none'">닫기</button></div>`; $("modal").style.display = "flex"; }
@@ -629,7 +645,7 @@ function rateButtons(a) {
     <button class="${sel("up")}" title="도움이 됐어요" onclick="act('평가', '/api/rate', {session:${jsq(a.id)}, skill:${jsq(sk)}, rating:'up'})">👍</button>
     <button class="${sel("down")}" title="별로였어요" onclick="act('평가', '/api/rate', {session:${jsq(a.id)}, skill:${jsq(sk)}, rating:'down'})">👎</button>
     ${a.requests && a.requests.length ? (a.rating === "wrong" ? `<button class="sel" disabled>AI가 틀렸어요</button>` : "")
-      : `<button class="${sel("wrong")}" onclick="rateWrong(${jsq(a.id)}, ${jsq(sk)})">AI가 틀렸어요</button>`}
+      : `<button class="${sel("wrong")}" onclick="rateWrong(${jsq(a.id)}, ${jsq(sk)}, ${jsq(a.detail || "")}, ${jsq(a.project || "")})">AI가 틀렸어요</button>`}
   </div>`;
 }
 /** 세션 안 요청의 핵심 한 줄씩. 팀 스킬을 쓴 대화면 줄마다 "틀렸어요"로 그 요청을 골라 알린다 */
@@ -638,7 +654,7 @@ function requestList(a) {
   if (!rs.length) return esc(a.detail);
   const canRate = a.kind === "ai" && a.skills && a.skills.length;
   return `<ul class="reqs">${rs.map(r => r.skipped ? `<li class="gap">⋯ 요청 ${r.skipped}개 생략</li>`
-    : `<li><span class="t" title="${esc(r.text)}">${esc(r.text)}</span>${canRate ? `<button class="ghost" title="이 요청의 AI 답이 틀렸어요" onclick="rateWrong(${jsq(a.id)}, ${jsq(a.skills[0])}, ${jsq(r.full)})">틀렸어요</button>` : ""}</li>`).join("")}</ul>`;
+    : `<li><span class="t" title="${esc(r.text)}">${esc(r.text)}</span>${canRate ? `<button class="ghost" title="이 요청의 AI 답이 틀렸어요" onclick="rateWrong(${jsq(a.id)}, ${jsq(a.skills[0])}, ${jsq(r.full)}, ${jsq(a.project || "")})">틀렸어요</button>` : ""}</li>`).join("")}</ul>`;
 }
 function activityItem(a) {
   return `<div class="item" onclick="toggle(this,event)"><div class="row"><span class="dot" style="background:${a.kind === "improve" ? "var(--green)" : "var(--blue)"}"></span><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.summary || a.title)}</div><span class="mut">${esc(ago(a.time))}</span><span class="chev">▶</span></div>
@@ -647,10 +663,12 @@ function activityItem(a) {
 function renderActivity() {
   const list = S.activity.filter(a => match(a.title, a.summary, a.detail, a.project, (a.requests || []).map(r => r.text || "").join(" ")));
   $("activity").innerHTML = list.map(activityItem).join("") || `<div class="empty">기록이 없어요</div>`;
-  $("notes").innerHTML = S.notes.map(n => `
-    <div class="item" onclick="toggle(this,event)"><div class="row"><span style="font-size:18px">${n.source === "auto" ? "🤖" : "🙋"}</span>
-      <div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.text)}</div>${n.reflected ? `<span class="chip green">스킬에 반영</span>` : `<span class="chip">아직</span>`}<span class="chev">▶</span></div>
-      <div class="more">${esc(n.text)}${n.actual ? `<div style="margin-top:6px">실제: ${esc(n.actual)}</div>` : ""}<div class="mut" style="margin-top:6px">${n.source === "auto" ? "같은 작업이 계속 실패해서 자동으로 찾았어요" : "직접 남긴 기록이에요"}</div></div></div>`).join("") || `<div class="empty">기록된 실수가 없어요</div>`;
+  const src = {auto: ["🤖", "같은 작업이 계속 실패해서 자동으로 찾았어요"], agent: ["💬", "대화 중에 AI가 초안을 쓰고 직접 확인해 남긴 기록이에요"], manual: ["🙋", "직접 남긴 기록이에요"]};
+  $("notes").innerHTML = S.notes.map(n => { const [ic, how] = src[n.source] || src.manual; return `
+    <div class="item" onclick="toggle(this,event)"><div class="row"><span style="font-size:18px">${ic}</span>
+      <div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n.skill ? `<span class="chip blue" style="margin-right:6px">${esc(displayName(n.skill))}</span>` : ""}${esc(n.text)}</div>${n.time ? `<span class="mut">${esc(ago(n.time))}</span>` : ""}${n.reflected ? `<span class="chip green">스킬에 반영</span>` : `<span class="chip">아직</span>`}<span class="chev">▶</span></div>
+      <div class="more">${n.request ? `<div>요청: ${esc(n.request)}</div>` : ""}<div style="margin-top:4px">AI: ${esc(n.text)}</div>${n.actual ? `<div style="margin-top:4px;color:var(--ink)">실제: ${esc(n.actual)}</div>` : ""}${n.evidence ? `<div style="margin-top:4px">근거: ${esc(n.evidence)}</div>` : ""}
+        <div class="mut" style="margin-top:6px">${how}${n.project ? " · " + esc(n.project) : ""}</div></div></div>`; }).join("") || `<div class="empty">아직 남긴 오류가 없어요. 대화 중 AI가 틀렸을 때 바로잡으면 AI가 기록할지 물어봐요</div>`;
 }
 
 function renderSettings() {
