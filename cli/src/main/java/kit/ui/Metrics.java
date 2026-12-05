@@ -46,7 +46,8 @@ public final class Metrics {
      * 프로젝트별 시스템 현황. 고른 프로젝트(selected = 폴더 경로)의 지표를 가져온다.
      * - 지표 주소: ui.json "projects"의 그 프로젝트 "prometheus" → 프로젝트 AGENTS.md의 PROM_URL
      * - 지표 목록: ui.json "projects"의 그 프로젝트 "metrics" → 기본 지표(Spring Boot)
-     * - 고른 게 없으면 ui.json 맨 위 설정(예전 방식) → PROM_URL이 있는 첫 프로젝트
+     * - 고른 게 없으면 가장 최근에 작업한 프로젝트(projects는 최근 순). 그 프로젝트에 지표가 없으면 보여 주지 않는다
+     *   (다른 프로젝트 현황이 내 프로젝트처럼 보이지 않게). ui.json 맨 위 설정(예전 방식)은 프로젝트 기록이 없을 때만
      */
     public Map<String, Object> read(List<Map<String, Object>> projects, String selected) throws IOException {
         Path cfgFile = env.kitDir().resolve("ui.json");
@@ -77,23 +78,22 @@ public final class Metrics {
             JsonNode metrics = pc.path("metrics").size() > 0 ? pc.path("metrics") : JSON.readTree(DEFAULT_METRICS);
             out = fetch(pc.path("title").asText(chosen.get("name") + " 현황"), prom, metrics);
             out.put("selected", chosen.get("path"));
-        } else if (legacy && (selected == null || selected.isEmpty())) {
+        } else if (legacy && ("".equals(selected) || projects.isEmpty())) {
             out = fetch(cfg.path("metricsTitle").asText("시스템 현황"), cfg.path("prometheus").asText(), cfg.path("metrics"));
             out.put("selected", "");
-        } else if (options.size() > (legacy ? 1 : 0)) {
-            Map<String, Object> first = null;
-            for (Map<String, Object> p : projects) {
-                if (p.get("path").equals(options.get(legacy ? 1 : 0).get("path"))) {
-                    first = p;
-                }
-            }
-            return read(projects, (String) first.get("path"));
+        } else if (!projects.isEmpty() && hasMetrics(cfg, projects.get(0))) {
+            return read(projects, (String) projects.get(0).get("path"));
         } else {
             out = new LinkedHashMap<String, Object>();
             out.put("configured", false);
         }
         out.put("options", options);
         return out;
+    }
+
+    private static boolean hasMetrics(JsonNode cfg, Map<String, Object> p) {
+        String prom = projectConfig(cfg, p).path("prometheus").asText((String) p.get("prometheus"));
+        return prom != null && !prom.isEmpty();
     }
 
     private static Map<String, Object> option(String name, String path) {

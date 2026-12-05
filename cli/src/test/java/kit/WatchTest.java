@@ -132,6 +132,7 @@ class WatchTest {
             java.util.Map<String, Object> item = kit.ui.UiData.alertItem(files.get(0).getFileName().toString(), doc);
             assertEquals("슬로우 쿼리 발생", item.get("title"));
             assertEquals("INVISIBLE", item.get("cause"));
+            assertEquals(project.getFileName().toString(), item.get("project"), "어느 프로젝트의 분석인지");
             assertTrue(String.valueOf(item.get("summary")).contains("인덱스가 숨김"), String.valueOf(item.get("summary")));
         } finally {
             kit.command.WatchCommandTestHook.stop();

@@ -82,6 +82,22 @@ public final class UiServer {
                 send(ex, 200, "text/html; charset=utf-8", page().replace("__KIT_TOKEN__", token));
                 return;
             }
+            if (path.matches("/assets/[a-z-]+\\.png") && "GET".equals(ex.getRequestMethod())) {
+                // 화면 그림(고양이·강아지). 비밀이 아니라서 토큰 없이 주되, jar 안 ui/assets 폴더의 그림만
+                try (InputStream in = UiServer.class.getResourceAsStream("/ui" + path)) {
+                    if (in == null) {
+                        send(ex, 404, "text/plain", "not found");
+                        return;
+                    }
+                    byte[] b = readAll(in);
+                    ex.getResponseHeaders().set("Content-Type", "image/png");
+                    ex.getResponseHeaders().set("Cache-Control", "max-age=86400");
+                    ex.sendResponseHeaders(200, b.length);
+                    ex.getResponseBody().write(b);
+                    ex.close();
+                }
+                return;
+            }
             if (!token.equals(ex.getRequestHeaders().getFirst("X-Kit-Token"))) {
                 send(ex, 403, "application/json", "{\"error\":\"token\"}");
                 return;

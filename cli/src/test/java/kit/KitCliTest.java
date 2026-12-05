@@ -567,8 +567,18 @@ class KitCliTest {
         java.util.Map<String, Object> pb = list.stream().filter(m -> "shop-b".equals(m.get("name"))).findFirst().get();
         assertTrue(pb.get("problems").toString().contains("kit init"), pb.toString());
 
-        // 지표: 설정 파일 없이 PROM_URL만 있어도 그 프로젝트의 기본 지표 4개 (주소에 연결 안 되면 연결 안 됨으로)
-        java.util.Map<String, Object> m = new kit.ui.Metrics(env).read(list, null);
+        // 지표: 고른 게 없으면 가장 최근 프로젝트를 따른다. 그 프로젝트에 지표가 없으면 다른 프로젝트 지표를 보여 주지 않는다
+        java.util.List<java.util.Map<String, Object>> bFirst = java.util.Arrays.asList(pb, pa);
+        Files.write(home.resolve(".kit").resolve("ui.json"),
+                "{\"prometheus\":\"http://127.0.0.1:9\",\"metricsTitle\":\"예전 현황\",\"metrics\":[{\"label\":\"x\",\"query\":\"up\"}]}".getBytes(StandardCharsets.UTF_8));
+        assertEquals(false, new kit.ui.Metrics(env).read(bFirst, null).get("configured"), "최근 프로젝트(shop-b)에 지표가 없으면 숨김");
+        assertEquals("shop-a 현황", new kit.ui.Metrics(env).read(bFirst, pa.get("path").toString()).get("title"), "직접 고르면 그 프로젝트");
+        assertEquals("예전 현황", new kit.ui.Metrics(env).read(java.util.Collections.<java.util.Map<String, Object>>emptyList(), null).get("title"),
+                "프로젝트 기록이 없을 때만 예전 설정");
+        Files.delete(home.resolve(".kit").resolve("ui.json"));
+
+        // 설정 파일 없이 PROM_URL만 있어도 그 프로젝트의 기본 지표 4개 (주소에 연결 안 되면 연결 안 됨으로)
+        java.util.Map<String, Object> m = new kit.ui.Metrics(env).read(java.util.Arrays.asList(pa, pb), null);
         assertEquals(true, m.get("configured"));
         assertEquals("shop-a 현황", m.get("title"));
         assertEquals(4, ((java.util.List<?>) m.get("items")).size());

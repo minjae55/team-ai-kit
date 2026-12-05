@@ -72,7 +72,6 @@ public final class UiData {
         List<Map<String, Object>> projects = new Projects(env).list(sessions, 30);
         m.put("projects", projects);
         m.put("metrics", new Metrics(env).read(projects, uiState().path("metricsProject").asText(null)));
-        m.put("usageDaily", usageDaily(8));
         m.put("alerts", alerts(20));
         return m;
     }
@@ -648,52 +647,17 @@ public final class UiData {
             time = stamp.substring(0, 4) + "-" + stamp.substring(4, 6) + "-" + stamp.substring(6, 8) + "T"
                     + stamp.substring(9, 11) + ":" + stamp.substring(11, 13) + ":" + stamp.substring(13, 15);
         }
+        java.util.regex.Matcher pm = java.util.regex.Pattern.compile("프로젝트 (\\S+)").matcher(meta);
+        String project = pm.find() ? pm.group(1).replaceAll("[/\\\\]+$", "").replaceAll("^.*[/\\\\]", "") : "";
         a.put("file", fileName);
         a.put("title", title);
+        a.put("project", project);
         a.put("time", time);
         a.put("meta", meta);
         a.put("cause", cause);
         a.put("summary", summary);
         a.put("body", text.length() > 60000 ? text.substring(0, 60000) : text);
         return a;
-    }
-
-    /** 최근 days일의 날짜별 스킬 사용 횟수와 그 앞 days일 합계 (AI 사용 현황 그래프용) */
-    private Map<String, Object> usageDaily(int days) throws IOException {
-        Map<String, Object> out = new LinkedHashMap<String, Object>();
-        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-        java.time.LocalDate today = java.time.LocalDate.now(zone);
-        int[] counts = new int[days];
-        int prev = 0;
-        Path f = env.kitDir().resolve("usage.jsonl");
-        if (Files.exists(f)) {
-            for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
-                try {
-                    String t = JSON.readTree(line).path("time").asText("");
-                    java.time.LocalDate d = java.time.Instant.parse(t).atZone(zone).toLocalDate();
-                    long ago = java.time.temporal.ChronoUnit.DAYS.between(d, today);
-                    if (ago >= 0 && ago < days) {
-                        counts[days - 1 - (int) ago]++;
-                    } else if (ago >= days && ago < 2L * days) {
-                        prev++;
-                    }
-                } catch (Exception ignored) {
-                    // 깨진 줄은 건너뜀
-                }
-            }
-        }
-        List<String> labels = new ArrayList<String>();
-        List<Integer> values = new ArrayList<Integer>();
-        for (int i = 0; i < days; i++) {
-            java.time.LocalDate d = today.minusDays(days - 1 - i);
-            labels.add(d.getMonthValue() + "/" + d.getDayOfMonth());
-            values.add(counts[i]);
-        }
-        out.put("labels", labels);
-        out.put("values", values);
-        out.put("previousTotal", prev);
-        out.put("tracking", new kit.core.ClaudeHooks(env).enabled() || Files.exists(f));
-        return out;
     }
 
     private static volatile long lastFetch;

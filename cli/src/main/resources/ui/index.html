@@ -5,76 +5,150 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Kit</title>
 <style>
-:root{--bg:#eef2fb;--bg2:#f6f4fd;--panel:#ffffff;--ink:#111827;--sub:#4b5563;--mut:#8b93a1;--line:#e6e9f2;--soft:#f1f4fb;
-  --blue:#3b6ef5;--blue2:#7ea4ff;--blue-bg:#e8efff;--blue-ink:#2350c8;--green:#16a34a;--green-bg:#e7f6ed;--red:#dc2626;--red-bg:#fdecec;--amber:#b7791f;--amber-bg:#fdf3e1;--violet:#7c5cff;--violet-bg:#efebff;--teal:#0e9f8f;--teal-bg:#e3f6f3;
-  --shadow:0 1px 2px rgba(17,24,39,.04),0 10px 30px rgba(59,110,245,.07);--r:20px}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1219;--bg2:#121522;--panel:#171b24;--ink:#eef1f7;--sub:#b6bdcb;--mut:#7c8494;--line:#262c38;--soft:#1e2430;
-  --blue:#6b93ff;--blue2:#8fb0ff;--blue-bg:#1b2742;--blue-ink:#a9c2ff;--green:#4ade80;--green-bg:#13281c;--red:#f87171;--red-bg:#331b1b;--amber:#f2b552;--amber-bg:#30260f;--violet-bg:#241d3d;--teal:#34d3c0;--teal-bg:#0f2a27;--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25)}}
+:root{--ink:#101d59;--sub:#4f5f97;--mut:#7a89b9;--line:#e3ebff;--line2:#edf1fb;--soft:#f0f5ff;--panel:#fffffff0;
+  --blue:#4d91ff;--blue2:#7fb0ff;--blue-bg:#eaf2ff;--blue-ink:#397fe9;--green:#36b48f;--green-bg:#e3f8f1;--mint:#43c8aa;--mint-bg:#e2faf4;
+  --red:#ff626b;--red-bg:#ffecee;--amber:#d08a1e;--amber-bg:#fff4e0;--violet:#7c6cff;--violet-bg:#efedff;--teal:#2fb8a0;--teal-bg:#e2faf4;
+  --shadow:0 5px 18px #5b82d21a;--r:23px}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body{background:radial-gradient(1200px 600px at 85% -10%,rgba(126,164,255,.25),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2));background-attachment:fixed;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-button{font:inherit;font-size:13px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+body{color:var(--ink);font:15px/1.55 'Noto Sans KR',-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  background:radial-gradient(circle at 55% 5%,#dce9ff,transparent 380px),radial-gradient(circle at 92% 18%,#e3edff 0 120px,transparent 121px),radial-gradient(circle at 70% 98%,#e6efff 0 180px,transparent 181px),radial-gradient(circle at 8% 100%,#e9f1ff 0 140px,transparent 141px),linear-gradient(135deg,#f5f8ff,#edf3ff 55%,#fafcff);background-attachment:fixed}
+a{color:inherit;text-decoration:none}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;font-size:13px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 button:hover{background:var(--soft)}
-button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.primary{background:#5799ff;border-color:#5799ff;color:#fff;font-weight:700;border-radius:22px}
 button.primary:hover{filter:brightness(1.05)}
-button.ghost{border:none;background:none;color:var(--blue);padding:4px 6px;font-weight:600}
+button.ghost{border:none;background:none;color:var(--blue);padding:4px 6px;font-weight:700;font-size:14px}
 button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;color:var(--ink)}
+select{padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:#fff}
 code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6px;border-radius:6px}
-.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh;gap:8px}
-.side{position:sticky;top:0;height:100vh;padding:18px 0 18px 18px;display:flex;flex-direction:column}
-.logo{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;padding:6px 12px 0;color:var(--ink)}
-.logo svg{color:var(--blue)}
-.mascot{position:relative;height:84px;margin:4px 0 -22px;pointer-events:none}
-.mascot svg{position:absolute;left:50%;transform:translateX(-50%)}
-.mascot .back{bottom:-18px;z-index:0}
-.mascot .paws{bottom:2px;z-index:3}
-.sidecard{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:34px 12px 12px;display:flex;flex-direction:column;position:relative;z-index:1}
-.nav a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;color:var(--sub);text-decoration:none;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:2px}
-.nav a:hover{background:var(--soft)}
-.nav a.on{background:var(--blue-bg);color:var(--blue-ink)}
-.me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:var(--soft)}
-.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--blue2),var(--blue));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
-.main{padding:22px 30px 56px;max-width:1180px;width:100%}
-.top{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-bottom:6px}
-.search{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 18px;width:340px;color:var(--mut);box-shadow:var(--shadow)}
-.search input{border:none;outline:none;background:none;font:inherit;font-size:14px;color:var(--ink);width:100%}
-.bell{position:relative;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);cursor:pointer;color:var(--sub);box-shadow:var(--shadow)}
-.bell .badge{position:absolute;top:8px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid var(--panel);display:none}
-.hero{position:relative;padding:20px 4px 22px}
-.hero h1{font-size:32px;margin:0 0 6px;font-weight:800;letter-spacing:-.6px}
-.hero p{margin:0;color:var(--sub);font-size:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px 22px}
-.h2{display:flex;justify-content:space-between;align-items:center;margin:28px 0 12px}
+
+/* 틀: 사이드바 + 본문 */
+.app{min-height:100vh;display:flex;gap:24px;padding:18px}
+.side{width:212px;flex:0 0 212px;position:sticky;top:18px;height:calc(100vh - 36px);padding:28px 14px 18px;border:1px solid #e6edff;border-radius:28px;background:#ffffffdf;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.logo{display:flex;align-items:center;gap:12px;padding:0 16px 34px;font-size:25px;font-weight:800;color:var(--ink)}
+.logo svg{width:32px;height:32px;color:var(--blue)}
+.nav{display:flex;flex-direction:column;gap:8px}
+.nav a{min-height:52px;display:flex;align-items:center;gap:17px;white-space:nowrap;padding:0 18px;border-radius:17px;color:#6374ad;font-size:15px;font-weight:600;cursor:pointer}
+.nav a:hover{background:#f5f8ff}
+.nav a.on{background:#eaf2ff;color:var(--ink)}
+.nav a svg{width:22px;height:22px;color:#7182bb}
+.nav a.on svg{color:var(--blue);fill:#4d91ff33;stroke-width:2.2}
+.side-bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:0}
+.side-cat{width:100%;max-height:150px;object-fit:contain;margin-bottom:-4px;min-height:0;flex-shrink:1}
+.me{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;background:#f0f5ff;color:var(--ink)}
+.av{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;background:#d9e9ff;color:#397fe9;font-weight:800;flex:none}
+.main{min-width:0;flex:1;padding:10px 8px 0 0;position:relative;max-width:1240px}
+.top{position:absolute;right:8px;top:12px;display:flex;align-items:center;gap:22px;z-index:3}
+.search{width:380px;height:52px;display:flex;align-items:center;gap:12px;padding:0 20px;border:1px solid #e0eaff;border-radius:28px;background:#ffffffd9;box-shadow:0 3px 10px #648cdd14;color:#7d8dbb}
+.search svg{width:22px;height:22px}
+.search input{width:100%;border:0;outline:0;background:transparent;font-size:14px}
+.bell{position:relative;border:0;background:none;color:var(--ink);cursor:pointer;padding:4px}
+.bell svg{width:26px;height:26px}
+.bell .badge{position:absolute;top:-2px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ff626b;color:#fff;font-size:11px;font-weight:700;display:none;place-items:center}
+.hero{position:relative;padding:76px 16px 22px}
+.hero h1{margin:0 0 10px;font-size:32px;letter-spacing:-1.4px;font-weight:800;position:relative;z-index:1}
+.hero p{margin:0;font-size:16px;color:var(--sub);position:relative;z-index:1;max-width:760px}
+.hero.home{height:174px;padding:55px 16px 20px;overflow:hidden}
+.hero.home h1{font-size:36px;letter-spacing:-1.8px}
+.hero.home p{font-size:19px;color:var(--ink)}
+.header-cat{position:absolute;width:260px;height:155px;object-fit:contain;right:70px;bottom:-3px}
+
+/* 공통 카드 */
+.card,.panel{position:relative;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:20px 23px}
+.panel{overflow:hidden}
+.heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px}
+.heading h2{margin:0;font-size:19px;display:flex;align-items:center;gap:8px}
+.heading h2 svg{color:var(--blue);width:24px;height:24px;stroke-width:2.2;fill:#4d91ff2e}
+.heading h2 .star{color:#ffbf3c;fill:#ffcf4d}
+.h2{display:flex;justify-content:space-between;align-items:center;margin:26px 4px 12px}
 .h2 b{font-size:19px;letter-spacing:-.3px}
-.banner{display:flex;align-items:center;gap:16px;background:linear-gradient(90deg,var(--blue-bg),var(--panel) 70%);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;box-shadow:var(--shadow)}
-.new{background:var(--blue);color:#fff;font-size:12px;font-weight:800;padding:5px 11px;border-radius:999px;letter-spacing:.3px}
-.x{border:none;background:none;color:var(--mut);font-size:18px;padding:2px 6px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;align-items:start}
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .12s,box-shadow .12s}
-.tile:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(59,110,245,.14)}
-.tico{width:48px;height:48px;border-radius:14px;background:var(--blue-bg);color:var(--blue);display:flex;align-items:center;justify-content:center;margin-bottom:8px;flex:none}
+.update{min-height:62px;display:flex;align-items:center;gap:14px;padding:10px 24px;border:1px solid #dce7ff;border-radius:21px;background:#ffffffc9;box-shadow:var(--shadow);color:var(--mut);font-size:14px;margin-bottom:18px}
+.update>.ico{font-size:24px}
+.update strong{padding:7px 13px;border-radius:18px;background:#e9f1ff;color:var(--ink);white-space:nowrap}
+.update .update-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.new{background:#6da7ff;color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:16px}
+.x{border:none;background:none;color:#8292c2;font-size:24px;padding:0 4px;line-height:1}
+
+/* 빠른 실행 */
+.quick{padding:18px 21px 16px}
+.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.qt{min-height:132px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:14px 60px 14px 22px;border:1px solid #e2ebff;border-radius:20px;background:linear-gradient(145deg,#fff,#f7faff);cursor:pointer;transition:transform .12s,box-shadow .12s}
+.qt:hover{transform:translateY(-2px);box-shadow:0 10px 24px #5b82d222}
+.qt strong{font-size:17px}
+.qt small{color:var(--mut);font-size:13px;line-height:1.4}
+.qt .go{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#eaf2ff;color:var(--blue);font-size:25px;line-height:1;padding:0;border:0}
+.tico{width:46px;height:46px;display:grid;place-items:center;margin-bottom:3px;border-radius:15px;background:#eaf2ff;color:#4c91ff;flex:none}
+.tico svg{width:24px;height:24px;stroke-width:2.2}
+.qt .tico,.qt .tico.violet,.qt .tico.teal,.qt .tico.amber{background:linear-gradient(145deg,#eef5ff,#e1ecff);color:#3f86ff}
+.qt .tico svg{fill:#4d91ff26}
 .tico.violet{background:var(--violet-bg);color:var(--violet)}.tico.teal{background:var(--teal-bg);color:var(--teal)}.tico.amber{background:var(--amber-bg);color:var(--amber)}
+
+/* 홈 2열 */
+.grid{margin-top:18px;display:grid;grid-template-columns:1.18fr 1fr;gap:18px}
+.grid>.panel{min-height:230px}
+.list{position:relative;z-index:1}
+.list.narrow{max-width:75%}
+.lrow{min-height:48px;display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--line2);font-size:14px;cursor:pointer}
+.lrow:last-child{border:0}
+.lrow>i{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#e8f1ff;color:#4c91ff;font-style:normal}
+.lrow>i svg{width:17px;height:17px;stroke-width:2.2}
+.lrow>i.mint{background:var(--mint-bg);color:var(--mint)}.lrow>i.amber{background:var(--amber-bg);color:var(--amber)}
+.lrow .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow time{color:var(--mut);white-space:nowrap;font-size:13px}
+.activity-cat{position:absolute;width:190px;right:3px;bottom:7px}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-top:3px}
+.rings>div{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.ring{width:98px;height:98px;display:grid;place-items:center;border-radius:50%;position:relative;isolation:isolate;font-size:19px;font-weight:700}
+.ring:before{content:'';position:absolute;inset:7px;border-radius:50%;background:#fff;z-index:-1}
+.rings b{font-size:14px;font-weight:600}
+.rings small{font-size:13px;font-weight:700}
+.news-row{display:flex;align-items:flex-start;gap:13px;padding:9px 0;border-bottom:1px solid var(--line2);cursor:pointer}
+.news-row:last-child{border:0}
+.news-row>i{flex:0 0 35px;height:27px;display:grid;place-items:center;border-radius:16px;background:#6da7ff;color:#fff;font-size:11px;font-style:normal;font-weight:700}
+.news-row>i.info{flex-basis:30px;width:30px;height:30px;border-radius:50%;font-size:16px}
+.news-row span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.news-row b{font-size:14px}
+.news-row small{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.news-row time{color:var(--mut);white-space:nowrap;font-size:12px}
+.recommend{display:flex;align-items:center;gap:6px;padding:18px 22px;background:linear-gradient(120deg,#fff,#f6f9ff)}
+.recommend>img{width:155px;max-height:135px;object-fit:contain}
+.recommend>div{flex:1;min-width:0;z-index:1}
+.recommend .heading h2{font-size:18px}
+.recommend p{margin:5px 0 13px;color:var(--mut);font-size:14px}
+.cta{display:inline-block;padding:9px 16px;border-radius:22px;background:#5799ff;color:#fff;font-size:13px;font-weight:700;border:0;cursor:pointer}
+.paw{position:absolute;color:#9ec3ff;pointer-events:none}
+.paw svg{width:100%;height:100%;fill:currentColor}
+.zz{position:absolute;right:62px;bottom:104px;color:#7fb0ff;font-weight:800;font-size:15px;letter-spacing:2px;transform:rotate(-12deg);pointer-events:none}
+.zz b{font-size:22px}
+.recommend:after{content:'';position:absolute;right:-60px;bottom:-90px;width:300px;height:200px;border-radius:50%;background:radial-gradient(circle,#e3edff,#eef4ff 60%,transparent 70%);z-index:0}
+.recommend>img{position:relative;z-index:1;flex:none;width:140px}
+.heading h2,.heading>button{white-space:nowrap}
+.recommend p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.recommend b{display:block}
+.cta{white-space:nowrap}
+.mug{width:64px;height:64px;align-self:flex-end;position:relative;z-index:1;flex:none}
+.foot{padding:17px 8px 5px;color:#8493bd;font-size:12px}
+
+/* 다른 페이지가 함께 쓰는 것 */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;align-items:start}
+.tile{background:linear-gradient(145deg,#fff,#f7faff);border:1px solid #e2ebff;border-radius:20px;box-shadow:var(--shadow);padding:20px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
 .tile b{font-size:16px}
 .one{font-size:13px;color:var(--mut)}
 .more{display:none;margin-top:8px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--sub)}
 .open > .more,.open .more.mine{display:block}
 .chev{transition:transform .15s;color:var(--mut);font-size:12px}
 .open .chev{transform:rotate(90deg)}
-.g2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;margin-top:16px}
-@media (max-width:980px){.app{grid-template-columns:1fr}.side{display:none}.g2{grid-template-columns:1fr}.search{width:100%}}
-.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.g2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:18px;margin-top:18px}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line2);cursor:pointer}
 .item:first-child .row{border-top:none}
 .item .more{margin:0 0 10px 21px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none}
 .mut{color:var(--mut);font-size:12px}.sub{color:var(--sub);font-size:13px}
-.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--sub);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:4px 10px;border-radius:15px;background:var(--soft);color:var(--sub);white-space:nowrap;font-style:normal}
 .chip.blue{background:var(--blue-bg);color:var(--blue-ink)}.chip.green{background:var(--green-bg);color:var(--green)}.chip.red{background:var(--red-bg);color:var(--red)}.chip.amber{background:var(--amber-bg);color:var(--amber)}
-.bars{display:flex;align-items:flex-end;gap:10px;height:120px;margin-top:14px}
-.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
-.bar i{display:block;width:100%;max-width:34px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,var(--blue2),var(--blue));opacity:.85;min-height:4px}
-.bar i.today{opacity:1;box-shadow:0 6px 16px rgba(59,110,245,.35)}
-.bar span{font-size:11px;color:var(--mut)}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px}
 .metric{padding:6px 12px;border-left:1px solid var(--line)}.metric:first-child{border-left:none}
 .metric .v{font-size:24px;font-weight:700}
@@ -92,8 +166,8 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .reqs li.gap{color:var(--sub);font-size:12px}
 .reqs li button{padding:1px 7px;font-size:11px;opacity:.55}
 .reqs li:hover button{opacity:1}
-#modal{position:fixed;inset:0;background:rgba(15,18,25,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
-#modal .card{max-width:760px;width:100%;max-height:86vh;overflow:auto}
+#modal{position:fixed;inset:0;background:rgba(16,29,89,.35);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+#modal .card{max-width:760px;width:100%;max-height:86vh;overflow:auto;background:#fff}
 .mdx h1,.mdx h2,.mdx h3{margin:18px 0 8px;letter-spacing:-.3px}.mdx h1{font-size:20px}.mdx h2{font-size:17px}.mdx h3{font-size:15px}
 .mdx p,.mdx li{font-size:14px;color:var(--sub)}.mdx ul,.mdx ol{padding-left:20px}
 .mdx pre{background:var(--soft);border-radius:12px;padding:12px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace}
@@ -102,32 +176,17 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 #toast{position:fixed;right:22px;bottom:22px;max-width:520px;z-index:11;display:none}
 #toast pre{margin:8px 0 0;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:260px;overflow:auto;color:var(--sub)}
 .page{display:none}.page.on{display:block}
+
+/* 화면 폭에 맞추기 (시안의 반응형 규칙) */
+@media(max-width:1180px){.app{gap:15px;padding:12px}.side{width:190px;flex-basis:190px}.nav a{gap:12px;padding:0 14px}.search{width:300px}.header-cat{right:20px}.qt{padding:14px 52px 14px 16px}.qt .go{right:12px}}
+@media(max-width:960px){.grid,.g2{grid-template-columns:1fr}.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.header-cat{opacity:.5}}
+@media(max-width:700px){.app{padding:8px;gap:8px}.side{width:68px;flex-basis:68px;padding:16px 7px 10px}.logo{justify-content:center;padding:0 0 28px;font-size:0}.logo svg{width:28px;height:28px}.nav a{justify-content:center;padding:0;font-size:0;min-height:48px}.side-cat{max-height:65px}.me{justify-content:center;padding:8px 3px}.me>div:last-child{display:none}.av{width:38px;height:38px}.main{padding-right:0}.top{left:8px;right:8px;top:4px;gap:10px}.search{flex:1;width:auto;height:42px}.hero.home{height:160px;padding:68px 8px 15px}.hero.home h1{font-size:25px}.hero.home p{max-width:260px;font-size:14px}.header-cat{width:120px;height:90px;right:0;opacity:.3}.update{flex-wrap:wrap;gap:8px;padding:12px;font-size:12px}.quick-grid{grid-template-columns:1fr 1fr;gap:8px}.qt{min-height:120px;padding:12px 44px 12px 12px}.qt .go{right:8px}.list.narrow{max-width:100%}.activity-cat{opacity:.13}.ring{width:72px;height:72px;font-size:15px}.recommend>img{width:80px}.mug{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="side">
     <div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><ellipse cx="6" cy="9" rx="2.2" ry="2.8"/><ellipse cx="10" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="9" rx="2.2" ry="2.8"/><path d="M12.2 10.5c-3.3 0-6.2 3.6-6.2 6.4 0 2 1.6 3.1 3.4 3.1 1.2 0 1.9-.6 2.8-.6s1.6.6 2.8.6c1.8 0 3.4-1.1 3.4-3.1 0-2.8-2.9-6.4-6.2-6.4z"/></svg>AI Kit</div>
-    <div class="mascot" aria-hidden="true">
-      <svg class="back" viewBox="0 0 130 96" width="130" height="96">
-        <path d="M24 34 L20 4 L48 22 Z" fill="#8d939c"/><path d="M106 34 L110 4 L82 22 Z" fill="#f4f5f7" stroke="#d9dce3" stroke-width="1.5"/>
-        <path d="M27 29 L24 11 L41 23 Z" fill="#f2b6c3"/><path d="M103 29 L106 11 L89 23 Z" fill="#f2b6c3"/>
-        <ellipse cx="65" cy="44" rx="44" ry="36" fill="#fbfbfc" stroke="#d9dce3" stroke-width="1.5"/>
-        <path d="M23 40 C24 22 40 10 58 11 C54 22 40 30 24 46 Z" fill="#8d939c"/>
-        <path d="M45 38 q6 -7 12 0" stroke="#3b3f46" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <path d="M73 38 q6 -7 12 0" stroke="#3b3f46" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <ellipse cx="42" cy="48" rx="6" ry="3.6" fill="#f7c6d0" opacity=".85"/><ellipse cx="88" cy="48" rx="6" ry="3.6" fill="#f7c6d0" opacity=".85"/>
-        <path d="M62 44 h6 l-3 3.2 z" fill="#e58aa0"/>
-        <path d="M65 47 q-3.5 4.5 -8 1.8 M65 47 q3.5 4.5 8 1.8" stroke="#3b3f46" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <path d="M22 44 h-15 M23 50 h-14 M108 44 h15 M107 50 h14" stroke="#c3c7ce" stroke-width="1.4" stroke-linecap="round"/>
-        <path d="M118 12 l7 -6 M120 22 l9 -2" stroke="#7ea4ff" stroke-width="2.5" stroke-linecap="round"/>
-      </svg>
-      <svg class="paws" viewBox="0 0 130 30" width="130" height="30">
-        <g fill="#fbfbfc" stroke="#d9dce3" stroke-width="1.5"><ellipse cx="44" cy="15" rx="15" ry="10"/><ellipse cx="86" cy="15" rx="15" ry="10"/></g>
-        <path d="M39 19 v4 M44 18 v5 M49 19 v4 M81 19 v4 M86 18 v5 M91 19 v4" stroke="#cfd3da" stroke-width="1.3" stroke-linecap="round"/>
-      </svg>
-    </div>
-    <div class="sidecard">
       <nav class="nav" id="nav">
         <a data-p="home" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
         <a data-p="chat"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>AI와 대화</a>
@@ -137,6 +196,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
         <a data-p="activity"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>활동 기록</a>
         <a data-p="settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>설정</a>
       </nav>
+    <div class="side-bottom"><img src="/assets/cat-sidebar.png" alt="" class="side-cat">
       <div class="me"><div class="av" id="meAv">·</div><div style="min-width:0"><div style="font-size:14px;font-weight:700" id="meName">-</div><div class="mut" id="meVer">팀 AI 키트</div></div></div>
     </div>
   </aside>
@@ -144,26 +204,26 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
   <main class="main">
     <div class="top">
       <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="스킬, 기능을 검색해 보세요…" autocomplete="off"></label>
-      <div class="bell" title="팀 소식" onclick="openNews(0)"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" id="bellBadge"></span></div>
-      <div class="av" id="topAv">·</div>
+      <button class="bell" title="팀 소식" onclick="openNews(0)"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" id="bellBadge">1</span></button>
     </div>
 
     <section class="page on" id="p-home">
-      <div class="hero"><h1 id="hello">안녕하세요 👋</h1><p>오늘도 AI와 함께 더 스마트한 업무를 시작해 보세요.</p></div>
+      <header class="hero home"><h1 id="hello">안녕하세요 👋</h1><p>오늘도 AI와 함께 더 스마트한 업무를 시작해 보세요.</p>
+        <img src="/assets/cat-header.png" class="header-cat" alt=""><span class="paw" style="right:350px;bottom:42px;width:22px;height:22px;transform:rotate(-18deg)"><svg viewBox="0 0 24 24"><ellipse cx="6" cy="9" rx="2.2" ry="2.8"/><ellipse cx="10" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="9" rx="2.2" ry="2.8"/><path d="M12.2 10.5c-3.3 0-6.2 3.6-6.2 6.4 0 2 1.6 3.1 3.4 3.1 1.2 0 1.9-.6 2.8-.6s1.6.6 2.8.6c1.8 0 3.4-1.1 3.4-3.1 0-2.8-2.9-6.4-6.2-6.4z"/></svg></span><span class="paw" style="right:22px;bottom:70px;width:30px;height:30px;transform:rotate(14deg)"><svg viewBox="0 0 24 24"><ellipse cx="6" cy="9" rx="2.2" ry="2.8"/><ellipse cx="10" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="9" rx="2.2" ry="2.8"/><path d="M12.2 10.5c-3.3 0-6.2 3.6-6.2 6.4 0 2 1.6 3.1 3.4 3.1 1.2 0 1.9-.6 2.8-.6s1.6.6 2.8.6c1.8 0 3.4-1.1 3.4-3.1 0-2.8-2.9-6.4-6.2-6.4z"/></svg></span></header>
       <div id="banner"></div>
-      <div class="h2"><b>빠른 실행</b><button class="ghost" onclick="go('library')">전체 보기 →</button></div>
-      <div class="tiles" id="tiles"></div>
-      <div class="g2">
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b style="font-size:17px">최근 활동</b><button class="ghost" onclick="go('activity')">전체 보기 →</button></div>
-          <div id="recent"></div>
-        </div>
-        <div class="card" id="usageCard"></div>
+      <section class="panel quick"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>빠른 실행</h2><button class="ghost" onclick="go('library')">전체 보기 →</button></div>
+        <div class="quick-grid" id="tiles"></div></section>
+      <div class="grid">
+        <section class="panel"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>최근 활동</h2><button class="ghost" onclick="go('activity')">전체 보기 →</button></div>
+          <div class="list narrow" id="recent"></div><img src="/assets/cat-activity.png" class="activity-cat" alt=""><span class="zz">z<b>Z</b></span></section>
+        <section class="panel"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span id="projTitle">프로젝트 현황</span></h2><button class="ghost" onclick="go('projects')">전체 보기 →</button></div>
+          <div id="homeProjects"></div></section>
+        <section class="panel"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/></svg>업데이트 소식</h2><button class="ghost" onclick="go('settings')">전체 보기 →</button></div>
+          <div id="homeNews"></div></section>
+        <section class="panel recommend" id="homeRecs"></section>
       </div>
       <div id="alertsWrap"></div>
-      <div id="systemWrap"></div>
-      <div class="h2"><b>✨ 스킬로 만들면 좋을 작업</b><button class="ghost" onclick="go('library')">전체 보기 →</button></div>
-      <div id="homeRecs"></div>
+      <div class="foot">AI Kit · 팀의 반복 업무를 더 간편하게</div>
     </section>
 
     <section class="page" id="p-chat">
@@ -390,35 +450,39 @@ function openNews(i) {
 
 function renderHome() {
   $("hello").textContent = `안녕하세요${S.user ? ", " + S.user + "님" : ""}! 👋`;
-  $("meAv").textContent = $("topAv").textContent = (S.user || "?")[0].toUpperCase();
+  $("meAv").textContent = (S.user || "?")[0].toUpperCase();
   $("meName").textContent = (S.user || "사용자") + "님"; $("meVer").textContent = "팀 AI 키트 " + (S.version || "미설치");
-  const latestNews = S.news[0];
-  $("bellBadge").style.display = S.updateAvailable ? "block" : "none";
-  const hidden = sessionStorage.getItem("bannerHidden") === (S.updateAvailable ? S.latest : S.version);
-  const firstLine = n => n && n.items[0] ? n.items[0].replace(/`/g, "").slice(0, 60) + (n.items[0].length > 60 ? "…" : "") : "";
-  $("banner").innerHTML = hidden ? "" : S.updateAvailable
-    ? `<div class="banner"><span class="new">NEW</span><div style="flex:1;min-width:0"><b>${esc(S.latest)} 업데이트가 나왔어요!</b><div class="sub">${esc((S.updatePreview || []).filter(l => !l.startsWith("  ") && l !== "변경 내역:")[0] || "")}</div></div><button class="primary" onclick="act('업데이트', '/api/sync', {}, this)">업데이트</button><button class="x" title="닫기" onclick="sessionStorage.setItem('bannerHidden', ${jsq(S.latest)});renderHome()">✕</button></div>`
-    : `<div class="banner"><span class="new">NEW</span><div style="flex:1;min-width:0"><b>${esc(S.version || "")} 사용 중</b><div class="sub">${esc(firstLine(latestNews)) || "팀 스킬과 공통 원칙이 최신이에요"}</div></div><button class="ghost" onclick="openNews(0)">자세히 보기 →</button><button class="ghost" onclick="act('업데이트 확인', '/api/sync', {}, this)">${S.checking ? "확인 중…" : "업데이트 확인"}</button><button class="x" title="닫기" onclick="sessionStorage.setItem('bannerHidden', ${jsq(S.version)});renderHome()">✕</button></div>`;
+  $("bellBadge").style.display = S.updateAvailable ? "grid" : "none";
+  // 지금 버전은 왼쪽 아래에 늘 보이므로, 한 줄 알림은 새 버전이 나왔을 때만 띄운다
+  const hidden = sessionStorage.getItem("bannerHidden") === S.latest;
+  const preview = (S.updatePreview || []).filter(l => !l.startsWith("  ") && l !== "변경 내역:")[0] || "팀 스킬과 공통 원칙이 바뀌었어요";
+  $("banner").innerHTML = hidden || !S.updateAvailable ? ""
+    : `<section class="update"><span class="ico">📢</span><strong>${esc(S.latest)} 업데이트가 나왔어요</strong><span class="update-text">${esc(preview)}</span>
+        <button class="ghost" onclick="act('업데이트', '/api/sync', {}, this)">지금 업데이트 →</button><button class="x" title="닫기" onclick="sessionStorage.setItem('bannerHidden', ${jsq(S.latest)});renderHome()">×</button></section>`;
   if (S.checking && !window._recheck) { window._recheck = setTimeout(() => { window._recheck = null; load(); }, 4000); }
+  // 빠른 실행: 많이 쓴 스킬 4개. 카드를 누르면 실행 창, 오른쪽 › 도 같다
   const top = S.skills.filter(k => k.enabled).sort((a, b) => b.used30 - a.used30).slice(0, 4);
-  $("tiles").innerHTML = top.map(k => `
-    <div class="tile item" onclick="toggle(this,event)"><div class="tico ${tone(k.name)}">${svg(iconFor(k.name))}</div>
-      <div style="display:flex;align-items:center;gap:6px"><b style="flex:1">${esc(k.displayName || k.name)}</b><span class="chev">▶</span></div>
-      <div class="one">${esc(k.tagline || k.summary)}</div>
-      <div class="more">${esc(k.summary)}<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span class="mut">${k.verifiedTotal ? "검증 " + k.verifiedPassed + "/" + k.verifiedTotal : ""}</span><span style="display:flex;gap:6px">${k.examples && k.examples.length ? `<button class="primary" onclick="openRun(${jsq(k.examples[0])})">실행</button>` : ""}<button class="ghost" onclick="openSkill(${jsq(k.name)})">자세히 →</button></span></div></div>
-    </div>`).join("") || `<div class="empty">켜진 스킬이 없어요</div>`;
-  $("recent").innerHTML = S.activity.slice(0, 5).map(activityItem).join("") || `<div class="empty">최근 활동이 없어요</div>`;
-  renderUsage();
+  $("tiles").innerHTML = top.map(k => {
+    const run = k.examples && k.examples.length ? `openRun(${jsq(k.examples[0])})` : `openSkill(${jsq(k.name)})`;
+    return `<div class="qt" onclick="${run}" title="${esc(k.summary)}"><div class="tico ${tone(k.name)}">${svg(iconFor(k.name))}</div>
+      <strong>${esc(k.displayName || k.name)}</strong><small>${esc(k.tagline || k.summary)}</small><button class="go" aria-label="실행">›</button></div>`;
+  }).join("") || `<div class="empty">켜진 스킬이 없어요</div>`;
+  // 최근 활동: 한 줄씩, 누르면 활동 기록으로
+  $("recent").innerHTML = S.activity.slice(0, 4).map(a => {
+    const sk = (a.skills || [])[0] || "", ic = a.kind === "improve" ? "perf" : sk || a.title || "";
+    const chip = a.kind === "improve" ? `<em class="chip green">개선</em>` : a.project ? `<em class="chip green">${esc(a.project)}</em>` : "";
+    return `<div class="lrow" onclick="go('activity')"><i class="${a.kind === "improve" ? "mint" : ""}">${svg(iconFor(ic))}</i><span class="t" title="${esc(a.summary || a.title)}">${esc(a.summary || a.title)}</span><time>${esc(ago(a.time))}</time>${chip}</div>`;
+  }).join("") || `<div class="empty">최근 활동이 없어요</div>`;
+  renderHomeProjects();
+  renderHomeNews();
+  renderHomeRecs();
   renderAlerts();
-  renderSystem();
-  const recs = S.recommendations.slice(0, 2);
-  $("homeRecs").innerHTML = recs.length ? `<div class="grid-cards">${recs.map(recCard).join("")}</div>` : `<div class="empty">지금은 추천할 반복 작업이 없어요</div>`;
 }
 
 /** 자동 분석(kit watch) 결과: 한 줄(알림·원인) → 펼치면 요약 → "자세히"는 전체 분석 */
 function alertItem(a, i) {
   return `<div class="item" onclick="toggle(this,event)"><div class="row"><span class="dot" style="background:var(--red)"></span>
-      <div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b style="font-size:14px">${esc(a.title)}</b>${a.cause ? `<span class="sub"> · ${esc(a.cause)}</span>` : ""}</div>
+      <div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.project ? `<span class="chip" style="margin-right:6px">${esc(a.project)}</span>` : ""}<b style="font-size:14px">${esc(a.title)}</b>${a.cause ? `<span class="sub"> · ${esc(a.cause)}</span>` : ""}</div>
       <span class="mut">${esc(ago(a.time))}</span><span class="chev">▶</span></div>
     <div class="more"><div style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(a.summary || "요약이 없어요")}</div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="mut">${esc(a.meta)}</span><button class="ghost" onclick="openAlert(${i})">자세히 →</button></div></div></div>`;
@@ -428,24 +492,67 @@ function openAlert(i) {
   modal(`<div style="display:flex;align-items:center;gap:10px"><span class="chip red">자동 분석</span><span class="mut">${esc(ago(a.time))} · ${esc(a.file)}</span></div>${mdToHtml(a.body)}`);
 }
 function renderAlerts() {
-  const list = S.alerts || [];
-  $("alertsWrap").innerHTML = list.length ? `<div class="card" style="margin-top:16px">
+  const week = Date.now() - 7 * 86400000;
+  const list = (S.alerts || []).filter(a => !a.time || new Date(a.time).getTime() >= week);   // 홈에는 최근 7일만 (전체는 AI 에이전트 화면)
+  $("alertsWrap").innerHTML = list.length ? `<div class="panel" style="margin-top:18px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b style="font-size:17px">🔔 자동 분석</b><span class="mut">알림이 오면 kit watch가 원인을 분석해요</span></div>
       ${list.slice(0, 5).map(alertItem).join("")}</div>` : "";
 }
 
-function renderUsage() {
-  const u = S.usageDaily || {values: [], labels: []};
-  const total = u.values.reduce((a, b) => a + b, 0), max = Math.max(1, ...u.values);
-  let delta = "";
-  if (u.previousTotal > 0) {
-    const pct = Math.round((total - u.previousTotal) / u.previousTotal * 100);
-    delta = `<span style="font-weight:800;color:${pct >= 0 ? "var(--green)" : "var(--red)"}">${pct >= 0 ? "↑" : "↓"} ${Math.abs(pct)}%</span>`;
-  } else if (total > 0) delta = `<span class="chip green">새로 시작</span>`;
-  $("usageCard").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">AI 사용 현황</b>${delta}</div>
-    <div class="mut">최근 ${u.values.length}일 팀 스킬 사용 ${total}회${u.previousTotal ? ` · 그 전 ${u.values.length}일 ${u.previousTotal}회` : ""}</div>
-    ${u.tracking === false ? `<div class="empty" style="margin-top:14px">사용 기록이 꺼져 있어요. 설정에서 켜면 여기에 그래프가 나와요.</div>` :
-    `<div class="bars">${u.values.map((v, i) => `<div class="bar" title="${esc(u.labels[i])}: ${v}회"><i class="${i === u.values.length - 1 ? "today" : ""}" style="height:${Math.max(4, v / max * 92)}%"></i><span>${esc(u.labels[i])}</span></div>`).join("")}</div>`}`;
+/** 홈 "프로젝트 현황": 최근 프로젝트에 지표(Prometheus)가 있으면 원 그래프, 없으면 프로젝트별 준비 상태 */
+function renderHomeProjects() {
+  const m = S.metrics || {}, list = (S.projects || []).slice(0, 4);
+  if (m.configured) {
+    $("projTitle").textContent = m.title || "프로젝트 현황";
+    const opts = m.options || [];
+    const picker = opts.length > 1 ? `<select onchange="pickMetrics(this.value)" style="position:absolute;right:23px;top:58px;font-size:12px;padding:4px 8px">${opts.map(o => `<option value="${esc(o.path)}" ${o.path === m.selected ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>` : "";
+    $("homeProjects").innerHTML = (m.reachable ? "" : `<div class="mut" style="margin-bottom:8px">● 지표 서버에 연결되지 않았어요</div>`) + picker
+      + `<div class="rings">${(m.items || []).slice(0, 3).map(ringItem).join("")}</div>`;
+    return;
+  }
+  $("projTitle").textContent = "프로젝트 현황";
+  $("homeProjects").innerHTML = `<div class="list">${list.map(p => {
+    const probs = p.problems || [];
+    const st = probs.length ? `<em class="chip amber">고칠 점 ${probs.length}</em>` : `<em class="chip green">준비됨</em>`;
+    const tags = [p.dbType ? "DB 조회 ✓" : "DB 조회 ✗", p.prometheus ? "지표 ✓" : "지표 ✗"].join(" · ");
+    return `<div class="lrow" onclick="go('projects')" title="${esc(probs.concat(p.dbHint ? [p.dbHint] : []).join("\n") || p.path)}"><i class="${probs.length ? "amber" : "mint"}">${svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')}</i>
+      <span class="t"><b style="font-weight:600">${esc(p.name)}</b> <span class="mut">${tags}</span></span><time>${esc(ago(p.lastUsed))}</time>${st}</div>`;
+  }).join("") || `<div class="empty">아직 기록된 프로젝트가 없어요. 프로젝트 폴더에서 AI로 작업하면 여기에 쌓여요.</div>`}</div>
+  ${list.length ? `<div class="mut" style="margin-top:8px">지표가 있는 프로젝트(AGENTS.md의 PROM_URL)에서 작업하면 여기에 지표가 나와요</div>` : ""}`;
+}
+/** 지표 하나를 원 그래프로: %면 그 비율만큼, 아니면 30분 전보다 나빠졌는지로 색만 */
+function ringItem(it) {
+  let pct = null, good = true, delta = "";
+  if (it.value != null && it.first != null && it.first !== 0) {
+    pct = Math.round((it.value - it.first) / Math.abs(it.first) * 100); good = it.lowerIsBetter ? pct <= 0 : pct >= 0;
+    delta = `${pct > 0 ? "↑" : pct < 0 ? "↓" : "→"} ${Math.abs(pct)}%`;
+  }
+  const fill = it.unit === "%" && it.value != null ? Math.max(0, Math.min(100, it.value)) : it.value == null ? 0 : 100;
+  const color = good ? "#54cbb3" : "#ff8a8f";
+  return `<div><i class="ring" style="background:conic-gradient(${color} 0 ${fill}%,#dce8ff ${fill}%)">${fmt(it.value, it.unit)}</i><b>${esc(it.label)}</b><small style="color:${good ? "#35c19e" : "var(--red)"}">${delta || "&nbsp;"}</small></div>`;
+}
+/** 홈 "업데이트 소식": 팀 새 소식(CHANGELOG) 최근 2개 */
+function renderHomeNews() {
+  const ns = (S.news || []).slice(0, 2);
+  $("homeNews").innerHTML = ns.map((n, i) => `<div class="news-row" onclick="openNews(${i})"><i class="${i ? "info" : ""}">${i ? "i" : "NEW"}</i>
+      <span><b>${esc(n.version)} 버전이 배포되었어요</b><small>${esc((n.items[0] || "").replace(/`|\*\*/g, ""))}</small></span><time>${esc(n.date || "")}</time></div>`).join("")
+    || `<div class="empty">소식이 없어요</div>`;
+}
+/** 홈 "스킬 추천": 자주 반복한 작업을 스킬로 만들자는 제안 (없으면 덜 쓴 팀 스킬을 소개) */
+function renderHomeRecs() {
+  const r = (S.recommendations || [])[0];
+  const head = `<div class="heading"><h2><svg class="i star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>스킬 추천</h2><button class="ghost" onclick="go('library')">더보기 →</button></div>`;
+  let body;
+  if (r) {
+    body = `<b>${esc(r.title)} 요청이 ${r.prompts}번 반복됐어요!</b><p>${esc(r.description)}</p>`
+      + (r.kind === "skill" ? `<button class="cta" onclick="act(${jsq(r.title + ' 초안 만들기')}, '/api/draft', {id:${jsq(r.id)}}, this)">스킬 초안 만들기 →</button>`
+        : `<button class="cta" onclick="go('library')">팀 원칙 후보 보기 →</button>`);
+  } else {
+    const k = (S.skills || []).filter(x => x.enabled).sort((a, b) => a.used30 - b.used30)[0];
+    body = k ? `<b>${esc(k.displayName || k.name)} 스킬을 아직 거의 안 썼어요</b><p>${esc(k.tagline || k.summary)}</p><button class="cta" onclick="openSkill(${jsq(k.name)})">사용법 보기 →</button>`
+      : `<p>지금은 추천할 게 없어요</p>`;
+  }
+  $("homeRecs").innerHTML = `<img src="/assets/puppy.png" alt=""><div>${head}${body}</div><svg class="mug" viewBox="0 0 64 64"><path d="M14 22h30v22a10 10 0 0 1-10 10H24a10 10 0 0 1-10-10z" fill="#5b9bff"/><path d="M44 27h4a7 7 0 0 1 0 14h-4" fill="none" stroke="#5b9bff" stroke-width="4"/><ellipse cx="29" cy="22" rx="15" ry="4" fill="#3f7fe6"/><g fill="#fff" opacity=".9"><ellipse cx="24" cy="35" rx="1.6" ry="2"/><ellipse cx="27.5" cy="32.5" rx="1.6" ry="2"/><ellipse cx="31" cy="32.5" rx="1.6" ry="2"/><ellipse cx="34.5" cy="35" rx="1.6" ry="2"/><path d="M29.3 36.5c-2.4 0-4.4 2.5-4.4 4.4 0 1.4 1.1 2.1 2.4 2.1.8 0 1.3-.4 2-.4s1.2.4 2 .4c1.3 0 2.4-.7 2.4-2.1 0-1.9-2-4.4-4.4-4.4z"/></g></svg>`;
 }
 
 function spark(points, color) {
@@ -455,23 +562,6 @@ function spark(points, color) {
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;margin-top:6px"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 function fmt(v, unit) { if (v == null) return "-"; const n = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10; return n.toLocaleString() + unit; }
-function renderSystem() {
-  const m = S.metrics || {};
-  if (!m.configured) { $("systemWrap").innerHTML = ""; return; }
-  const status = m.reachable ? `<span class="chip green">● 정상 수집 중</span>` : `<span class="chip red">● 연결 안 됨</span>`;
-  const opts = m.options || [];
-  const picker = opts.length > 1 ? `<select onchange="pickMetrics(this.value)" style="margin-left:auto">${opts.map(o => `<option value="${esc(o.path)}" ${o.path === m.selected ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>` : "";
-  $("systemWrap").innerHTML = `<div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="font-size:16px">${esc(m.title)}</b>${status}${picker}<span class="mut" style="${picker ? "" : "margin-left:auto"}">최근 30분</span></div>
-    <div class="metrics">${m.items.map(it => {
-      let delta = "";
-      if (it.value != null && it.first != null && it.first !== 0) {
-        const pct = Math.round((it.value - it.first) / Math.abs(it.first) * 100), good = it.lowerIsBetter ? pct <= 0 : pct >= 0;
-        delta = `<div style="font-size:12px;font-weight:600;color:${good ? "var(--green)" : "var(--red)"}">${pct > 0 ? "↑" : pct < 0 ? "↓" : "→"} ${Math.abs(pct)}%</div>`;
-      }
-      return `<div class="metric"><div class="mut">${esc(it.label)}</div><div class="v">${fmt(it.value, it.unit)}</div>${delta}${spark(it.points, "#5b8cff")}</div>`;
-    }).join("")}</div></div>`;
-}
-
 function recCard(r) {
   return `<div class="card item" onclick="toggle(this,event)">
     <div style="display:flex;align-items:center;gap:10px"><div class="tico amber" style="margin:0;width:40px;height:40px">${svg(iconFor(r.id + r.title))}</div><div style="flex:1;min-width:0"><b style="font-size:15px">${esc(r.title)}</b><div class="one">${r.kind === "skill" ? "스킬 후보" : "팀 원칙 후보"} · ${r.prompts}번 반복</div></div><span class="chev">▶</span></div>
