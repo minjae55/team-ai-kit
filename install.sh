@@ -2,7 +2,7 @@
 # team-ai-kit 처음 설치:
 #   git clone https://github.com/minjae55/team-ai-kit.git ~/.kit/repo && ~/.kit/repo/install.sh
 # 하는 일: kit 실행 파일 준비 → PATH 등록(물어봄) → kit install → 자동 업데이트·사용 기록 켜기(물어봄) → 점검 → kit ui 화면 열기
-# KIT_NO_UI=1 이면 마지막에 화면을 열지 않는다. 그다음부터는 아무 폴더에서 kit ui / kit sync
+# 끝나면 화면(kit ui)을 뒤에서 띄우고 브라우저로 연다. KIT_NO_UI=1 이면 열지 않는다. 그다음부터는 아무 폴더에서 kit ui / kit sync
 set -euo pipefail
 
 home="${KIT_HOME_DIR:-$HOME}"
@@ -98,9 +98,10 @@ KIT_HOME_DIR="$kit_home" "$bin/kit" doctor | sed 's/^/  /' || true
 
 say ""
 say "설치 끝. 새 Claude 세션부터 팀 스킬이 적용됩니다."
-if [ "$interactive" = 1 ] && [ "${KIT_NO_UI:-}" != "1" ]; then
-  say "kit 화면을 엽니다 (닫으려면 Ctrl+C, 다시 열려면 kit ui)"
-  exec env KIT_HOME_DIR="$kit_home" "$bin/kit" ui
-else
+if [ "${KIT_NO_UI:-}" = "1" ]; then
   say "화면 보기: kit ui"
+else
+  # 설치가 끝나면 바로 화면을 연다. 뒤에서 띄우므로 이 창(또는 AI 도구)이 끝나도 화면은 켜져 있다
+  say "kit 화면을 엽니다 (다시 열려면 kit ui)"
+  KIT_HOME_DIR="$kit_home" "$bin/kit" ui --background || say "  화면을 열지 못했습니다. 나중에 kit ui 로 여세요"
 fi

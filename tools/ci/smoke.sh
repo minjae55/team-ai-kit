@@ -35,30 +35,24 @@ fi
 "$kit" doctor | tee /tmp/kit-doctor.txt || true
 grep -q "화면에서 실행할 AI 도구: Claude Code" /tmp/kit-doctor.txt || fail "doctor 가 가짜 claude 를 찾지 못했습니다"
 
-step "화면 서버 (kit ui)"
-token="0123456789abcdef0123456789abcdef0123"
-port=47901
-KIT_UI_TOKEN="$token" "$kit" ui --port "$port" --no-open > /tmp/kit-ui.txt 2>&1 &
-ui_pid=$!
-ok=0
-for _ in $(seq 1 60); do
-  if curl -fsS -H "X-Kit-Token: $token" "http://127.0.0.1:$port/api/state" -o /tmp/kit-state.json 2>/dev/null; then ok=1; break; fi
-  sleep 1
-done
-cat /tmp/kit-ui.txt
-[ "$ok" = 1 ] || fail "/api/state 가 응답하지 않습니다"
+step "화면 서버 (kit ui --background: 설치 직후 화면 열기와 같은 방식)"
+"$kit" ui --background --no-open | tee /tmp/kit-ui.txt
+url="$(grep -o 'http://127.0.0.1:[0-9]*/?t=[0-9a-f]*' /tmp/kit-ui.txt | head -1)"
+[ -n "$url" ] || fail "kit ui --background 가 주소를 알려 주지 않았습니다"
+port="$(printf '%s' "$url" | sed -E 's|.*:([0-9]+)/.*|\1|')"
+token="${url##*t=}"
+curl -fsS -H "X-Kit-Token: $token" "http://127.0.0.1:$port/api/state" -o /tmp/kit-state.json || fail "/api/state 가 응답하지 않습니다"
 grep -q '"agentsCli"' /tmp/kit-state.json || fail "/api/state 에 agentsCli 가 없습니다"
 grep -q '"id":"claude"' /tmp/kit-state.json || fail "화면이 가짜 claude 를 찾지 못했습니다"
 code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/state")"
 [ "$code" = 403 ] || fail "열쇠 없이도 응답합니다 (HTTP $code)"
-kill "$ui_pid" 2>/dev/null || true
-if [ "$win" = 1 ]; then taskkill //F //IM java.exe >/dev/null 2>&1 || true; fi   # Windows: kit.cmd 아래 java 까지 끈다
-sleep 2
+# 화면 서버는 켜 둔 채로 완전 삭제한다 (완전 삭제가 뒤에서 켜진 화면을 먼저 꺼야 Windows에서 kit.jar 까지 지워진다)
 
 step "완전 삭제 (kit uninstall --purge)"
 "$kit" uninstall --purge || true
 for _ in $(seq 1 20); do [ -e "$home/.kit" ] || break; sleep 1; done   # Windows: 실행 중이던 kit.jar 는 kit 이 끝난 뒤 지워진다
 [ ! -e "$home/.kit" ] || { ls -R "$home/.kit" | head -20; fail "~/.kit 이 남았습니다"; }
+curl -s -o /dev/null "http://127.0.0.1:$port/" && fail "완전 삭제 뒤에도 화면 서버가 켜져 있습니다"
 [ ! -e "$home/.claude/skills" ] || fail "~/.claude/skills 가 남았습니다"
 if [ -f "$home/.claude/CLAUDE.md" ]; then
   grep -q "team-ai-kit" "$home/.claude/CLAUDE.md" && fail "CLAUDE.md 에 키트 구역이 남았습니다"

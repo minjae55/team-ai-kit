@@ -51,13 +51,18 @@ public final class UiServer {
             this.token = token;
             return;
         }
+        this.token = newToken();
+    }
+
+    /** 일회용 열쇠 (16진수 36자) */
+    public static String newToken() {
         byte[] b = new byte[18];
         new SecureRandom().nextBytes(b);
         StringBuilder sb = new StringBuilder();
         for (byte x : b) {
             sb.append(String.format("%02x", x));
         }
-        this.token = sb.toString();
+        return sb.toString();
     }
 
     public String token() { return token; }
@@ -143,6 +148,21 @@ public final class UiServer {
                     }
                 }
                 json(ex, 200, res);
+                return;
+            }
+            if ("/api/shutdown".equals(path)) {
+                // 완전 삭제가 뒤에서 켜진 화면 서버를 끌 때 (Windows는 실행 중인 kit.jar 를 못 지운다)
+                json(ex, 200, java.util.Collections.singletonMap("code", 0));
+                Thread t = new Thread(() -> {
+                    try {
+                        Thread.sleep(300);
+                    } catch (InterruptedException ignored) {
+                        // 바로 종료
+                    }
+                    System.exit(0);
+                });
+                t.setDaemon(true);
+                t.start();
                 return;
             }
             if ("/api/profile".equals(path)) {

@@ -17,9 +17,15 @@ public class UiCommand extends Common implements Callable<Integer> {
     @Option(names = "--no-open", description = "브라우저를 자동으로 열지 않는다")
     boolean noOpen;
 
+    @Option(names = "--background", description = "화면 서버를 뒤에서 띄우고 바로 끝난다 (설치 직후나 AI가 대신 열 때)")
+    boolean background;
+
     @Override
     public Integer call() throws Exception {
         KitEnv env = env();
+        if (background) {
+            return startInBackground(env);
+        }
         String keep = System.getenv("KIT_UI_TOKEN");   // 업데이트 뒤 다시 켤 때: 같은 열쇠로, 포트가 빌 때까지 잠깐 기다린다
         UiServer server = new UiServer(env, keep);
         int p = -1;
@@ -40,13 +46,84 @@ public class UiCommand extends Common implements Callable<Integer> {
         if (!noOpen) {
             open(url);
         }
+        java.nio.file.Path running = env.kitDir().resolve("ui-server.json");
+        System.setProperty("kit.ui.port", String.valueOf(p));   // 이 화면에서 실행한 완전 삭제가 자기 자신을 끄려 하지 않게
+        try {
+            java.nio.file.Files.write(running, ("{\"port\":" + p + ",\"token\":\"" + server.token() + "\"}\n").getBytes("UTF-8"));
+        } catch (java.io.IOException ignored) {
+            // 기록을 못 남기면 완전 삭제가 이 화면을 대신 끄지 못할 뿐
+        }
+        final int myPort = p;
         CountDownLatch done = new CountDownLatch(1);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             server.stop();
+            try {
+                if (new String(java.nio.file.Files.readAllBytes(running), "UTF-8").contains("\"port\":" + myPort + ",")) {
+                    java.nio.file.Files.deleteIfExists(running);
+                }
+            } catch (java.io.IOException ignored) {
+                // 이미 지워짐
+            }
             done.countDown();
         }));
         done.await();
         return 0;
+    }
+
+    /** 같은 kit.jar 로 화면 서버를 따로 띄우고, 응답할 때까지 기다렸다가 주소를 알려 준다 */
+    private int startInBackground(KitEnv env) throws Exception {
+        String token = UiServer.newToken();
+        int p = port;
+        if (p == 0) {
+            try (java.net.ServerSocket ss = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
+                p = ss.getLocalPort();
+            }
+        }
+        String jar = java.nio.file.Paths.get(UiCommand.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString();
+        String javaExe = java.nio.file.Paths.get(System.getProperty("java.home"), "bin", "java").toString();
+        java.util.List<String> args = new java.util.ArrayList<String>(java.util.Arrays.asList(javaExe, "-jar", jar,
+                "--home", env.home().toString(), "--repo", env.repoUrl(), "ui", "--port", String.valueOf(p)));
+        if (noOpen) {
+            args.add("--no-open");
+        }
+        java.util.List<String> cmd = new java.util.ArrayList<String>();
+        if (kit.core.WindowsShortcut.isWindows()) {
+            StringBuilder line = new StringBuilder("start \"팀 AI 키트\" /min");   // 창을 닫으면 화면도 꺼진다
+            for (String a : args) {
+                line.append(" \"").append(a).append("\"");
+            }
+            cmd.addAll(java.util.Arrays.asList("cmd", "/c", line.toString()));
+        } else {
+            if (new java.io.File("/usr/bin/setsid").canExecute()) {
+                cmd.add("/usr/bin/setsid");   // 띄운 터미널·AI 도구가 끝나도 같이 꺼지지 않게
+            }
+            cmd.add("nohup");
+            cmd.addAll(args);
+        }
+        java.nio.file.Files.createDirectories(env.kitDir());
+        ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true)
+                .redirectOutput(env.kitDir().resolve("ui.log").toFile());
+        pb.environment().put("KIT_UI_TOKEN", token);
+        pb.start().getOutputStream().close();
+        String url = "http://127.0.0.1:" + p + "/?t=" + token;
+        for (int i = 0; i < 60; i++) {
+            Thread.sleep(250);
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("http://127.0.0.1:" + p + "/api/state").openConnection();
+                c.setRequestProperty("X-Kit-Token", token);
+                c.setConnectTimeout(500);
+                if (c.getResponseCode() == 200) {
+                    stdout.println("kit 화면: " + url);
+                    stdout.println(noOpen ? "브라우저에서 위 주소를 여세요." : "브라우저에 화면을 열었습니다. 안 보이면 위 주소를 여세요.");
+                    stdout.println("화면은 뒤에서 계속 켜져 있습니다. 브라우저 탭을 닫았다면 다시 열 때: kit ui");
+                    return 0;
+                }
+            } catch (java.io.IOException notYet) {
+                // 아직 뜨는 중
+            }
+        }
+        stdout.println("[오류] 화면 서버가 15초 안에 뜨지 않았습니다. 기록: " + env.kitDir().resolve("ui.log"));
+        return 1;
     }
 
     private void open(String url) {

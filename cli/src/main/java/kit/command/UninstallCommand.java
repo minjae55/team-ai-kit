@@ -65,6 +65,9 @@ public class UninstallCommand extends Common implements Callable<Integer> {
                 removePathLine(rc);
             }
             removeFromWindowsUserPath(env);
+            if (stopRunningUi(env)) {
+                stdout.println("  뒤에서 켜져 있던 kit 화면을 껐습니다");
+            }
             List<Path> locked = deleteWhatWeCan(env.kitDir());
             if (!locked.isEmpty()) {
                 if (!kit.core.WindowsShortcut.isWindows()) {
@@ -99,6 +102,36 @@ public class UninstallCommand extends Common implements Callable<Integer> {
             }
         }
         return locked;
+    }
+
+    /** kit ui 가 남긴 ~/.kit/ui-server.json 으로 떠 있는 화면 서버를 끈다 (이 명령을 실행 중인 화면 자신은 빼고) */
+    static boolean stopRunningUi(KitEnv env) {
+        Path f = env.kitDir().resolve("ui-server.json");
+        try {
+            if (!Files.isRegularFile(f)) {
+                return false;
+            }
+            com.fasterxml.jackson.databind.JsonNode n = new com.fasterxml.jackson.databind.ObjectMapper().readTree(f.toFile());
+            int port = n.path("port").asInt(0);
+            String token = n.path("token").asText("");
+            if (port <= 0 || String.valueOf(port).equals(System.getProperty("kit.ui.port"))) {
+                return false;
+            }
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("http://127.0.0.1:" + port + "/api/shutdown").openConnection();
+            c.setRequestMethod("POST");
+            c.setRequestProperty("X-Kit-Token", token);
+            c.setConnectTimeout(1000);
+            c.setReadTimeout(2000);
+            c.setDoOutput(true);
+            c.getOutputStream().close();
+            boolean ok = c.getResponseCode() == 200;
+            if (ok) {
+                Thread.sleep(1500);   // 프로세스가 끝나 kit.jar 가 풀릴 때까지
+            }
+            return ok;
+        } catch (Exception e) {
+            return false;   // 이미 꺼져 있음
+        }
     }
 
     /** Windows는 읽기 전용 파일(git이 받아 둔 .git/objects)을 그냥은 못 지운다 → 읽기 전용을 풀고 다시 */
