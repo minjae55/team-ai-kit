@@ -55,6 +55,7 @@ public final class AgentLauncher {
             Map<String, Object> m = new LinkedHashMap<String, Object>();
             m.put("id", t[0]);
             m.put("name", t[1]);
+            m.put("path", exe);
             out.add(m);
         }
         return out;

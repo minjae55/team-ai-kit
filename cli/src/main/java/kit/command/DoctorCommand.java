@@ -59,6 +59,15 @@ public class DoctorCommand extends Common implements Callable<Integer> {
             }
         }
 
+        // 화면(kit ui)의 "AI에게 요청"에서 실행할 수 있는 터미널 AI 도구 (데스크톱 앱만 있으면 여기 안 나온다)
+        List<java.util.Map<String, Object>> cli = new kit.ui.AgentLauncher(env).available();
+        if (cli.isEmpty()) {
+            stdout.println("  [안내] 화면에서 실행할 터미널 AI 도구(claude·codex·gemini 명령)를 찾지 못했습니다. 데스크톱 앱만 있으면 해당되지 않습니다 → kit ui 홈의 설치 버튼");
+        }
+        for (java.util.Map<String, Object> t : cli) {
+            ok("화면에서 실행할 AI 도구: " + t.get("name") + " (" + t.get("path") + ")");
+        }
+
         stdout.println("결과: 오류 " + errors + "건, 경고 " + warnings + "건");
         return errors > 0 ? 1 : 0;
     }

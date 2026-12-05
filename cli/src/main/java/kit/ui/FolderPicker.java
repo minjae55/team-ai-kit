@@ -29,9 +29,11 @@ public final class FolderPicker {
         } else if (os.contains("win")) {
             cmd = Arrays.asList("powershell", "-NoProfile", "-STA", "-Command",
                     "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; "
-                            + "$f=New-Object System.Windows.Forms.Form -Property @{TopMost=$true}; "
+                            // 보이지 않는 맨 앞 창을 주인으로 띄워야 폴더 창이 브라우저 뒤에 숨지 않는다
+                            + "$f=New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false;Width=1;Height=1;Opacity=0;StartPosition='CenterScreen'}; "
+                            + "$f.Show(); $f.Activate(); "
                             + "$d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='프로젝트 폴더를 고르세요'; "
-                            + "if($d.ShowDialog($f) -eq 'OK'){$d.SelectedPath}");
+                            + "$r=$d.ShowDialog($f); $f.Close(); if($r -eq 'OK'){$d.SelectedPath}");
         } else if (onPath("zenity")) {
             cmd = Arrays.asList("zenity", "--file-selection", "--directory", "--title=프로젝트 폴더를 고르세요");
         } else if (onPath("kdialog")) {
@@ -39,11 +41,28 @@ public final class FolderPicker {
         } else {
             throw new IOException("폴더 고르기 창을 띄울 수 없어요 (zenity 또는 kdialog 필요). 경로를 직접 입력하세요");
         }
-        Process p = new ProcessBuilder(cmd).redirectErrorStream(false).start();
+        Process p = new ProcessBuilder(cmd).start();
+        p.getOutputStream().close();   // PowerShell은 입력이 열려 있으면 끝나지 않고 기다린다
+        java.util.concurrent.Future<String> err = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r);
+            t.setDaemon(true);
+            return t;
+        }).submit(() -> read(p.getErrorStream()));
         String out = read(p.getInputStream()).trim();
         if (!p.waitFor(10, TimeUnit.MINUTES)) {
             p.destroyForcibly();
             return null;
+        }
+        String errText;
+        try {
+            errText = err.get(5, TimeUnit.SECONDS).trim();
+        } catch (Exception e) {
+            errText = "";
+        }
+        // 취소는 조용히(macOS는 -128 "User canceled"), 그 밖의 실패는 이유를 알려 준다
+        if (p.exitValue() != 0 && !errText.isEmpty() && !errText.contains("-128") && !errText.toLowerCase().contains("cancel")) {
+            throw new IOException("폴더 고르기 창을 띄우지 못했어요: " + (errText.length() > 300 ? errText.substring(0, 300) + "…" : errText)
+                    + " (경로를 직접 입력해도 돼요)");
         }
         if (p.exitValue() != 0 || out.isEmpty()) {
             return null;   // 취소
