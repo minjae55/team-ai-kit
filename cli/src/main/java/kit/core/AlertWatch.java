@@ -170,13 +170,18 @@ public final class AlertWatch {
 
     /** 이름만 주면 PATH(흔한 설치 위치 포함)에서 실행 파일을 찾는다. 못 찾으면 그대로 돌려준다 */
     public static String resolveExecutable(String name, String path) {
-        if (name.contains("/")) {
+        if (name.contains("/") || name.contains("\\")) {
             return name;
         }
-        for (String dir : path.split(":")) {
-            java.io.File f = new java.io.File(dir, name);
-            if (f.isFile() && f.canExecute()) {
-                return f.getAbsolutePath();
+        boolean win = java.io.File.pathSeparatorChar == ';';
+        // Windows는 PATH 구분자가 ;이고, npm 도구는 claude.cmd처럼 확장자가 붙는다
+        String[] exts = win ? new String[]{".exe", ".cmd", ".bat"} : new String[]{""};
+        for (String dir : path.split(java.io.File.pathSeparator)) {
+            for (String ext : exts) {
+                java.io.File f = new java.io.File(dir, name + ext);
+                if (!dir.isEmpty() && f.isFile() && f.canExecute()) {
+                    return f.getAbsolutePath();
+                }
             }
         }
         return name;
@@ -184,12 +189,17 @@ public final class AlertWatch {
 
     /** 백그라운드·서비스로 띄우면 PATH가 짧아 docker 등을 못 찾는다. 흔한 설치 위치를 뒤에 붙인다 */
     public static String withToolPaths(String path, Path home) {
+        String sep = java.io.File.pathSeparator;
         StringBuilder sb = new StringBuilder(path == null ? "/usr/bin:/bin" : path);
-        String[] extra = {home.resolve(".docker/bin").toString(), "/Applications/Docker.app/Contents/Resources/bin",
-                "/usr/local/bin", "/opt/homebrew/bin", home.resolve(".local/bin").toString(), home.resolve(".kit/bin").toString()};
+        java.util.List<String> extra = new java.util.ArrayList<String>(java.util.Arrays.asList(home.resolve(".docker/bin").toString(),
+                "/Applications/Docker.app/Contents/Resources/bin", "/usr/local/bin", "/opt/homebrew/bin",
+                home.resolve(".local/bin").toString(), home.resolve(".kit/bin").toString()));
+        if (System.getenv("APPDATA") != null) {
+            extra.add(java.nio.file.Paths.get(System.getenv("APPDATA"), "npm").toString());   // Windows npm 전역 도구
+        }
         for (String e : extra) {
-            if (!(":" + sb + ":").contains(":" + e + ":") && Files.isDirectory(java.nio.file.Paths.get(e))) {
-                sb.append(':').append(e);
+            if (!(sep + sb + sep).contains(sep + e + sep) && Files.isDirectory(java.nio.file.Paths.get(e))) {
+                sb.append(sep).append(e);
             }
         }
         return sb.toString();

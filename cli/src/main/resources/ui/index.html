@@ -745,10 +745,13 @@ function chatInit() {
   const dl = $("chatDirs"); if (dl) dl.innerHTML = (S.projects || []).map(p => `<option value="${esc(p.path)}">${esc(p.name)}</option>`).join("");
   if ($("chatDir") && !$("chatDir").value) $("chatDir").value = localStorage.getItem("chatDir") || localStorage.getItem("runDir") || ((S.projects || [])[0] || {}).path || "";
   if ($("chatMode") && !window._chatModeSet) { $("chatMode").value = localStorage.getItem("chatMode") || "read"; window._chatModeSet = true; }
-  const tools = S.agentsCli || [], sel = $("chatTool"), cur = sel.value || localStorage.getItem("chatTool") || "screen";
-  const opts = (tools.some(t => t.id === "claude") ? [["screen", "이 화면에서 · Claude Code"]] : []).concat(tools.map(t => [t.id, "새 터미널 · " + t.name]));
-  sel.innerHTML = opts.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("") || `<option value="">AI 도구 없음</option>`;
-  sel.value = opts.some(o => o[0] === cur) ? cur : (opts[0] || [""])[0];
+  // 세 도구를 늘 보여 주고, 이 PC에 없는 건 "(설치 필요)"로 표시한다. 고르면 그 도구만 설치 안내
+  const sel = $("chatTool"), cur = sel.value || localStorage.getItem("chatTool") || "";
+  const opts = [["screen", "이 화면에서 · Claude Code", "claude"]].concat(AGENTS.map(([id, name]) => [id, "새 터미널 · " + name, id]))
+    .map(([v, n, id]) => [v, n + (hasAgent(id) ? "" : " (설치 필요)"), id]);
+  sel.innerHTML = opts.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("");
+  const firstReady = (opts.find(o => hasAgent(o[2])) || opts[0])[0];
+  sel.value = opts.some(o => o[0] === cur) ? cur : firstReady;
   chatToolChanged();
 }
 async function pickFolder(btn) {
@@ -766,19 +769,20 @@ async function installAgent(tool, btn) {
   catch (e) { toast("⚠️ AI 도구 설치", e.message); }
   finally { btn.disabled = false; }
 }
+const AGENTS = [["claude", "Claude Code"], ["codex", "Codex"], ["gemini", "Gemini CLI"]];
+function hasAgent(id) { return (S && S.agentsCli || []).some(t => t.id === id); }
+function chosenAgent() { const v = $("chatTool").value; return v === "screen" ? "claude" : v; }
 function chatToolChanged() {
-  const screen = $("chatTool").value === "screen";
+  const screen = $("chatTool").value === "screen", id = chosenAgent(), missing = !hasAgent(id);
+  const name = (AGENTS.find(a => a[0] === id) || [id, id])[1];
+  $("chatSend").disabled = missing;
   $("chatMode").disabled = !screen;
   $("chatMode").title = screen ? "AI에게 허용할 것" : "터미널에서는 권한을 그때그때 직접 확인해요";
-  $("chatSetup").innerHTML = $("chatTool").value ? "" : `<div style="margin-top:10px;padding:14px 16px;border:1px dashed #c9d9ff;border-radius:16px;background:#f7faff">
-      <b>이 PC에 AI 도구가 없어요.</b> <span class="sub">버튼을 누르면 터미널이 열리고 공식 설치 명령이 실행돼요. 끝나면 [다시 확인]을 누르세요.</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-        <button class="primary" onclick="installAgent('claude', this)">Claude Code 설치 (추천)</button>
-        <button class="ghost" onclick="installAgent('codex', this)" title="Node.js(npm)가 필요해요">Codex 설치</button>
-        <button class="ghost" onclick="installAgent('gemini', this)" title="Node.js(npm)가 필요해요">Gemini CLI 설치</button>
-        <button onclick="load()">다시 확인</button></div>
-      <div class="mut" style="margin-top:8px">처음 한 번은 터미널에서 <code>claude</code>를 실행해 로그인해야 해요. Codex·Gemini CLI는 Node.js가 있어야 설치돼요.</div></div>`;
-  $("chatNote").textContent = !$("chatTool").value ? ""
+  $("chatSetup").innerHTML = !missing ? "" : `<div style="margin-top:10px;padding:14px 16px;border:1px dashed #c9d9ff;border-radius:16px;background:#f7faff">
+      <b>${esc(name)}가 이 PC에 없어요.</b> <span class="sub">설치를 누르면 터미널이 열리고 공식 설치 명령이 실행돼요. 끝나면 [다시 확인]을 누르세요.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="primary" onclick="installAgent('${id}', this)">${esc(name)} 설치</button><button onclick="load()">다시 확인</button></div>
+      <div class="mut" style="margin-top:8px">${id === "claude" ? "Claude 데스크톱 앱만 있으면 터미널 명령(claude)이 없어서 여기서는 못 써요. 설치 뒤 처음 한 번은 터미널에서 claude를 실행해 로그인하세요." : "Node.js(npm)가 있어야 설치돼요. 설치 뒤 처음 한 번은 터미널에서 " + id + "를 실행해 로그인하세요."}</div></div>`;
+  $("chatNote").textContent = missing ? ""
     : screen ? "이 화면에서는 중간에 권한을 물을 수 없어서 권한 단계를 미리 골라요. 비밀값 파일 읽기, git push, 삭제·외부 접속 명령은 어느 단계에서도 막아요."
     : "새 터미널 창에서 AI가 이 요청으로 시작해요. 파일 수정·명령 실행 권한은 터미널에서 직접 확인해요.";
 }
@@ -808,7 +812,7 @@ async function sendChat() {
   const msg = $("chatInput").value.trim(); if (!msg || CHAT.running) return;
   const dir = $("chatDir").value.trim(), mode = $("chatMode").value, tool = $("chatTool").value;
   localStorage.setItem("chatDir", dir); localStorage.setItem("chatMode", mode); localStorage.setItem("chatTool", tool);
-  if (!tool) { toast("⚠️ 실행", "실행할 AI 도구가 없어요"); return; }
+  if (!hasAgent(chosenAgent())) { toast("⚠️ 실행", "고른 AI 도구가 이 PC에 없어요. 아래 설치 버튼으로 설치하세요"); return; }
   if (tool !== "screen") {
     const btn = $("chatSend"); btn.disabled = true;
     try { const r = await api("/api/run", {prompt: msg, dir, tool}); toast((r.code === 0 ? "✅ " : "⚠️ ") + "새 터미널", r.output); if (r.code === 0) $("chatInput").value = ""; }
