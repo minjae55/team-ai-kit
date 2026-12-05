@@ -41,6 +41,8 @@ public final class UiData {
         m.put("user", userName());
         m.put("installed", lock != null);
         m.put("version", lock == null ? null : lock.version);
+        String running = UiData.class.getPackage().getImplementationVersion();
+        m.put("uiVersion", running == null ? null : "v" + running);   // 지금 떠 있는 화면 서버의 버전 (설치 버전과 다르면 다시 켜야 새 화면)
         m.put("pinned", lock == null ? null : lock.pinned);
         m.put("previous", lock == null ? null : lock.previous);
         m.put("lastCheck", lock == null ? null : lock.lastCheck);

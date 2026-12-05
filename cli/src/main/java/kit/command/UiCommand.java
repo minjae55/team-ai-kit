@@ -20,8 +20,20 @@ public class UiCommand extends Common implements Callable<Integer> {
     @Override
     public Integer call() throws Exception {
         KitEnv env = env();
-        UiServer server = new UiServer(env);
-        int p = server.start(port);
+        String keep = System.getenv("KIT_UI_TOKEN");   // 업데이트 뒤 다시 켤 때: 같은 열쇠로, 포트가 빌 때까지 잠깐 기다린다
+        UiServer server = new UiServer(env, keep);
+        int p = -1;
+        for (int i = 0; ; i++) {
+            try {
+                p = server.start(port);
+                break;
+            } catch (java.net.BindException e) {
+                if (keep == null || port == 0 || i >= 40) {
+                    throw e;
+                }
+                Thread.sleep(250);
+            }
+        }
         String url = "http://127.0.0.1:" + p + "/?t=" + server.token();
         stdout.println("kit 화면: " + url);
         stdout.println("이 창을 닫거나 Ctrl+C 를 누르면 화면도 꺼집니다");

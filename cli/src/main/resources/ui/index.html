@@ -350,10 +350,46 @@ async function api(path, body) {
   if (body) { opt.headers["Content-Type"] = "application/x-www-form-urlencoded"; opt.body = new URLSearchParams(body).toString(); }
   const r = await fetch(path, opt); if (!r.ok) throw new Error("요청 실패 " + r.status); return r.json();
 }
-function toast(title, body) { $("toastTitle").textContent = title; $("toastBody").textContent = body || ""; $("toast").style.display = "block"; }
+/** 알림: ms를 주면 그 뒤에 저절로 닫힌다 (실패 알림은 사람이 읽고 닫게 그대로 둔다) */
+function toast(title, body, ms) {
+  $("toastTitle").textContent = title; $("toastBody").textContent = body || ""; $("toast").style.display = "block";
+  clearTimeout(window._toastT); if (ms) window._toastT = setTimeout(() => { $("toast").style.display = "none"; }, ms);
+}
+/** kit sync 출력에서 핵심만: 버전 변화, 새·빠진 스킬, 소식 3줄 */
+function syncSummary(out) {
+  const lines = (out || "").split("\n").map(l => l.trim()).filter(Boolean);
+  const done = lines.find(l => l.startsWith("업데이트 완료:")), same = lines.find(l => l.startsWith("이미 최신"));
+  const head = done ? done.replace("업데이트 완료:", "").replace(/\. 새 AI 세션부터.*/, "").trim() + " 업데이트했어요" : same ? "이미 최신이에요" : "";
+  const skills = lines.filter(l => /^(새 스킬|빠진 스킬|바뀐 스킬):/.test(l));
+  const i = lines.indexOf("CHANGELOG:");
+  const news = i < 0 ? [] : lines.slice(i + 1).filter(l => l.startsWith("- ")).slice(0, 3)
+    .map(l => { const t = l.slice(2).replace(/`|\*\*/g, "").split(/[:.(]/)[0].trim(); return "· " + (t.length > 48 ? t.slice(0, 48) + "…" : t); });
+  const tail = done ? ["새 AI 세션부터 적용돼요"] : [];
+  return [head].concat(skills, news, tail).filter(Boolean).join("\n") || out;
+}
+/** 화면 서버가 새 버전으로 다시 켜질 때까지 기다렸다가 새로 고침 */
+async function waitRestart() {
+  await new Promise(r => setTimeout(r, 2500));
+  for (let i = 0; i < 40; i++) {
+    try { const r = await fetch("/api/state", {headers: {"X-Kit-Token": TOKEN}}); if (r.ok) { location.reload(); return; } } catch (e) { /* 아직 켜지는 중 */ }
+    await new Promise(r => setTimeout(r, 750));
+  }
+  toast("⚠️ 화면 다시 켜기", "새 화면이 켜지지 않았어요. 터미널에서 kit ui를 다시 실행해 주세요");
+}
+async function restartUi(btn) {
+  if (btn) btn.disabled = true;
+  try { const r = await api("/api/restart", {}); toast((r.code === 0 ? "🔄 " : "⚠️ ") + "화면 다시 켜기", r.output); if (r.code === 0) waitRestart(); }
+  catch (e) { toast("⚠️ 화면 다시 켜기", e.message); }
+}
 async function act(title, path, body, btn) {
   if (btn) { btn.disabled = true; btn.dataset.l = btn.textContent; btn.textContent = "진행 중…"; }
-  try { const r = await api(path, body); toast((r.code === 0 ? "✅ " : "⚠️ ") + title, r.output || r.error); }
+  try {
+    const r = await api(path, body), ok = r.code === 0;
+    if (path === "/api/sync" && ok) {
+      toast("✅ " + title, syncSummary(r.output) + (r.restarting ? "\n\n🔄 새 버전 화면으로 다시 켜는 중…" : ""), r.restarting ? 0 : 7000);
+      if (r.restarting) { waitRestart(); return; }
+    } else toast((ok ? "✅ " : "⚠️ ") + title, r.output || r.error, ok ? 6000 : 0);
+  }
   catch (e) { toast("⚠️ " + title, e.message); }
   finally { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.l; } load(); }
 }
@@ -452,7 +488,11 @@ function renderHome() {
   // 지금 버전은 왼쪽 아래에 늘 보이므로, 한 줄 알림은 새 버전이 나왔을 때만 띄운다
   const hidden = sessionStorage.getItem("bannerHidden") === S.latest;
   const preview = (S.updatePreview || []).filter(l => !l.startsWith("  ") && l !== "변경 내역:")[0] || "팀 스킬과 공통 원칙이 바뀌었어요";
-  $("banner").innerHTML = hidden || !S.updateAvailable ? ""
+  const stale = S.uiVersion && S.version && S.uiVersion !== S.version && !S.updateAvailable;
+  $("banner").innerHTML = stale
+    ? `<section class="update"><span class="ico">🔄</span><strong>화면이 예전 버전(${esc(S.uiVersion)})으로 떠 있어요</strong><span class="update-text">설치된 키트는 ${esc(S.version)}이에요. 다시 켜야 새 화면이 보여요</span>
+        <button class="ghost" onclick="restartUi(this)">새 버전으로 다시 켜기 →</button></section>`
+    : hidden || !S.updateAvailable ? ""
     : `<section class="update"><span class="ico">📢</span><strong>${esc(S.latest)} 업데이트가 나왔어요</strong><span class="update-text">${esc(preview)}</span>
         <button class="ghost" onclick="act('업데이트', '/api/sync', {}, this)">지금 업데이트 →</button><button class="x" title="닫기" onclick="sessionStorage.setItem('bannerHidden', ${jsq(S.latest)});renderHome()">×</button></section>`;
   if (S.checking && !window._recheck) { window._recheck = setTimeout(() => { window._recheck = null; load(); }, 4000); }

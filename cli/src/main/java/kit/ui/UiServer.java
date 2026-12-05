@@ -16,7 +16,9 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -39,7 +41,16 @@ public final class UiServer {
     private HttpServer server;
 
     public UiServer(KitEnv env) {
+        this(env, null);
+    }
+
+    /** token: 다시 켤 때 같은 열쇠를 써서 열려 있던 탭이 그대로 이어지게 한다 (없으면 새로 만든다) */
+    public UiServer(KitEnv env, String token) {
         this.env = env;
+        if (token != null && token.matches("[0-9a-f]{36}")) {
+            this.token = token;
+            return;
+        }
         byte[] b = new byte[18];
         new SecureRandom().nextBytes(b);
         StringBuilder sb = new StringBuilder();
@@ -184,6 +195,16 @@ public final class UiServer {
                 json(ex, 200, res);
                 return;
             }
+            if ("/api/restart".equals(path)) {
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                res.put("code", canRestart() ? 0 : 1);
+                res.put("output", canRestart() ? "새 버전으로 화면을 다시 켜는 중이에요" : "설치된 kit이 아니라 다시 켤 수 없어요. kit ui를 직접 다시 실행하세요");
+                json(ex, 200, res);
+                if (canRestart()) {
+                    restartLater();
+                }
+                return;
+            }
             if ("/api/pick-folder".equals(path)) {
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 try {
@@ -288,8 +309,17 @@ public final class UiServer {
                 send(ex, 404, "text/plain", "not found");
                 return;
             }
+            boolean sync = "/api/sync".equals(path);
+            String jarBefore = sync ? jarStamp() : null;
             Map<String, Object> result = run(args);
+            boolean restart = sync && Integer.valueOf(0).equals(result.get("code")) && !jarBefore.equals(jarStamp()) && canRestart();
+            if (restart) {
+                result.put("restarting", true);   // kit 명령이 새 버전으로 바뀌었으니 화면 서버도 새 버전으로 다시 켠다
+            }
             json(ex, 200, result);
+            if (restart) {
+                restartLater();
+            }
             if ("/api/uninstall".equals(path) && "purge".equals(form.get("mode")) && Integer.valueOf(0).equals(result.get("code"))) {
                 // 완전 삭제 뒤에는 화면 서버도 끈다 (켜 둔 채 화면이 다시 읽으면 ~/.kit이 다시 생길 수 있다)
                 Thread t = new Thread(() -> {
@@ -308,6 +338,58 @@ public final class UiServer {
             err.put("error", e.toString());
             json(ex, 500, err);
         }
+    }
+
+    /** 설치된 kit 실행 파일(~/.kit/bin/kit.jar, Windows는 교체 대기 중인 kit.jar.new 포함)이 바뀌었는지 보는 표시 */
+    private String jarStamp() {
+        StringBuilder sb = new StringBuilder();
+        for (String n : new String[]{"kit.jar", "kit.jar.new"}) {
+            Path f = env.kitDir().resolve("bin").resolve(n);
+            try {
+                sb.append(n).append(Files.exists(f) ? Files.getLastModifiedTime(f).toMillis() + ":" + Files.size(f) : "-").append(';');
+            } catch (IOException e) {
+                sb.append(n).append("?;");
+            }
+        }
+        return sb.toString();
+    }
+
+    private boolean canRestart() {
+        return Files.exists(env.kitDir().resolve("bin").resolve("kit.jar")) && server != null;
+    }
+
+    /**
+     * 화면 서버를 새 kit.jar로 다시 켠다: 새 프로세스를 띄우고(같은 포트·같은 열쇠) 이 프로세스는 끝낸다.
+     * 새 프로세스는 포트가 빌 때까지 잠깐 기다렸다가 연다. Windows는 그 사이 kit.jar.new를 kit.jar로 바꾼다.
+     */
+    private void restartLater() {
+        Thread t = new Thread(() -> {
+            try {
+                Thread.sleep(800);
+                Path bin = env.kitDir().resolve("bin");
+                String javaExe = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
+                String port = String.valueOf(server.getAddress().getPort());
+                List<String> cmd;
+                if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
+                    String jar = bin.resolve("kit.jar").toString(), next = bin.resolve("kit.jar.new").toString();
+                    cmd = java.util.Arrays.asList("cmd", "/c", "ping -n 3 127.0.0.1 >nul & (if exist \"" + next + "\" move /y \"" + next + "\" \"" + jar + "\" >nul)"
+                            + " & start \"팀 AI 키트\" /min \"" + javaExe + "\" -jar \"" + jar + "\" --home \"" + env.home() + "\" --repo \"" + env.repoUrl() + "\" ui --port " + port + " --no-open");
+                } else {
+                    cmd = java.util.Arrays.asList("nohup", javaExe, "-jar", bin.resolve("kit.jar").toString(),
+                            "--home", env.home().toString(), "--repo", env.repoUrl(), "ui", "--port", port, "--no-open");
+                }
+                ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true)
+                        .redirectOutput(env.kitDir().resolve("ui-restart.log").toFile());
+                pb.environment().put("KIT_UI_TOKEN", token);
+                pb.start();
+                server.stop(0);
+            } catch (Exception e) {
+                return;   // 못 띄우면 지금 서버를 그대로 둔다
+            }
+            System.exit(0);
+        });
+        t.setDaemon(true);
+        t.start();
     }
 
     /** kit 명령을 같은 프로세스에서 실행하고 출력을 돌려준다 */
