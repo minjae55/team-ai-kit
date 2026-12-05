@@ -96,4 +96,7 @@ jobs:
       - name: 업데이트·점검·화면·완전 삭제
         if: ${{ !cancelled() }}   # 단위 테스트가 실패해도 설치 시험은 돈다
         shell: bash
+        env:
+          # 영어 Windows 서버는 콘솔 인코딩이 한글을 못 담아 kit 출력이 ? 로 깨진다 (한국어 Windows 는 정상). 확인용으로 UTF-8 출력
+          JAVA_TOOL_OPTIONS: ${{ runner.os == 'Windows' && '-Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8' || '' }}
         run: bash tools/ci/smoke.sh
