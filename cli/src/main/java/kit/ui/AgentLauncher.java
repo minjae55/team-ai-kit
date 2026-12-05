@@ -45,6 +45,10 @@ public final class AgentLauncher {
             if (!new File(exe).isAbsolute() || !new File(exe).canExecute()) {
                 exe = windowsExe(t[2], path);
             }
+            if (exe == null && isWindows()) {
+                File local = env.home().resolve(".local").resolve("bin").resolve(t[2] + ".exe").toFile();
+                exe = local.isFile() ? local.getAbsolutePath() : null;   // 설치 직후 이 화면의 PATH에 아직 없을 때
+            }
             if (exe == null || !new File(exe).isAbsolute()) {
                 continue;
             }
@@ -177,6 +181,71 @@ public final class AgentLauncher {
         } catch (IOException | InterruptedException e) {
             res.put("code", 1);
             res.put("output", "터미널을 열지 못했어요 (" + e.getMessage() + "). 터미널에서 직접 실행하세요:\n" + plan.manual);
+        }
+        return res;
+    }
+
+    /** 공식 설치 명령 (고정값. 화면에서 받은 문자열은 명령에 넣지 않는다): id, 화면 이름, macOS·Linux, Windows */
+    static final String[][] INSTALL = {
+            {"claude", "Claude Code", "curl -fsSL https://claude.ai/install.sh | bash", "irm https://claude.ai/install.ps1 | iex"},
+            {"codex", "Codex", "npm install -g @openai/codex", "npm install -g @openai/codex"},
+            {"gemini", "Gemini CLI", "npm install -g @google/gemini-cli", "npm install -g @google/gemini-cli"},
+    };
+
+    /** AI 도구 공식 설치 명령을 새 터미널에서 실행한다. 설치·로그인은 사람이 터미널에서 지켜본다 */
+    public Map<String, Object> install(String toolId) {
+        Map<String, Object> res = new LinkedHashMap<String, Object>();
+        String[] t = null;
+        for (String[] x : INSTALL) {
+            if (x[0].equals(toolId)) {
+                t = x;
+            }
+        }
+        if (t == null) {
+            res.put("code", 1);
+            res.put("output", "모르는 도구: " + toolId);
+            return res;
+        }
+        String cmd = isWindows() ? t[3] : t[2];
+        try {
+            Path runDir = env.kitDir().resolve("run").resolve("install-" + new SimpleDateFormat("yyyyMMdd-HHmmss-SSS").format(new Date()));
+            Files.createDirectories(runDir);
+            List<String> command;
+            if (isWindows()) {
+                Path script = runDir.resolve("install.ps1");
+                String ps = "Write-Host '팀 AI 키트: " + t[1] + " 설치' -ForegroundColor Cyan\r\nWrite-Host '> " + cmd.replace("'", "''") + "'\r\n"
+                        + cmd + "\r\nWrite-Host ''\r\nWrite-Host '설치가 끝나면 키트 화면에서 [다시 확인]을 누르세요. 처음 한 번은 여기서 " + t[0] + " 를 실행해 로그인하세요.' -ForegroundColor Cyan\r\n";
+                byte[] body = ps.getBytes(StandardCharsets.UTF_8);
+                byte[] withBom = new byte[body.length + 3];
+                withBom[0] = (byte) 0xEF;
+                withBom[1] = (byte) 0xBB;
+                withBom[2] = (byte) 0xBF;
+                System.arraycopy(body, 0, withBom, 3, body.length);
+                Files.write(script, withBom);
+                command = Arrays.asList("cmd", "/c", "start", "\"팀 AI 키트\"", "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-File", script.toString());
+            } else {
+                Path script = runDir.resolve("install.sh");
+                String sh = "#!/bin/bash\nprintf '\\033[36m팀 AI 키트: %s 설치\\033[0m\\n> %s\\n' " + shQuote(t[1]) + " " + shQuote(cmd) + "\n"
+                        + cmd + "\necho\nprintf '\\033[36m설치가 끝나면 키트 화면에서 [다시 확인]을 누르세요. 처음 한 번은 새 터미널에서 %s 를 실행해 로그인하세요.\\033[0m\\n' " + shQuote(t[0]) + "\n";
+                Files.write(script, sh.getBytes(StandardCharsets.UTF_8));
+                String sp = script.toString();
+                if (sp.contains("\"") || sp.contains("'") || sp.contains("\\")) {
+                    throw new IOException("홈 폴더 경로에 따옴표가 있어 터미널을 열 수 없어요");
+                }
+                command = isMac()
+                        ? Arrays.asList("osascript", "-e", "tell application \"Terminal\" to activate",
+                                "-e", "tell application \"Terminal\" to do script \"bash '" + sp + "'\"")
+                        : Arrays.asList("x-terminal-emulator", "-e", "bash", sp);
+            }
+            Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
+            if (p.waitFor(10, java.util.concurrent.TimeUnit.SECONDS) && p.exitValue() != 0) {
+                throw new IOException("종료 코드 " + p.exitValue());
+            }
+            res.put("code", 0);
+            res.put("output", "터미널에서 " + t[1] + " 설치를 시작했어요. 끝나면 [다시 확인]을 누르세요.");
+        } catch (IOException | InterruptedException e) {
+            res.put("code", 1);
+            res.put("output", "터미널을 열지 못했어요 (" + e.getMessage() + "). 터미널에서 직접 실행하세요:\n" + cmd);
         }
         return res;
     }

@@ -130,4 +130,68 @@ public final class ChangeSummary {
         }
         return out;
     }
+
+    /**
+     * from 다음 버전부터 to까지 CHANGELOG 절을 모두 (여러 버전을 건너뛰어도 중간 소식을 빠뜨리지 않는다).
+     * 절이 둘 이상이면 각 절 앞에 버전 줄을 붙인다. 되돌리기처럼 범위가 없으면 to 절 하나.
+     */
+    public static List<String> changelogBetween(Path repo, String from, String to) throws IOException {
+        int[] f = parseVersion(from), t = parseVersion(to);
+        Path file = repo.resolve("CHANGELOG.md");
+        if (f == null || t == null || compare(f, t) >= 0 || !Files.exists(file)) {
+            return changelogSection(repo, to);
+        }
+        List<String> heads = new ArrayList<String>();
+        List<List<String>> bodies = new ArrayList<List<String>>();
+        List<String> cur = null;
+        for (String line : new String(Files.readAllBytes(file), StandardCharsets.UTF_8).split("\\R")) {
+            if (line.startsWith("## ")) {
+                int[] v = parseVersion(line.substring(3));
+                cur = null;
+                if (v != null && compare(v, f) > 0 && compare(v, t) <= 0) {
+                    cur = new ArrayList<String>();
+                    heads.add(line.substring(3).trim());
+                    bodies.add(cur);
+                }
+                continue;
+            }
+            if (cur != null && !line.trim().isEmpty()) {
+                cur.add(line);
+            }
+        }
+        List<String> out = new ArrayList<String>();
+        for (int i = 0; i < heads.size(); i++) {
+            if (heads.size() > 1) {
+                out.add("[" + heads.get(i) + "]");
+                for (String b : bodies.get(i)) {
+                    out.add("  " + b);
+                }
+            } else {
+                out.addAll(bodies.get(i));
+            }
+        }
+        return out;
+    }
+
+    private static final java.util.regex.Pattern VERSION = java.util.regex.Pattern.compile("v?(\\d+)\\.(\\d+)\\.(\\d+)");
+
+    static int[] parseVersion(String s) {
+        if (s == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = VERSION.matcher(s.trim());
+        if (!m.lookingAt()) {
+            return null;
+        }
+        return new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))};
+    }
+
+    private static int compare(int[] a, int[] b) {
+        for (int i = 0; i < 3; i++) {
+            if (a[i] != b[i]) {
+                return a[i] < b[i] ? -1 : 1;
+            }
+        }
+        return 0;
+    }
 }

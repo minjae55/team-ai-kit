@@ -224,11 +224,12 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
         <div class="ask-box"><textarea id="chatInput" rows="2" placeholder="예) 이 쿼리 왜 느려? / 부품에 제조사 필드 추가해줘 (Enter 실행, Shift+Enter 줄바꿈)"></textarea>
           <button class="primary" id="chatSend" onclick="sendChat()">실행</button><button class="ghost" id="chatStop" onclick="stopChat()" style="display:none">멈추기</button></div>
         <div class="ask-opts">
-          <input id="chatDir" list="chatDirs" placeholder="프로젝트 폴더" title="AI가 일할 폴더"><datalist id="chatDirs"></datalist>
+          <input id="chatDir" list="chatDirs" placeholder="프로젝트 폴더 (오른쪽 버튼으로 고르기)" title="AI가 일할 폴더"><datalist id="chatDirs"></datalist>
+          <button class="ghost" onclick="pickFolder(this)" title="폴더 고르기 창 열기">📁 폴더 고르기</button>
           <select id="chatTool" title="실행 도구" onchange="chatToolChanged()"></select>
           <select id="chatMode" title="AI에게 허용할 것"><option value="read">읽기만</option><option value="edit">파일 수정 허용</option><option value="test">파일 수정·테스트 실행 허용</option></select>
         </div>
-        <div class="mut" id="chatNote" style="margin-top:8px"></div></section>
+        <div class="mut" id="chatNote" style="margin-top:8px"></div><div id="chatSetup"></div></section>
       <section class="panel quick"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>빠른 실행</h2><button class="ghost" onclick="go('library')">전체 보기 →</button></div>
         <div class="quick-grid" id="tiles"></div></section>
       <div class="grid">
@@ -684,11 +685,34 @@ function chatInit() {
   sel.value = opts.some(o => o[0] === cur) ? cur : (opts[0] || [""])[0];
   chatToolChanged();
 }
+async function pickFolder(btn) {
+  btn.disabled = true; const old = btn.textContent; btn.textContent = "고르는 중…";
+  try {
+    const r = await api("/api/pick-folder", {});
+    if (r.code !== 0) toast("⚠️ 폴더 고르기", r.output);
+    else if (r.path) { $("chatDir").value = r.path; localStorage.setItem("chatDir", r.path); }
+  } catch (e) { toast("⚠️ 폴더 고르기", e.message); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+async function installAgent(tool, btn) {
+  btn.disabled = true;
+  try { const r = await api("/api/install-agent", {tool}); toast((r.code === 0 ? "✅ " : "⚠️ ") + "AI 도구 설치", r.output); }
+  catch (e) { toast("⚠️ AI 도구 설치", e.message); }
+  finally { btn.disabled = false; }
+}
 function chatToolChanged() {
   const screen = $("chatTool").value === "screen";
   $("chatMode").disabled = !screen;
   $("chatMode").title = screen ? "AI에게 허용할 것" : "터미널에서는 권한을 그때그때 직접 확인해요";
-  $("chatNote").textContent = !$("chatTool").value ? "Claude Code, Codex, Gemini CLI 중 하나를 설치하면 여기서 바로 실행할 수 있어요."
+  $("chatSetup").innerHTML = $("chatTool").value ? "" : `<div style="margin-top:10px;padding:14px 16px;border:1px dashed #c9d9ff;border-radius:16px;background:#f7faff">
+      <b>이 PC에 AI 도구가 없어요.</b> <span class="sub">버튼을 누르면 터미널이 열리고 공식 설치 명령이 실행돼요. 끝나면 [다시 확인]을 누르세요.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="primary" onclick="installAgent('claude', this)">Claude Code 설치 (추천)</button>
+        <button class="ghost" onclick="installAgent('codex', this)" title="Node.js(npm)가 필요해요">Codex 설치</button>
+        <button class="ghost" onclick="installAgent('gemini', this)" title="Node.js(npm)가 필요해요">Gemini CLI 설치</button>
+        <button onclick="load()">다시 확인</button></div>
+      <div class="mut" style="margin-top:8px">처음 한 번은 터미널에서 <code>claude</code>를 실행해 로그인해야 해요. Codex·Gemini CLI는 Node.js가 있어야 설치돼요.</div></div>`;
+  $("chatNote").textContent = !$("chatTool").value ? ""
     : screen ? "이 화면에서는 중간에 권한을 물을 수 없어서 권한 단계를 미리 골라요. 비밀값 파일 읽기, git push, 삭제·외부 접속 명령은 어느 단계에서도 막아요."
     : "새 터미널 창에서 AI가 이 요청으로 시작해요. 파일 수정·명령 실행 권한은 터미널에서 직접 확인해요.";
 }

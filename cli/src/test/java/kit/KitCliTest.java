@@ -152,6 +152,31 @@ class KitCliTest {
     }
 
     @Test
+    void 여러_버전을_건너뛰어도_중간_버전_CHANGELOG까지_보여_준다() throws IOException {
+        assertEquals(0, kit("install"));
+        write(origin.resolve("CHANGELOG.md"), "# 변경 기록\n\n## v0.2.0 (2026-11-27)\n- 둘째 소식\n");
+        commitAndTag("v0.2.0");
+        write(origin.resolve("CHANGELOG.md"), "# 변경 기록\n\n## v0.3.0 (2026-11-28)\n- 셋째 소식\n\n## v0.2.0 (2026-11-27)\n- 둘째 소식\n\n## v0.1.0\n- 첫 버전\n");
+        commitAndTag("v0.3.0");
+
+        assertEquals(0, kit("sync"));
+        String out = output();
+        assertTrue(out.contains("바뀐 내용 (v0.1.0 → v0.3.0)"), out);
+        assertTrue(out.contains("[v0.3.0 (2026-11-28)]") && out.contains("- 셋째 소식"), out);
+        assertTrue(out.contains("[v0.2.0 (2026-11-27)]") && out.contains("- 둘째 소식"), "건너뛴 버전 소식도");
+        assertTrue(out.indexOf("셋째 소식") < out.indexOf("둘째 소식"), "최신부터");
+        assertFalse(out.contains("첫 버전"), "이미 받은 버전은 빼기");
+    }
+
+    @Test
+    void AI_도구_설치는_정해진_도구만_받는다() {
+        kit.core.KitEnv env = new kit.core.KitEnv(tmp.resolve("inst-home"), "unused");
+        java.util.Map<String, Object> r = new kit.ui.AgentLauncher(env).install("claude; rm -rf ~");
+        assertEquals(1, r.get("code"));
+        assertTrue(String.valueOf(r.get("output")).contains("모르는 도구"));
+    }
+
+    @Test
     void sync_tells_when_kit_command_itself_changed() throws IOException {
         assertEquals(0, kit("install"));
         write(origin.resolve("install.sh"), "#!/usr/bin/env bash\necho new\n");

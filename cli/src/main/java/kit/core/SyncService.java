@@ -142,7 +142,7 @@ public final class SyncService {
             selfNote = "kit 명령 자체가 바뀌었습니다. 적용하려면: ~/.kit/repo/install.sh";
         }
 
-        List<String> notes = versionChanged ? ChangeSummary.changelogSection(env.repoDir(), ver) : Collections.<String>emptyList();
+        List<String> notes = versionChanged ? ChangeSummary.changelogBetween(env.repoDir(), beforeVersion, ver) : Collections.<String>emptyList();
         print(o, beforeVersion, ver, changes, notes, selfNote);
         return 0;
     }

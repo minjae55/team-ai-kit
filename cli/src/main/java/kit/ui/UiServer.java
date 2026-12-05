@@ -54,7 +54,7 @@ public final class UiServer {
     public int start(int port) throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.createContext("/", this::handle);
-        server.setExecutor(Executors.newSingleThreadExecutor());
+        server.setExecutor(Executors.newFixedThreadPool(4));   // 폴더 고르기 창처럼 기다리는 요청이 있어도 화면이 멈추지 않게
         server.start();
         return server.getAddress().getPort();
     }
@@ -182,6 +182,23 @@ public final class UiServer {
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 res.put("code", ChatRunner.stop(String.valueOf(form.get("id"))) ? 0 : 1);
                 json(ex, 200, res);
+                return;
+            }
+            if ("/api/pick-folder".equals(path)) {
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                try {
+                    String picked = FolderPicker.pick();
+                    res.put("code", 0);
+                    res.put("path", picked == null ? "" : picked);
+                } catch (IOException | InterruptedException e) {
+                    res.put("code", 1);
+                    res.put("output", e.getMessage());
+                }
+                json(ex, 200, res);
+                return;
+            }
+            if ("/api/install-agent".equals(path)) {
+                json(ex, 200, new AgentLauncher(env).install(form.get("tool")));
                 return;
             }
             if ("/api/run".equals(path)) {
