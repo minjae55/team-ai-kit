@@ -43,6 +43,13 @@ public class DoctorCommand extends Common implements Callable<Integer> {
             warn("설치 기록이 없습니다 → kit install");
         } else {
             ok("설치 기록: 키트 " + lock.version + " (" + lock.commit + "), 방식 " + lock.mode);
+            String running = kit.KitCommand.class.getPackage().getImplementationVersion();
+            if (kit.core.SelfUpdate.outdated(env)) {
+                warn("kit 실행 파일(" + kit.core.SelfUpdate.jarVersion(env.kitDir().resolve("bin").resolve("kit.jar"))
+                        + ")이 설치 버전보다 오래됐습니다. kit 화면을 모두 끄고 → kit sync");
+            } else if (running != null) {
+                ok("kit 실행 파일 v" + running);
+            }
             if (repo) {
                 String latest = Git.latestTag(env.repoDir());
                 if (latest != null && !latest.equals(lock.version)) {

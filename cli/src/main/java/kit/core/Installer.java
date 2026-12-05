@@ -102,8 +102,8 @@ public final class Installer {
                 continue;
             }
             if (exists) {
-                if (!copy && isLinkTo(target, src)) {
-                    nowManaged.add(name);
+                if (!copy && isLinkTo(target, src) || copy && sameTree(src, target)) {
+                    nowManaged.add(name);   // 이미 같으면 다시 깔지 않는다 (sync 출력이 바뀐 것만 보이게)
                     continue;
                 }
                 if (!deleteManaged(target, lock.mode)) {
@@ -229,6 +229,31 @@ public final class Installer {
         for (Path p : paths) {
             Files.delete(p);
         }
+    }
+
+    /** 복사본이 원본과 파일 목록·내용까지 같은지 */
+    static boolean sameTree(Path src, Path dst) throws IOException {
+        if (!Files.isDirectory(src) || !Files.isDirectory(dst, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        List<String> a = new ArrayList<String>(), b = new ArrayList<String>();
+        try (Stream<Path> s = Files.walk(src)) {
+            s.filter(Files::isRegularFile).forEach(p -> a.add(src.relativize(p).toString()));
+        }
+        try (Stream<Path> s = Files.walk(dst)) {
+            s.filter(Files::isRegularFile).forEach(p -> b.add(dst.relativize(p).toString()));
+        }
+        java.util.Collections.sort(a);
+        java.util.Collections.sort(b);
+        if (!a.equals(b)) {
+            return false;
+        }
+        for (String f : a) {
+            if (!java.util.Arrays.equals(Files.readAllBytes(src.resolve(f)), Files.readAllBytes(dst.resolve(f)))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void copyTree(Path src, Path dst) throws IOException {

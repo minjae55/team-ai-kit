@@ -93,7 +93,8 @@ public final class SyncService {
             }
         }
 
-        boolean cliChanged = ChangeSummary.cliChanged(env.repoDir(), beforeCommit, toRef);
+        // 버전이 같아도 kit 실행 파일이 옛 버전에 머물러 있으면(지난 교체 실패) 다시 교체한다
+        boolean cliChanged = ChangeSummary.cliChanged(env.repoDir(), beforeCommit, toRef) || SelfUpdate.outdated(env);
         List<String> changes = new ArrayList<String>();
         if (!o.dryRun && WindowsShortcut.ensure(env)) {
             changes.add("시작 메뉴에 '팀 AI 키트' 바로가기를 만들었습니다");
@@ -129,8 +130,12 @@ public final class SyncService {
         String selfNote = null;
         if (cliChanged && SelfUpdate.installedByScript(env)) {
             if (o.quiet) {
-                SelfUpdate.background(env);
-                selfNote = "kit 명령은 뒤에서 업데이트 중";
+                try {
+                    SelfUpdate.background(env);
+                    selfNote = "kit 명령은 뒤에서 업데이트 중";
+                } catch (java.io.IOException e) {
+                    selfNote = "kit 명령 업데이트 실패 (다음 업데이트 때 다시 시도): " + e.getMessage();
+                }
             } else {
                 String err = SelfUpdate.now(env);
                 selfNote = err != null ? "kit 명령 업데이트 실패: " + err + " → ~/.kit/repo/install.sh"

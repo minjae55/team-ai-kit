@@ -176,6 +176,45 @@ class KitCliTest {
         assertTrue(String.valueOf(r.get("output")).contains("모르는 도구"));
     }
 
+    static void fakeJar(Path jar, String version) throws IOException {
+        Files.createDirectories(jar.getParent());
+        java.util.jar.Manifest m = new java.util.jar.Manifest();
+        m.getMainAttributes().put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
+        m.getMainAttributes().put(java.util.jar.Attributes.Name.IMPLEMENTATION_VERSION, version);
+        try (java.util.jar.JarOutputStream o = new java.util.jar.JarOutputStream(Files.newOutputStream(jar), m)) {
+            o.flush();
+        }
+    }
+
+    @Test
+    void kit_실행_파일이_옛_버전에_머물면_알아챈다() throws IOException {
+        kit.core.KitEnv env = new kit.core.KitEnv(tmp.resolve("old-home"), "unused");
+        Path bin = env.kitDir().resolve("bin");
+        fakeJar(env.repoDir().resolve("dist/kit.jar"), "0.21.0");
+        fakeJar(bin.resolve("kit.jar"), "0.18.0");
+        assertEquals("0.18.0", kit.core.SelfUpdate.jarVersion(bin.resolve("kit.jar")));
+        assertTrue(kit.core.SelfUpdate.outdated(env), "설치 기록과 상관없이 실행 파일 버전으로 판단");
+        fakeJar(bin.resolve("kit.jar.new"), "0.21.0");
+        assertFalse(kit.core.SelfUpdate.outdated(env), "교체 대기 중이면 오래된 것으로 보지 않음");
+        Files.delete(bin.resolve("kit.jar.new"));
+        fakeJar(bin.resolve("kit.jar"), "0.21.0");
+        assertFalse(kit.core.SelfUpdate.outdated(env));
+    }
+
+    @Test
+    void 복사_방식에서_바뀐_게_없으면_다시_복사하지_않는다() throws IOException {
+        assertEquals(0, kit("install", "--copy"));
+        captured.reset();
+        assertEquals(0, kit("sync"));
+        assertFalse(output().contains("스킬 복사"), output());
+        write(origin.resolve("kit/skills/incident-analysis/SKILL.md"), "---\nname: incident-analysis\ndescription: test v2\n---\n");
+        commitAndTag("v0.1.1");
+        captured.reset();
+        assertEquals(0, kit("sync"));
+        assertTrue(output().contains("스킬 복사 incident-analysis"), "바뀐 스킬만 다시 복사");
+        assertTrue(new String(Files.readAllBytes(home.resolve(".claude/skills/incident-analysis/SKILL.md")), StandardCharsets.UTF_8).contains("test v2"));
+    }
+
     @Test
     void sync_tells_when_kit_command_itself_changed() throws IOException {
         assertEquals(0, kit("install"));

@@ -75,6 +75,36 @@ public final class SelfUpdate {
                 .redirectErrorStream(true).redirectOutput(new File("/dev/null")).start();
     }
 
+    /** jar 안의 Implementation-Version (없거나 못 읽으면 null) */
+    public static String jarVersion(Path jar) {
+        if (!Files.isRegularFile(jar)) {
+            return null;
+        }
+        try (java.util.jar.JarFile j = new java.util.jar.JarFile(jar.toFile())) {
+            java.util.jar.Manifest m = j.getManifest();
+            return m == null ? null : m.getMainAttributes().getValue("Implementation-Version");
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 설치된 kit 실행 파일이 받아 둔 저장소의 dist/kit.jar보다 오래됐는지.
+     * 교체가 한 번 실패하면 설치 기록만 새 버전이 되고 kit은 옛 버전에 머물 수 있어서, sync 때마다 이걸로 다시 맞춘다.
+     * Windows에서 교체 대기 중(kit.jar.new가 같은 버전)이면 오래된 것으로 보지 않는다.
+     */
+    public static boolean outdated(KitEnv env) {
+        if (!installedByScript(env)) {
+            return false;
+        }
+        String want = jarVersion(distJar(env));
+        if (want == null) {
+            return false;
+        }
+        Path bin = env.kitDir().resolve("bin");
+        return !want.equals(jarVersion(bin.resolve("kit.jar"))) && !want.equals(jarVersion(bin.resolve("kit.jar.new")));
+    }
+
     public static Path distJar(KitEnv env) {
         return env.repoDir().resolve("dist").resolve("kit.jar");
     }
@@ -98,7 +128,11 @@ public final class SelfUpdate {
      */
     private static void installWindows(Path jar, Path cli, Path bin) throws IOException {
         Path next = bin.resolve("kit.jar.new");
-        Files.copy(jar, next, StandardCopyOption.REPLACE_EXISTING);
+        try {
+            Files.copy(jar, next, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException busy) {
+            throw new IOException("kit.jar.new를 쓸 수 없습니다 (켜져 있는 kit 화면이 쓰는 중일 수 있음). kit 화면을 모두 끄고 다시 kit sync 하세요");
+        }
         try {
             Files.move(next, bin.resolve("kit.jar"), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException locked) {
