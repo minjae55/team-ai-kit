@@ -3,7 +3,7 @@
 # 회사·팀 키트 저장소에서 받으려면: $env:KIT_REPO = "<저장소 주소>"; irm .../get.ps1 | iex
 #   (비공개 저장소는 git 로그인이 필요하다. Git for Windows의 Git Credential Manager가 브라우저 로그인 창을 띄운다)
 # 키트 레포를 %USERPROFILE%\.kit\repo 에 git으로 받고(이미 있으면 최신으로), Git Bash로 install.sh 를 실행한다.
-# AI 가 대신 실행할 때(질문 없이): $env:KIT_NO_UI = "1"; irm .../get.ps1 | iex
+# 끝나면 키트 화면을 뒤에서 띄운다. 화면 없이 설치만 하려면: $env:KIT_NO_UI = "1"; irm .../get.ps1 | iex
 $ErrorActionPreference = 'Stop'
 function Fail($msg) { Write-Host "[오류] $msg" -ForegroundColor Red; exit 1 }
 function Slug($url) { ($url.Trim() -replace '\.git$', '' -replace '/$', '') -replace '^.*[:/]([^/:]+)/([^/]+)$', '$1/$2' }
