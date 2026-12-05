@@ -19,7 +19,7 @@
    - 사람 없이 실행되므로 PATH와 자동 업데이트 질문은 건너뛴다. 끝나면 결과의 점검 줄(오류·경고 수)을 알린다
 4. PATH 등록 (동의 후): 셸 설정 파일(zsh는 `~/.zshrc`, bash는 `~/.bashrc`)에 `export PATH="$HOME/.kit/bin:$PATH"  # team-ai-kit` 한 줄 추가
 5. 자동 업데이트·사용 기록 (동의 후): `~/.kit/bin/kit auto on` (`~/.claude/settings.json`에 키트 훅 추가, 백업함)
-6. 마무리: `~/.kit/bin/kit list`로 설치된 스킬을 보여 주고, `~/.kit/bin/kit ui --background`로 화면을 띄운다. 브라우저가 열리고, 출력된 주소도 알린다 (뒤에서 계속 켜져 있으니 기다리지 않는다)
+6. 마무리: `~/.kit/bin/kit list`로 설치된 스킬을 보여 주고, `~/.kit/bin/kit ui --background`로 화면을 띄운다. 설정을 바꾸지 않으니 묻지 않고 바로 실행한다. 브라우저가 열리고, 출력된 주소도 알린다 (뒤에서 계속 켜져 있으니 기다리지 않는다)
 
 ## Windows
 설치 스크립트가 bash 용이라 `get.ps1`이 Git Bash를 찾아 대신 실행한다.
@@ -31,7 +31,7 @@
 4. PATH 등록 (동의 후, PowerShell): `[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";$env:USERPROFILE\.kit\bin", "User")`
    - 새 터미널부터 PowerShell·CMD에서 `kit` 명령을 쓸 수 있다 (`kit.cmd`)
 5. 자동 업데이트·사용 기록 (동의 후): `& "$env:USERPROFILE\.kit\bin\kit.cmd" auto on`
-6. 마무리: `& "$env:USERPROFILE\.kit\bin\kit.cmd" list`로 설치된 스킬을 보여 주고, `& "$env:USERPROFILE\.kit\bin\kit.cmd" ui --background`로 화면을 띄운다. 브라우저가 열리고, 출력된 주소도 알린다 (뒤에서 계속 켜져 있으니 기다리지 않는다)
+6. 마무리: `& "$env:USERPROFILE\.kit\bin\kit.cmd" list`로 설치된 스킬을 보여 주고, `& "$env:USERPROFILE\.kit\bin\kit.cmd" ui --background`로 화면을 띄운다. 설정을 바꾸지 않으니 묻지 않고 바로 실행한다. 브라우저가 열리고, 출력된 주소도 알린다 (뒤에서 계속 켜져 있으니 기다리지 않는다)
 
 ## 공통
 - 새 AI 세션부터 스킬이 적용된다고 안내한다

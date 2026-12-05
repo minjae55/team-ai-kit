@@ -23,7 +23,9 @@ public class UiCommand extends Common implements Callable<Integer> {
     @Override
     public Integer call() throws Exception {
         KitEnv env = env();
-        if (background) {
+        // AI 도구가 실행하면(터미널 창 없음) 명령이 끝날 때 화면도 같이 꺼져 링크가 안 열린다 → 알아서 뒤에서 띄운다.
+        // 사람이 터미널·시작 메뉴에서 열면 지금처럼 창에 붙어 있다. 다시 켜기·뒤에서 띄운 서버 자신(KIT_UI_TOKEN)은 그대로
+        if (background || (System.console() == null && System.getenv("KIT_UI_TOKEN") == null)) {
             return startInBackground(env);
         }
         String keep = System.getenv("KIT_UI_TOKEN");   // 업데이트 뒤 다시 켤 때: 같은 열쇠로, 포트가 빌 때까지 잠깐 기다린다
