@@ -47,6 +47,53 @@ public final class Usage {
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
 
+    /** 최근 days일 동안 스킬을 쓴 세션 id들 */
+    public java.util.Set<String> sessions(int days) throws IOException {
+        java.util.Set<String> out = new java.util.LinkedHashSet<String>();
+        if (!Files.exists(file)) {
+            return out;
+        }
+        Instant since = Instant.now().minus(Duration.ofDays(days));
+        try (BufferedReader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                try {
+                    JsonNode n = JSON.readTree(line);
+                    String s = n.path("session").asText("");
+                    if (!s.isEmpty() && !Instant.parse(n.path("time").asText()).isBefore(since)) {
+                        out.add(s);
+                    }
+                } catch (RuntimeException | IOException ignored) {
+                    // 깨진 줄은 건너뛴다
+                }
+            }
+        }
+        return out;
+    }
+
+    /** 그 스킬을 마지막으로 쓴 세션 id. 기록이 없으면 null */
+    public String lastSession(String skill) throws IOException {
+        if (!Files.exists(file)) {
+            return null;
+        }
+        String found = null;
+        try (BufferedReader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                try {
+                    JsonNode n = JSON.readTree(line);
+                    String s = n.path("session").asText("");
+                    if (skill.equals(n.path("skill").asText("")) && !s.isEmpty()) {
+                        found = s;
+                    }
+                } catch (RuntimeException | IOException ignored) {
+                    // 깨진 줄은 건너뛴다
+                }
+            }
+        }
+        return found;
+    }
+
     /** 스킬별 사용 요약: 최근 days일 횟수, 마지막 사용 시각(기간 무관) */
     public static final class Stat {
         public int count;

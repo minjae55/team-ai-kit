@@ -38,7 +38,7 @@ class KitCliTest {
         git(origin, "init", "--quiet", "-b", "main");
         git(origin, "config", "user.email", "test@example.com");
         git(origin, "config", "user.name", "test");
-        write(origin.resolve("kit/skills/incident-analysis/SKILL.md"), "---\nname: incident-analysis\ndescription: test\n---\n");
+        write(origin.resolve("kit/skills/incident-analysis/SKILL.md"), "---\nname: incident-analysis\ndescription: test\n---\n> 이름: 장애 원인 분석\n");
         write(origin.resolve("kit/context/AGENTS.md"), "# 팀 공통 원칙\n- 운영에는 읽기만 한다\n");
         commitAndTag("v0.1.0");
 
@@ -304,6 +304,57 @@ class KitCliTest {
     }
 
     @Test
+    void rate는_가장_최근_사용_세션에_평가를_남기고_recap이_한_줄로_요약한다() throws IOException {
+        assertEquals(0, kit("install"));
+        java.time.Instant now = java.time.Instant.now();
+        String old = now.minus(java.time.Duration.ofDays(20)).toString();
+        String recent = now.minus(java.time.Duration.ofDays(1)).toString();
+        write(home.resolve(".kit/usage.jsonl"),
+                "{\"time\":\"" + old + "\",\"skill\":\"incident-analysis\",\"session\":\"s0\"}\n"
+                + "{\"time\":\"" + recent + "\",\"skill\":\"incident-analysis\",\"session\":\"s1\"}\n"
+                + "{\"time\":\"" + recent + "\",\"skill\":\"incident-analysis\",\"session\":\"s2\"}\n");
+
+        assertEquals(2, kit("rate", "incident-analysis", "최고"), "정해진 평가만 받음");
+        assertEquals(0, kit("rate", "/incident-analysis", "좋음", "--note", "원인 바로 찾음"));
+        assertTrue(output().contains("평가를 남겼습니다: incident-analysis 좋음"), output());
+        com.fasterxml.jackson.databind.JsonNode r = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(home.resolve(".kit/ratings.json").toFile());
+        assertEquals("up", r.path("s2").path("rating").asText(), "가장 최근 사용 세션에 남김: " + r);
+        assertEquals("원인 바로 찾음", r.path("s2").path("note").asText());
+
+        captured.reset();
+        assertEquals(0, kit("recap"));
+        String line = output().trim();
+        assertTrue(line.startsWith("[팀 AI 키트] 지난 7일: 팀 스킬 2번 (장애 원인 분석 2)"), "한국어 이름으로: " + line);
+        assertTrue(line.contains("평가 좋음 1 별로 0 틀림 0 (평가 안 한 대화 1개)"), line);
+        assertFalse(line.contains("안 쓴 스킬"), "다 썼으면 말하지 않음: " + line);
+
+        // 훅(sync --quiet, recap --hook)은 몇 시간에 한 번만 요약을 낸다
+        captured.reset();
+        assertEquals(0, kit("sync", "--quiet"));
+        assertTrue(output().contains("[팀 AI 키트] 지난 7일"), output());
+        captured.reset();
+        assertEquals(0, kit("recap", "--hook"));
+        assertFalse(output().contains("지난 7일"), "방금 보여 줬으면 조용히: " + output());
+        Path mark = home.resolve(".kit/recap-shown");
+        Files.setLastModifiedTime(mark, java.nio.file.attribute.FileTime.from(
+                now.minus(java.time.Duration.ofHours(kit.command.RecapCommand.EVERY_HOURS + 1))));
+        captured.reset();
+        assertEquals(0, kit("recap", "--hook"));
+        assertTrue(output().contains("지난 7일"), "간격이 지나면 다시: " + output());
+    }
+
+    @Test
+    void 사용_기록이_없으면_요약을_내지_않는다() {
+        assertEquals(0, kit("install"));
+        captured.reset();
+        assertEquals(0, kit("sync", "--quiet"));
+        assertFalse(output().contains("지난 7일"), output());
+        assertEquals(0, kit("rate", "incident-analysis", "별로"));
+        assertTrue(output().contains("별로"), "기록 없는 도구에서도 남김: " + output());
+    }
+
+    @Test
     void export_builds_web_bundles_and_reports_changed_skills() throws Exception {
         assertEquals(0, kit("install"));
         Path out = tmp.resolve("export");
@@ -404,6 +455,8 @@ class KitCliTest {
         assertTrue(on.contains("echo mine"), "직접 만든 훅 유지");
         assertTrue(on.contains("\"SessionStart\"") && on.contains("\"matcher\" : \"startup\"") && on.contains("sync --quiet --if-older-than 6h"));
         assertTrue(on.contains("\"matcher\" : \"Skill\"") && on.contains("\"UserPromptExpansion\"") && on.contains("track --tool claude"));
+        assertTrue(on.contains("\"UserPromptSubmit\"") && on.contains("recap --hook") && on.contains("-mmin -" + kit.command.RecapCommand.EVERY_HOURS * 60),
+                "대화 중 요약 훅: " + on);
         assertTrue(Files.exists(home.resolve(".claude/settings.json.kit-backup")));
         assertEquals(0, kit("auto", "on"));
         String twice = ManagedBlock.read(settings);
@@ -415,6 +468,24 @@ class KitCliTest {
         assertFalse(off.contains(".kit/bin/kit"));
         assertTrue(off.contains("echo mine") && off.contains("\"theme\" : \"dark\""));
         assertFalse(off.contains("SessionStart"), "비게 된 이벤트는 정리");
+    }
+
+    @Test
+    void 옛_버전에서_켠_훅은_sync_때_새_훅이_더해진다() throws IOException {
+        assertEquals(0, kit("install"));
+        Path settings = home.resolve(".claude/settings.json");
+        String kitBin = home.resolve(".kit/bin/kit").toString().replace('\\', '/');
+        write(settings, "{\"hooks\":{"
+                + "\"SessionStart\":[{\"matcher\":\"startup\",\"hooks\":[{\"type\":\"command\",\"command\":\"'" + kitBin + "' sync --quiet\"}]}],"
+                + "\"PostToolUse\":[{\"matcher\":\"Skill\",\"hooks\":[{\"type\":\"command\",\"command\":\"'" + kitBin + "' track\"}]}]}}");
+        assertEquals(0, kit("sync"));
+        String after = ManagedBlock.read(settings);
+        assertTrue(after.contains("\"UserPromptSubmit\"") && after.contains("recap --hook"), after);
+        assertEquals(after.indexOf("sync --quiet"), after.lastIndexOf("sync --quiet"), "옛 훅은 바뀌고 겹치지 않음");
+
+        write(settings, "{\"theme\":\"dark\"}");
+        assertEquals(0, kit("sync"));
+        assertFalse(ManagedBlock.read(settings).contains("UserPromptSubmit"), "auto 를 안 켠 사람은 건드리지 않음");
     }
 
     @Test

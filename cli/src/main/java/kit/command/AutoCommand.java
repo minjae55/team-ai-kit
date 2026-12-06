@@ -27,6 +27,7 @@ public class AutoCommand implements Runnable {
             stdout.println("자동 업데이트와 사용 기록을 켰습니다 (~/.claude/settings.json 에 키트 훅 추가, 처음 바꿀 때 settings.json.kit-backup 으로 백업)");
             stdout.println("  - Claude 세션을 열 때 6시간에 한 번 kit sync (바뀐 게 있으면 세션에 한 줄 알림)");
             stdout.println("  - 스킬을 쓰면 ~/.kit/usage.jsonl 에 기록 (요청 내용은 남기지 않음)");
+            stdout.println("  - " + RecapCommand.EVERY_HOURS + "시간에 한 번 지난 7일 스킬 사용 요약을 대화에 한 줄 띄움");
             stdout.println("끄려면: kit auto off");
             return 0;
         }

@@ -16,6 +16,8 @@ import java.util.Iterator;
  * - SessionStart(startup): kit sync --quiet --if-older-than 6h  → 세션을 열 때 자동 업데이트 (바뀌면 한 줄이 AI 맥락에 들어감)
  * - PostToolUse(Skill): kit track  → AI가 스킬을 쓰면 사용 기록
  * - UserPromptExpansion: kit track  → 사람이 /스킬이름 으로 직접 부르면 사용 기록 (Skill 도구를 거치지 않아서 따로 받음)
+ * - UserPromptSubmit: kit recap --hook  → 대화가 길게 이어져도 몇 시간에 한 번 지난 7일 사용 요약을 AI 맥락에 넣음.
+ *   매 요청마다 java 를 띄우지 않게, 표시 파일이 최근이면 셸에서 바로 끝낸다
  * 다른 설정과 사람이 만든 훅은 건드리지 않고, 처음 바꾸기 전에 settings.json.kit-backup 으로 백업한다.
  */
 public final class ClaudeHooks {
@@ -43,6 +45,17 @@ public final class ClaudeHooks {
         return containsKit(hooks.path("SessionStart")) && containsKit(hooks.path("PostToolUse"));
     }
 
+    /** 켜져 있는데 이 버전이 넣는 훅 일부가 빠져 있으면 false (옛 버전에서 켠 경우) */
+    public boolean upToDate() throws IOException {
+        return containsKit(read().path("hooks").path("UserPromptSubmit"));
+    }
+
+    String recapCommand() {
+        String mark = env.kitDir().resolve("recap-shown").toString().replace('\\', '/');
+        int minutes = kit.command.RecapCommand.EVERY_HOURS * 60;
+        return "[ -n \"$(find '" + mark + "' -mmin -" + minutes + " 2>/dev/null)\" ] || '" + kit() + "' recap --hook 2>/dev/null || true";
+    }
+
     public void enable() throws IOException {
         ObjectNode root = read();
         removeKit(root);
@@ -51,6 +64,7 @@ public final class ClaudeHooks {
         add(hooks, "SessionStart", "startup", "'" + kit() + "' sync --quiet --if-older-than 6h 2>/dev/null || true", 60);
         add(hooks, "PostToolUse", "Skill", "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptExpansion", null, "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
+        add(hooks, "UserPromptSubmit", null, recapCommand(), 15);
         write(root);
     }
 

@@ -323,6 +323,19 @@ public final class UiData {
         return null;
     }
 
+    /** 스킬 id → 한글 이름 (못 읽으면 id 그대로). 화면 밖(kit recap)에서도 쓴다 */
+    public static String skillName(KitEnv env, String id) {
+        try {
+            Path md = env.skillsSource().resolve(id).resolve("SKILL.md");
+            if (Files.exists(md)) {
+                return displayName(body(md), id);
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // 이름을 못 읽으면 id 그대로
+        }
+        return id;
+    }
+
     /** 화면에 보일 한글 이름: 본문의 "> 이름:" 줄, 없으면 스킬 id */
     static String displayName(String body, String fallback) {
         for (String line : body.split("\\R")) {
