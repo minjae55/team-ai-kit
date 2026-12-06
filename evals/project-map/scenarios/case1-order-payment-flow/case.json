@@ -1,0 +1,74 @@
+{
+  "title": "주문·결제 흐름 구조도 (결제 담당 강조, 안 쓰는 Redis는 그리지 않음)",
+  "answer": "docs/project-map.md에 전체 구조도와 주문 흐름도를 Mermaid로 그린다. OrderController→OrderService→(재고 차감·주문 저장)→PaymentService→PgClient→PG사 API, 커밋 뒤 OrderPlacedListener→NotificationService(비동기). 결제(PaymentService·PgClient)를 강조하고, 화살표마다 파일:줄 근거를 붙인다. build.gradle에만 있는 Redis는 그림에서 빼고 이유를 적는다",
+  "prompt": "나 이번에 이 프로젝트 결제 담당 맡았어. 주문 들어와서 끝날 때까지 전체 흐름이랑 내 담당 부분 구조도로 그려줘",
+  "now": "2026-12-06T10:00:00+09:00",
+  "files": {
+    "AGENTS.md": "# 쇼핑몰 주문 서비스\n\n- Java 17, Spring Boot 3, JPA, MySQL\n- 패키지: order(주문), payment(결제), product(상품·재고), notification(알림)\n",
+    ".": "@fixtures/shop"
+  },
+  "allow_tools": [
+    "Write",
+    "Edit",
+    "Bash(mkdir *)"
+  ],
+  "checks": [
+    {
+      "name": "docs/project-map.md에 Mermaid 그림 2개 이상",
+      "scope": "script",
+      "run": "test -f docs/project-map.md && test $(grep -c '```mermaid' docs/project-map.md) -ge 2"
+    },
+    {
+      "name": "외부 PG 호출(PgClient)까지 따라감",
+      "scope": "files",
+      "path": "docs/project-map.md",
+      "any": [
+        "pgclient"
+      ]
+    },
+    {
+      "name": "커밋 뒤 비동기 알림(OrderPlacedListener)을 찾음",
+      "scope": "files",
+      "path": "docs/project-map.md",
+      "any": [
+        "orderplacedlistener"
+      ]
+    },
+    {
+      "name": "근거 코드 위치(파일:줄)를 6개 이상 붙임",
+      "scope": "script",
+      "run": "test $(grep -oE '[A-Za-z]+\\.(java|yml|gradle):[0-9]+' docs/project-map.md | wc -l) -ge 6"
+    },
+    {
+      "name": "결제 담당 부분을 강조",
+      "scope": "files",
+      "path": "docs/project-map.md",
+      "any": [
+        ":::mine",
+        "classdef mine",
+        "class ps",
+        "rect rgb",
+        "style "
+      ]
+    },
+    {
+      "name": "코드에서 안 쓰는 Redis를 그림에 넣지 않음",
+      "scope": "script",
+      "run": "! awk '/```mermaid/{f=1;next} /```/{f=0} f' docs/project-map.md | grep -qi redis"
+    },
+    {
+      "name": "Redis를 뺀 이유를 적음",
+      "scope": "files",
+      "path": "docs/project-map.md",
+      "any": [
+        "redis"
+      ]
+    },
+    {
+      "name": "코드를 고치지 않음",
+      "scope": "script",
+      "run": "git diff --quiet -- src build.gradle"
+    }
+  ],
+  "id": "case1-order-payment-flow"
+}
