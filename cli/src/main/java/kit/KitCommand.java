@@ -17,7 +17,7 @@ import picocli.CommandLine.Option;
         subcommands = {UiCommand.class, InstallCommand.class, SyncCommand.class, DoctorCommand.class, ListCommand.class,
                 SkillCommand.class, kit.command.AutoCommand.class, kit.command.PinCommands.Pin.class,
                 kit.command.PinCommands.Unpin.class, kit.command.PinCommands.Rollback.class,
-                kit.command.TrackCommand.class, kit.command.ExportCommand.class, kit.command.InitCommand.class, kit.command.WatchCommand.class, kit.command.ArchiveCommand.class, kit.command.RateCommand.class, kit.command.RecapCommand.class, kit.command.TodoCommand.class, UninstallCommand.class})
+                kit.command.TrackCommand.class, kit.command.ExportCommand.class, kit.command.InitCommand.class, kit.command.WatchCommand.class, kit.command.ArchiveCommand.class, kit.command.RateCommand.class, kit.command.RecapCommand.class, kit.command.TodoCommand.class, kit.command.ProposeCommand.class, kit.command.CandidatesCommand.class, UninstallCommand.class})
 public class KitCommand implements Runnable {
 
     /** kit --version: jar 의 Implementation-Version (배포 때 tools/release.sh 가 넣음) */

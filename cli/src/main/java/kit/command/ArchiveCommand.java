@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 @Command(name = "archive", description = "오류 아카이브: AI가 틀렸던 것과 실제 정답을 내 PC에 남기고, 팀 이슈 양식 링크를 만든다",
-        subcommands = {ArchiveCommand.Add.class, ArchiveCommand.ListAll.class})
+        subcommands = {ArchiveCommand.Add.class, ArchiveCommand.Send.class, ArchiveCommand.ListAll.class})
 public class ArchiveCommand implements Runnable {
 
     @picocli.CommandLine.ParentCommand
@@ -64,12 +64,74 @@ public class ArchiveCommand implements Runnable {
             stdout.println("  스킬: " + (e.path("skill").asText().isEmpty() ? "(없음)" : e.path("skill").asText()) + " · 프로젝트: " + name);
             String issue = UiServer.shareIssueUrl(env, skill, truth, request, wrong, evidence);
             if (issue != null) {
-                stdout.println("팀에 공유하려면 이 링크에서 내용을 확인하고 제출하세요 (회사 내부 정보·개인정보는 지우고):");
+                stdout.println("키트 저장소에 오류를 제출하려면: kit archive send (사람이 \"응\"이라고 답한 뒤에만)");
+                stdout.println("직접 제출하려면 이 링크에서 내용을 확인하고 제출하세요 (회사 내부 정보·개인정보는 지우고):");
                 stdout.println("  " + issue);
             } else {
                 stdout.println("키트 저장소가 GitHub가 아니라 이슈 링크는 만들지 않았습니다");
             }
             return 0;
+        }
+    }
+
+    @Command(name = "send", description = "남긴 오류를 키트 저장소 이슈로 제출한다 (gh 로그인돼 있으면 바로, 아니면 링크). 사람이 응이라고 한 뒤에만 실행")
+    public static class Send extends Common implements Callable<Integer> {
+
+        @Option(names = "--all", description = "제출 안 한 것 모두 (기본: 가장 최근 1건)")
+        boolean all;
+
+        @Override
+        public Integer call() throws Exception {
+            KitEnv env = env();
+            ErrorArchive archive = new ErrorArchive(env);
+            List<JsonNode> unsent = archive.unsent();
+            if (unsent.isEmpty()) {
+                stdout.println("제출할 오류가 없습니다");
+                return 0;
+            }
+            List<JsonNode> targets = all ? unsent : unsent.subList(0, 1);
+            for (JsonNode e : targets) {
+                String skill = e.path("skill").asText("");
+                String version = "";
+                kit.core.LockFile lock = kit.core.LockFile.readOrNull(env.lockFile());
+                if (lock != null && lock.version != null) {
+                    version = lock.version;
+                }
+                String body = "### 스킬\n\n" + (skill.isEmpty() ? "(없음)" : skill)
+                        + "\n\n### 키트 버전\n\n" + version
+                        + "\n\n### 무엇을 요청했나요\n\n" + e.path("request").asText("")
+                        + "\n\n### AI가 뭐라고 했나요\n\n" + e.path("wrong").asText("")
+                        + "\n\n### 실제 정답·원인은 무엇이었나요\n\n" + e.path("truth").asText("")
+                        + (e.path("evidence").asText("").isEmpty() ? "" : "\n\n근거: " + e.path("evidence").asText())
+                        + "\n\n_kit archive send 로 제출_\n";
+                String link = UiServer.shareIssueUrl(env, skill, e.path("truth").asText(""), e.path("request").asText(""),
+                        e.path("wrong").asText(""), e.path("evidence").asText(""));
+                kit.core.IssueSender.Result r = kit.core.IssueSender.send(env,
+                        "[오류 아카이브] " + (skill.isEmpty() ? cut(e.path("request").asText(""), 40) : skill), body, "ai-wrong", link);
+                if (r.created) {
+                    archive.markSent(e.path("time").asText(), r.url);
+                    stdout.println("오류를 제출했습니다: " + r.url);
+                } else if (r.url != null) {
+                    archive.markSent(e.path("time").asText(), "link");
+                    if (!r.message.isEmpty()) {
+                        stdout.println(r.message);
+                    }
+                    stdout.println("gh 로그인이 안 돼 있어 바로 올리지 못했습니다. 이 링크를 열어 제출 버튼을 누르세요:");
+                    stdout.println("  " + r.url);
+                } else {
+                    stdout.println(r.message);
+                    return 1;
+                }
+            }
+            int left = archive.unsent().size();
+            if (left > 0) {
+                stdout.println("아직 제출 안 한 오류 " + left + "개 (모두: kit archive send --all)");
+            }
+            return 0;
+        }
+
+        private static String cut(String s, int max) {
+            return s.length() > max ? s.substring(0, max) + "…" : s;
         }
     }
 

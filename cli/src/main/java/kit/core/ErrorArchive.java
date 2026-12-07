@@ -78,6 +78,42 @@ public final class ErrorArchive {
         return out;
     }
 
+    /** 아직 제출하지 않은 것 (최근 것이 앞에) */
+    public List<JsonNode> unsent() throws IOException {
+        List<JsonNode> out = new ArrayList<JsonNode>();
+        for (JsonNode e : list()) {
+            if (!e.hasNonNull("sent")) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    /** 그 시각에 남긴 기록을 "제출함"으로 표시한다 (where: 이슈 주소, 또는 링크만 준 경우 "link") */
+    public void markSent(String time, String where) throws IOException {
+        if (!Files.exists(file)) {
+            return;
+        }
+        StringBuilder b = new StringBuilder();
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            if (line.trim().isEmpty()) {
+                continue;
+            }
+            try {
+                JsonNode n = JSON.readTree(line);
+                if (n instanceof ObjectNode && time.equals(n.path("time").asText())) {
+                    ((ObjectNode) n).put("sent", where);
+                    ((ObjectNode) n).put("sentAt", Instant.now().toString());
+                    line = JSON.writeValueAsString(n);
+                }
+            } catch (IOException ignored) {
+                // 깨진 줄은 그대로 둔다
+            }
+            b.append(line).append('\n');
+        }
+        Files.write(file, b.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
     private static String clean(String s) {
         if (s == null) {
             return "";

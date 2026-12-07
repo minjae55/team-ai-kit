@@ -66,6 +66,10 @@ public class RecapCommand extends Common implements Callable<Integer> {
             if (line != null) {
                 out.println(line);
             }
+            String hint = candidatesHint(env);
+            if (hint != null) {
+                out.println(hint);
+            }
             // 기록이 없어도 표시를 남긴다: 대화 중 훅이 매번 kit 을 띄우지 않게
             Files.createDirectories(mark.getParent());
             Files.write(mark, Instant.now().toString().getBytes(StandardCharsets.UTF_8));
@@ -79,7 +83,8 @@ public class RecapCommand extends Common implements Callable<Integer> {
         Usage usage = new Usage(env);
         Usage.Summary sum = usage.summary(days);
         Map<String, List<JsonNode>> todo = TodoCommand.bySkill(new Ratings(env));
-        if (sum.firstRecord == null && todo.isEmpty()) {
+        int unsentErrors = new kit.core.ErrorArchive(env).unsent().size();
+        if (sum.firstRecord == null && todo.isEmpty() && unsentErrors == 0) {
             return null;
         }
         StringBuilder b = new StringBuilder("[팀 AI 키트] 지난 " + days + "일: 팀 스킬 " + sum.total + "번");
@@ -163,6 +168,33 @@ public class RecapCommand extends Common implements Callable<Integer> {
             b.append("\n[팀 AI 키트] 고칠 것 ").append(n).append("개: ").append(String.join(", ", parts))
                     .append(todo.size() > 3 ? " 외" : "").append(" — \"고칠 것 보여줘\"라고 하면 자세히");
         }
+        if (unsentErrors > 0) {
+            b.append("\n[팀 AI 키트] 제출 안 한 오류 ").append(unsentErrors)
+                    .append("개 — \"오류 제출해줘\"라고 하면 키트 저장소에 이슈로 올려요");
+        }
         return b.toString();
     }
+
+    /** 일주일에 한 번: 팀 스킬 없이 한 대화가 많으면 스킬 후보 찾기를 권한다 */
+    static String candidatesHint(KitEnv env) {
+        try {
+            Path mark = env.kitDir().resolve("candidates-shown");
+            if (Files.exists(mark) && Files.getLastModifiedTime(mark).toInstant()
+                    .isAfter(Instant.now().minus(Duration.ofDays(7)))) {
+                return null;
+            }
+            int n = CandidatesCommand.withoutTeamSkill(env, 30).size();
+            Files.createDirectories(mark.getParent());
+            Files.write(mark, Instant.now().toString().getBytes(StandardCharsets.UTF_8));
+            if (n < CANDIDATE_MIN) {
+                return null;
+            }
+            return "[팀 AI 키트] 최근 30일 팀 스킬 없이 한 대화 " + n + "개 — \"스킬 후보 찾아줘\"라고 하면 자주 시키는 일을 찾아요";
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 이보다 적으면 스킬 후보를 권하지 않는다 */
+    static final int CANDIDATE_MIN = 10;
 }

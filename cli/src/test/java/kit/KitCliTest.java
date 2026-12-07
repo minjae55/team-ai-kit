@@ -819,6 +819,74 @@ class KitCliTest {
         assertTrue(output().contains("총 1건"), output());
     }
 
+    /** gh 흉내: auth status 는 성공, issue create 는 받은 인자와 본문을 남기고 이슈 주소를 찍는다 */
+    Path fakeGh() throws IOException {
+        Path gh = tmp.resolve("fake-gh");
+        write(gh, "#!/bin/sh\nif [ \"$1\" = auth ]; then exit 0; fi\n"
+                + "echo \"$@\" > " + tmp.resolve("gh-args") + "\ncat > " + tmp.resolve("gh-body") + "\n"
+                + "echo https://github.com/acme/ai-kit/issues/7\n");
+        gh.toFile().setExecutable(true);
+        return gh;
+    }
+
+    @Test
+    void 오류는_대화에서_제출하면_gh로_이슈가_되고_요약에서_사라진다() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(kit.core.WindowsShortcut.isWindows());
+        assertEquals(0, kit("install"));
+        Git.runOrThrow(home.resolve(".kit/repo"), "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");
+        assertEquals(0, kit("archive", "add", "--request", "응답이 느려진 원인", "--wrong", "쿼리가 느리다",
+                "--truth", "캐시 만료로 커넥션 풀 포화", "--skill", "incident-analysis"));
+        captured.reset();
+        assertEquals(0, kit("recap"));
+        assertTrue(output().contains("제출 안 한 오류 1개"), output());
+
+        System.setProperty("kit.gh", fakeGh().toString());
+        try {
+            captured.reset();
+            assertEquals(0, kit("archive", "send"));
+            assertTrue(output().contains("오류를 제출했습니다: https://github.com/acme/ai-kit/issues/7"), output());
+            String args = new String(Files.readAllBytes(tmp.resolve("gh-args")), StandardCharsets.UTF_8);
+            assertTrue(args.contains("--repo acme/ai-kit") && args.contains("--label ai-wrong"), args);
+            String body = new String(Files.readAllBytes(tmp.resolve("gh-body")), StandardCharsets.UTF_8);
+            assertTrue(body.contains("### 실제 정답·원인은 무엇이었나요") && body.contains("캐시 만료로 커넥션 풀 포화"), body);
+
+            captured.reset();
+            assertEquals(0, kit("recap"));
+            assertFalse(output().contains("제출 안 한 오류"), "제출하면 권유가 사라짐: " + output());
+            captured.reset();
+            assertEquals(0, kit("archive", "send"));
+            assertTrue(output().contains("제출할 오류가 없습니다"), output());
+
+            captured.reset();
+            assertEquals(0, kit("propose", "--task", "배포 전 체크리스트 확인", "--how", "매번 손으로 확인"));
+            assertTrue(output().contains("스킬을 제안했습니다"), output());
+            assertTrue(new String(Files.readAllBytes(tmp.resolve("gh-args")), StandardCharsets.UTF_8).contains("--label skill-request"));
+        } finally {
+            System.clearProperty("kit.gh");
+        }
+    }
+
+    @Test
+    void gh가_없으면_제출_링크를_준다() throws Exception {
+        assertEquals(0, kit("install"));
+        Git.runOrThrow(home.resolve(".kit/repo"), "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");
+        assertEquals(0, kit("archive", "add", "--request", "a", "--wrong", "b", "--truth", "c"));
+        System.setProperty("kit.gh", tmp.resolve("no-such-gh").toString());
+        try {
+            captured.reset();
+            assertEquals(0, kit("archive", "send"));
+            assertTrue(output().contains("이 링크를 열어 제출 버튼을 누르세요") && output().contains("github.com/acme/ai-kit/issues/new?template=ai-wrong.yml"), output());
+            captured.reset();
+            assertEquals(0, kit("propose", "--task", "배포 전 체크리스트"));
+            assertTrue(output().contains("template=skill-request.yml"), output());
+        } finally {
+            System.clearProperty("kit.gh");
+        }
+        captured.reset();
+        assertEquals(0, kit("candidates"));
+        assertTrue(output().contains("팀 스킬 없이 한 대화가 없습니다"), output());
+    }
+
     @Test
     void 내_프로젝트_점검과_프로젝트별_사용_기록() throws Exception {
         Path home = tmp.resolve("proj-home");
