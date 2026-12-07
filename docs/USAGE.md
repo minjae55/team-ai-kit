@@ -1,0 +1,70 @@
+# 자세한 사용법
+
+처음이라면 [README](../README.md)만 봐도 충분해요. 여기는 명령과 고급 기능을 모아 둔 곳이에요.
+
+## 지원하는 AI 도구
+
+| 도구 | 자동 업데이트 | 확인 상태 |
+|---|---|---|
+| Claude Code (데스크톱 앱 Code 탭 포함) | ✅ 열 때마다 | 실사용 확인 |
+| Antigravity (구글 에이전트 IDE·앱) | `kit sync`·자동 업데이트 때 함께 | 실사용 확인 (Windows) |
+| Codex | `kit sync` 직접 | 문서 기준 지원 |
+| Gemini CLI | `kit sync` 직접 | 문서 기준 지원 (`gemini`를 한 번 실행한 뒤 감지) |
+| 웹 AI (claude.ai · ChatGPT · Gemini) | `kit export`로 올릴 묶음을 만들고, 올리기는 직접 | 내보내기만 |
+
+키트는 자기가 만든 것만 건드려요. 같은 이름의 개인 스킬과 직접 쓴 지침은 그대로 둬요.
+
+## 명령 모음
+
+```bash
+kit ui                  # 브라우저 화면 (내 PC에서만 열림)
+kit sync                # 최신 버전으로 맞추기
+kit doctor              # 설치 상태 점검 (아무것도 바꾸지 않음)
+kit list                # 설치된 버전과 스킬
+kit team                # 내 팀(관리자·팀원) 또는 개인 사용 중
+kit team join           # 팀 관리자에게 가입 요청
+kit team init|add|remove   # (관리자) 팀 저장소 복제본 폴더에서 팀 정보 고치기
+kit recap               # 지난 7일 스킬 사용 요약
+kit rate <스킬> 좋음|별로|틀림   # 결과 평가 남기기
+kit todo                # 별로·틀림 평가가 쌓인 스킬 (고칠 것)
+kit archive add|send    # AI가 틀린 기록 남기기 / 팀 저장소에 제출
+kit candidates          # 팀 스킬 없이 반복한 일 찾기
+kit propose             # 스킬 제안 이슈 올리기
+kit auto on             # 자동 업데이트 + 사용 기록 켜기 (Claude Code 훅)
+kit rollback            # 업데이트 후 문제가 생기면 직전 버전으로 (해제: kit unpin)
+kit init                # 지금 프로젝트의 AI 작업 지침(AGENTS.md) 초안 만들기
+kit export              # 웹 AI에 올릴 스킬 묶음 만들기
+kit watch --project <폴더>   # 알림을 받아 자동으로 원인 분석 (아래 참고)
+kit uninstall           # 키트가 설치한 것만 제거
+kit uninstall --purge   # 흔적 없이 완전 삭제 (~/.kit 폴더, 셸 설정의 PATH 줄까지)
+```
+gh(GitHub CLI)에 로그인돼 있으면 제출·제안·가입 요청이 바로 이슈로 올라가요. 아니면 내용이 채워진 이슈 링크를 줘요.
+
+## 더 쓰기
+
+### 화면에서 AI와 대화 · 바로 실행
+
+- `kit ui`의 **AI와 대화**: 프로젝트 폴더를 고르고 입력하면 Claude Code가 그 폴더에서 팀 스킬로 일하고, 진행 과정과 답을 화면에 보여 줘요
+  - 권한 단계는 보내기 전에 골라요: 읽기만(기본) / 파일 수정 허용 / 파일 수정·테스트 실행 허용
+  - 어느 단계에서도 막는 것: 비밀값 파일 읽기(`.env`, `*.cnf`, `application-local*` 등), `git push`, `git reset --hard`, `rm`, `sudo`, `curl`·`wget`, 웹 접속
+- 빠른 실행 타일과 스킬 예시 문장 옆 **실행**: 새 터미널 창에서 대화형 에이전트가 그 요청으로 시작해요 (macOS 터미널, Windows PowerShell)
+
+### 여러 프로젝트에서 쓰기
+
+- DB 조회 스크립트(장애 원인 분석·쿼리 분석)는 MySQL과 PostgreSQL을 지원해요. PostgreSQL은 읽기 전용·10초 제한을 서버가 강제해요
+- 프로젝트마다 다른 값은 각 폴더의 `AGENTS.md`에 적어요 (`INCIDENT_DB_TYPE=mysql|postgres`, `INCIDENT_DB_*`, `PROM_URL`, 테스트 명령 등)
+- `kit ui`의 **내 프로젝트**: 최근 30일 AI로 작업한 폴더를 모아 사용 현황과 작업 지침 상태를 보여 주고 고칠 점을 알려 줘요
+- 홈의 시스템 현황: `PROM_URL`이 있는 프로젝트는 Spring Boot 기본 지표(p95, 처리량, 5xx 비율, DB 커넥션)를 보여 줘요. 바꾸려면 `~/.kit/ui.json`의 `"projects"`
+
+### 알림 자동 분석 (kit watch)
+
+Grafana·Alertmanager 알림이 오면 사람 없이 장애 원인 분석 스킬로 원인을 분석해 `~/.kit/alerts/`에 남기고 데스크톱 알림(선택: Slack)을 띄워요.
+```bash
+kit watch --project ~/work/shop --listen-all     # Grafana가 Docker 안에 있으면 --listen-all
+kit watch --project <폴더> --dry-run              # AI를 부르지 않고 연결만 시험
+kit watch --project ~/work/shop-a --project ~/work/shop-b   # 여러 프로젝트 (프로젝트마다 주소가 나옴)
+```
+- 화면에 나오는 웹훅 주소(토큰 포함)를 Grafana 연락처(contact point)의 Webhook URL로 넣어요. 토큰이 틀린 요청은 거부해요
+- 안전장치: 읽기 도구와 팀 스킬의 읽기 전용 스크립트만 허용, 비밀값 파일은 읽기도 막음, 같은 알림은 30분에 한 번(`--cooldown`), 하루 최대 10번(`--max-per-day`)
+- 분석 한 번마다 구독 사용량이 들어요. Slack은 웹훅 주소를 파일에 넣고 `--slack-webhook-file <경로>`
+
