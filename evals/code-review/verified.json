@@ -3,7 +3,7 @@
   "cases": {
     "case1-sql-injection-n-plus-1": {
       "passed": true,
-      "date": "2026-12-01",
+      "date": "2026-12-07",
       "model": "기본",
       "env_problem": false,
       "skill_hash": "6bb6897d1db0613b",
@@ -11,7 +11,7 @@
     },
     "case2-transactional-self-invocation": {
       "passed": true,
-      "date": "2026-12-01",
+      "date": "2026-12-07",
       "model": "기본",
       "env_problem": false,
       "skill_hash": "6bb6897d1db0613b",

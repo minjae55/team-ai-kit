@@ -284,6 +284,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
       <div class="g2">
         <div class="card"><b style="font-size:16px">자동 업데이트 · 사용 기록</b><div id="auto" style="margin-top:10px"></div></div>
         <div class="card"><b style="font-size:16px">버전 고정 · 되돌리기</b><div id="pin" style="margin-top:10px"></div></div>
+        <div class="card"><b style="font-size:16px">내 팀</b><div id="team" style="margin-top:10px"></div></div>
         <div class="card"><b style="font-size:16px">프로필</b>
           <div style="display:flex;align-items:center;gap:12px;margin-top:10px"><div class="av" id="setAv"></div><div style="min-width:0"><b id="setName">-</b><div class="mut">이름과 사진은 이 PC에만 저장해요</div></div></div>
           <div style="margin-top:10px"><button onclick="openProfile()">바꾸기…</button></div></div>
@@ -468,11 +469,49 @@ function openProfile(first) {
         <input type="file" id="profFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none" onchange="profPick(this)">
       </div>
     </div>
+    ${teamChoice(first)}
     <div class="mut" style="margin-top:14px">이름</div>
     <input id="profName" maxlength="40" value="${esc(S.user || "")}" placeholder="예) 민재" oninput="profPreview()" onkeydown="if(event.key==='Enter')saveProfile(this)"
       style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">
     <div style="text-align:right;margin-top:12px"><button class="primary" onclick="saveProfile(this)">${first ? "시작하기" : "저장"}</button></div>`);
   profPreview(); setTimeout(() => $("profName").focus(), 50);
+}
+/* 팀: 저장소 하나 = 팀 하나. 팀 정보(kit/team.json)가 없으면 개인으로 쓰는 키트다 */
+function teamChoice(first) {
+  if (!first) return "";
+  const t = S.team;
+  if (!t) return `<div class="sub" style="margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px">
+      <b>개인으로 쓰고 있어요</b> (팀 없음)<br>팀으로 쓰려면 팀 관리자에게 팀 키트 저장소 주소를 받아 그 주소로 다시 설치하세요. 설정 → 내 팀에서 방법을 볼 수 있어요.</div>`;
+  if (t.joined) return `<div class="sub" style="margin-top:14px"><b>${esc(t.name || "팀")}</b> 키트예요. 이미 팀원 목록에 있어요.</div>`;
+  return `<div class="sub" style="margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px">
+      <b>${esc(t.name || "팀")}</b> 키트예요. 관리자: ${esc(t.members.filter(m => m.admin).map(m => m.name).join(", ") || "-")}<br>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="profJoin" checked> 이 이름으로 팀 가입 요청 보내기 (팀 저장소에 이슈로 올라가요)</label>
+      <span class="mut">개인으로만 쓰려면 체크를 끄세요. 팀 스킬은 그대로 쓸 수 있어요.</span></div>`;
+}
+function renderTeam() {
+  const el = $("team"); if (!el) return;
+  const t = S.team;
+  if (!t) { el.innerHTML = `<div class="sub"><b>개인으로 쓰는 중이에요</b> (팀 없음)<br>
+      <b>팀에 들어가려면</b>: 팀 관리자에게 팀 키트 저장소 주소를 받아, 아래 "키트 삭제 → 완전 삭제" 후 AI 도구에 "(그 주소) 설치해줘"라고 하세요.<br>
+      <b>팀을 만들려면</b>: 이 저장소를 포크(fork, 내 계정으로 복사)하고 그 복제본 폴더에서 <code>kit team init --name "팀 이름"</code>. 자세한 건 README의 "팀으로 쓰기".</div>`; return; }
+  const admins = t.members.filter(m => m.admin);
+  const row = m => `<div style="display:flex;gap:8px;align-items:center;padding:4px 0"><div class="av" style="width:26px;height:26px;font-size:12px">${esc((m.name || "?")[0].toUpperCase())}</div>
+      <span>${esc(m.name)}${m.me ? " <b>(나)</b>" : ""}</span>${m.admin ? '<span class="mut">관리자</span>' : ""}${m.github ? `<span class="mut">@${esc(m.github)}</span>` : ""}</div>`;
+  el.innerHTML = `<div style="font-size:15px"><b>${esc(t.name || "(이름 없음)")}</b> <span class="mut">팀원 ${t.members.length}명 · 관리자 ${esc(admins.map(m => m.name).join(", ") || "-")}</span></div>
+    <div style="margin-top:6px">${t.members.map(row).join("")}</div>
+    ${t.joined ? "" : `<div class="sub" style="margin-top:8px">나(${esc(S.user || "이름 없음")})는 아직 목록에 없어요. 관리자가 받아 주면 다음 업데이트 때 보여요.</div>
+      <div style="margin-top:8px"><button onclick="joinTeam(this)">팀 가입 요청…</button></div>`}`;
+}
+async function joinTeam(btn, name) {
+  if (btn && !confirm("팀 저장소에 가입 요청 이슈를 올릴까요? (이름: " + (S.user || "") + ")")) return;
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api("/api/team-join", {name: name || S.user || ""});
+    const url = (r.output.match(/https?:\/\/\S+/) || [])[0];
+    if (r.code === 0 && url && !/요청했습니다/.test(r.output)) { toast("👥 팀 가입", "제출 페이지를 열어요. 내용을 확인하고 제출 버튼을 누르세요"); window.open(url, "_blank"); }
+    else toast(r.code === 0 ? "👥 팀 가입" : "⚠️ 팀 가입", r.output);
+  } catch (e) { toast("⚠️ 팀 가입", e.message); }
+  finally { if (btn) btn.disabled = false; }
 }
 function profPreview() {
   setAvatar($("profAv"), $("profName").value.trim(), window._prof.photo);
@@ -500,7 +539,9 @@ async function saveProfile(btn) {
   try {
     const r = await api("/api/profile", {name, photo: window._prof.photo || ""});
     if (r.code !== 0) { toast("⚠️ 프로필", r.output); return; }
-    $("modal").style.display = "none"; toast("✅ 프로필", r.output); load();
+    $("modal").style.display = "none"; toast("✅ 프로필", r.output);
+    if ($("profJoin") && $("profJoin").checked) await joinTeam(null, name);
+    load();
   } catch (e) { toast("⚠️ 프로필", e.message); }
   finally { btn.disabled = false; }
 }
@@ -567,7 +608,8 @@ function renderHome() {
   $("hello").textContent = `안녕하세요${S.user ? ", " + S.user + "님" : ""}! 👋`;
   setAvatar($("meAv"), S.user, S.photo);
   setAvatar($("setAv"), S.user, S.photo); $("setName").textContent = S.user || "사용자";
-  $("meName").textContent = (S.user || "사용자") + "님"; $("meVer").textContent = "팀 AI 키트 " + (S.version || "미설치");
+  $("meName").textContent = (S.user || "사용자") + "님"; $("meVer").textContent = (S.team ? (S.team.name || "팀") : "개인") + " · 팀 AI 키트 " + (S.version || "미설치");
+  renderTeam();
   bellBadge();
   if (!S.profileSet && !window._profAsked) { window._profAsked = true; openProfile(true); }
   // 지금 버전은 왼쪽 아래에 늘 보이므로, 한 줄 알림은 새 버전이 나왔을 때만 띄운다

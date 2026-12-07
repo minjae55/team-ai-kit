@@ -867,6 +867,70 @@ class KitCliTest {
     }
 
     @Test
+    void 팀_정보가_없으면_개인이고_관리자가_올린_팀원_목록은_태그_없이도_보인다() throws Exception {
+        assertEquals(0, kit("install"));
+        captured.reset();
+        assertEquals(0, kit("team"));
+        assertTrue(output().contains("개인으로 쓰는 중이에요"), output());
+        captured.reset();
+        assertEquals(1, kit("team", "join", "--name", "영희"));
+        assertTrue(output().contains("들어갈 팀이 없어요"), output());
+
+        // 관리자: 받아 쓰는 폴더(~/.kit/repo)는 고치지 않는다
+        captured.reset();
+        assertEquals(1, kit("team", "init", "--dir", home.resolve(".kit/repo").toString(), "--name", "결제팀", "--admin", "철수"));
+        assertTrue(output().contains("고치지 않습니다"), output());
+        // 관리자: 팀 저장소 복제본(여기서는 origin)에서 만들고 팀원을 넣는다
+        assertEquals(0, kit("team", "init", "--dir", origin.toString(), "--name", "결제팀", "--admin", "철수", "--github", "@cheolsu"));
+        captured.reset();
+        assertEquals(1, kit("team", "init", "--dir", origin.toString(), "--name", "다른팀", "--admin", "x"));
+        assertTrue(output().contains("이미 팀 정보가 있습니다: 결제팀"), output());
+        assertEquals(0, kit("team", "add", "영희", "--dir", origin.toString()));
+        captured.reset();
+        assertEquals(1, kit("team", "remove", "철수", "--dir", origin.toString()));
+        assertTrue(output().contains("마지막 관리자는 뺄 수 없습니다"), output());
+        assertEquals(1, kit("team", "add", "bad", "--github", "no spaces", "--dir", origin.toString()));
+        git(origin, "add", "-A");
+        git(origin, "commit", "--quiet", "-m", "팀원 목록");   // 태그는 붙이지 않는다
+
+        write(home.resolve(".kit/profile.json"), "{\"name\":\"영희\",\"photo\":\"\"}");
+        assertEquals(0, kit("sync"));
+        captured.reset();
+        assertEquals(0, kit("team"));
+        String out = output();
+        assertTrue(out.contains("팀: 결제팀"), out);
+        assertTrue(out.contains("관리자: 철수 @cheolsu"), out);
+        assertTrue(out.contains("팀원 2명") && out.contains("영희 [나]"), out);
+
+        // 목록에 없는 사람의 가입 요청은 팀 저장소 이슈로
+        org.junit.jupiter.api.Assumptions.assumeFalse(kit.core.WindowsShortcut.isWindows());
+        Git.runOrThrow(home.resolve(".kit/repo"), "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");
+        System.setProperty("kit.gh", fakeGh().toString());
+        try {
+            captured.reset();
+            assertEquals(0, kit("team", "join", "--name", "영희"));
+            assertTrue(output().contains("이미 결제팀 팀원입니다"), output());
+            captured.reset();
+            assertEquals(0, kit("team", "join", "--name", "민수", "--github", "minsu"));
+            assertTrue(output().contains("결제팀 관리자에게 가입을 요청했습니다"), output());
+            String args = new String(Files.readAllBytes(tmp.resolve("gh-args")), StandardCharsets.UTF_8);
+            assertTrue(args.contains("--repo acme/ai-kit") && args.contains("--label team-join") && args.contains("[팀 가입] 민수"), args);
+            String body = new String(Files.readAllBytes(tmp.resolve("gh-body")), StandardCharsets.UTF_8);
+            assertTrue(body.contains("kit team add \"민수\" --github minsu"), body);
+        } finally {
+            System.clearProperty("kit.gh");
+        }
+        System.setProperty("kit.gh", tmp.resolve("no-such-gh").toString());
+        try {
+            captured.reset();
+            assertEquals(0, kit("team", "join", "--name", "민수"));
+            assertTrue(output().contains("template=team-join.yml"), output());
+        } finally {
+            System.clearProperty("kit.gh");
+        }
+    }
+
+    @Test
     void gh가_없으면_제출_링크를_준다() throws Exception {
         assertEquals(0, kit("install"));
         Git.runOrThrow(home.resolve(".kit/repo"), "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");

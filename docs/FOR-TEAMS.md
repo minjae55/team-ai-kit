@@ -16,14 +16,16 @@ B사 저장소 (비공개) ── B사 관리자가 승인·배포 ──▶ B�
 1. 이 저장소를 회사 GitHub 조직으로 가져간다: "Use this template"(템플릿 저장소로 설정된 경우) 또는 fork·복제 후 **비공개**로
 2. 회사에 맞지 않는 스킬(`kit/skills/<이름>/`과 `evals/<이름>/`)을 지우고, 회사 원칙(`kit/context/AGENTS.md`)을 고친다
 3. `.github/CODEOWNERS`의 승인자를 회사 GitHub 사용자·팀으로 바꾼다
-4. 브랜치 보호(Settings → Branches): PR 필수, 필수 검사 `형식 검사`·`채점기·시나리오 검사`·`CLI 테스트`, 원하면 "Require review from Code Owners"
-5. 첫 배포: `CHANGELOG.md` 절 → `tools/release.sh 0.1.0` → 커밋·태그 `v0.1.0` → 푸시
+4. 팀 정보를 만든다: 복제본 폴더에서 `kit team init --name "<팀 이름>" --admin "<내 닉네임>"` → `kit/team.json` 커밋·푸시. 팀원은 `kit team`과 화면 설정의 "내 팀"에서 팀 이름·관리자·팀원을 본다
+5. 브랜치 보호(Settings → Branches): PR 필수, 필수 검사 `형식 검사`·`채점기·시나리오 검사`·`CLI 테스트`, 원하면 "Require review from Code Owners"
+6. 첫 배포: `CHANGELOG.md` 절 → `tools/release.sh 0.1.0` → 커밋·태그 `v0.1.0` → 푸시
 
 ## 2. 팀원 설치
 팀원은 AI 도구에 **회사 저장소 링크**를 주고 말하면 된다. 클론이나 명령 입력은 AI가 한다.
 > 팀 AI 키트 설치해줘. https://github.com/<조직>/<저장소> 의 INSTALL-FOR-AI.md 대로 해줘
 
 - 비공개 저장소는 팀원 PC에 git 로그인이 되어 있어야 한다 (SSH 키, 또는 Windows의 Git Credential Manager 브라우저 로그인)
+- 설치 후 첫 화면에서 닉네임을 정할 때 팀 가입 요청(`team-join` 이슈)을 보낼 수 있다. 관리자는 `kit team add "<닉네임>"` 후 커밋·푸시하면 되고, 버전 태그 없이 다음 sync 때 팀원에게 보인다
 - 터미널로 직접: `curl -fsSL https://raw.githubusercontent.com/minjae55/team-ai-kit/main/get.sh | KIT_REPO=<회사 저장소 주소> bash` (Windows: `$env:KIT_REPO="<주소>"; irm .../get.ps1 | iex`)
 
 ## 3. 역할 (GitHub 권한을 그대로 쓴다)
@@ -32,7 +34,9 @@ B사 저장소 (비공개) ── B사 관리자가 승인·배포 ──▶ B�
 | 관리자 | 스킬 승인·병합, 버전 배포, 브랜치 보호 설정 | Admin 또는 Maintain |
 | 분야별 승인자 | 맡은 스킬 경로의 PR 승인 | `CODEOWNERS`에 등록 |
 | 스킬 작성자 | 스킬·시나리오 PR 올리기 | Write (또는 fork 후 PR) |
-| 사용자 | 설치해서 쓰기, 이슈로 피드백 | Read |
+| 사용자 | 설치해서 쓰기, 이슈로 피드백·가입 요청 | Read |
+
+- `kit/team.json`의 관리자·팀원 목록은 화면에 보여 주는 용도다. 실제 권한은 위의 GitHub 권한으로 정해진다
 
 ## 4. 팀원 피드백 모으기
 - 대화 중 AI의 답을 바로잡으면 AI가 **오류 아카이브** 초안(요청·AI가 한 말·실제 정답·근거)을 써서 남길지 묻는다. 확인하면 `kit archive add`로 내 PC(`~/.kit/error-archive.jsonl`)에 저장하고, 회사 저장소 이슈 양식(`.github/ISSUE_TEMPLATE/ai-wrong.yml`) 링크를 준다

@@ -178,6 +178,13 @@ public final class UiServer {
                 json(ex, 200, res);
                 return;
             }
+            if ("/api/team-join".equals(path)) {   // 팀 관리자에게 가입 요청 (사람이 버튼을 눌렀을 때만)
+                String name = form.get("name");
+                json(ex, 200, run(name == null || name.trim().isEmpty()
+                        ? java.util.Arrays.asList("team", "join")
+                        : java.util.Arrays.asList("team", "join", "--name", name.trim())));
+                return;
+            }
             if ("/api/archive".equals(path)) {
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 try {

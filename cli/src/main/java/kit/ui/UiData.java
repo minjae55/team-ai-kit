@@ -53,6 +53,7 @@ public final class UiData {
         String origin = repo ? Git.originUrl(env.repoDir()) : null;
         m.put("repoUrl", origin);                    // 어느 팀·회사의 키트를 받아 오는지
         m.put("repoWeb", Git.githubWebUrl(origin));  // GitHub면 웹 주소 (팀에 공유·이슈 링크용)
+        m.put("team", repo ? team(profile) : null);   // 팀 정보(kit/team.json). null 이면 개인으로 쓰는 키트
         if (repo) {
             fetchInBackground(env.repoDir());   // GitHub의 새 버전을 확인 (화면을 막지 않게 뒤에서, 5분에 한 번)
         }
@@ -721,5 +722,31 @@ public final class UiData {
         }, "kit-fetch");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** 팀 이름·관리자·팀원 (나 표시). 팀 정보 파일이 없으면 null */
+    private Map<String, Object> team(Profile profile) {
+        kit.core.Team t = kit.core.Team.read(env);
+        if (t == null) {
+            return null;
+        }
+        String me = profile == null ? null : profile.name;
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("name", t.name);
+        List<Map<String, Object>> members = new ArrayList<Map<String, Object>>();
+        boolean joined = false;
+        for (kit.core.Team.Member x : t.members) {
+            Map<String, Object> e = new LinkedHashMap<String, Object>();
+            e.put("name", x.name);
+            e.put("github", x.github);
+            e.put("admin", x.admin);
+            boolean mine = me != null && x.name.equalsIgnoreCase(me.trim());
+            joined |= mine;
+            e.put("me", mine);
+            members.add(e);
+        }
+        m.put("members", members);
+        m.put("joined", joined);
+        return m;
     }
 }

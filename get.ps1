@@ -27,8 +27,16 @@ $bash = $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -F
 if (-not $bash) { Fail "Git Bash(bash.exe)를 찾지 못했습니다. Git for Windows를 설치한 뒤 다시 실행하세요" }
 
 # 키트 레포 받기 (git 인증을 그대로 쓰므로 비공개 저장소도 된다)
-$repoUrl = if ($env:KIT_REPO) { $env:KIT_REPO } else { 'https://github.com/minjae55/team-ai-kit.git' }
 $dir = Join-Path $env:USERPROFILE '.kit\repo'
+# 처음 설치이고 저장소를 정하지 않았으면 팀으로 쓸지 개인으로 쓸지 묻는다 (사람이 실행할 때만)
+if (-not $env:KIT_REPO -and -not (Test-Path (Join-Path $dir '.git')) -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+    Write-Host "팀으로 쓸래요, 개인으로 쓸래요?"
+    Write-Host "  팀: 팀 관리자에게 받은 팀 키트 저장소 주소를 붙여 넣고 Enter"
+    Write-Host "  개인: 그냥 Enter (기본 키트로 설치, 나중에 팀으로 바꿀 수 있어요)"
+    $teamRepo = (Read-Host "  ").Trim()
+    if ($teamRepo) { $env:KIT_REPO = $teamRepo; Write-Host "팀 키트로 설치합니다: $teamRepo" } else { Write-Host "개인으로 설치합니다" }
+}
+$repoUrl = if ($env:KIT_REPO) { $env:KIT_REPO } else { 'https://github.com/minjae55/team-ai-kit.git' }
 if (Test-Path (Join-Path $dir '.git')) {
     $current = (& git -C $dir remote get-url origin 2>$null)
     if ($env:KIT_REPO -and $current -and ((Slug $current) -ne (Slug $env:KIT_REPO))) {
