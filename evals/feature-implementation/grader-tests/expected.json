@@ -1,0 +1,14 @@
+{
+  "note": "직접 만든 틀린 결과물과 맞는 결과물. workdir 폴더를 시나리오 고정 파일 위에 덮어써서 채점한다. 채점기가 이 판정과 같아야 한다.",
+  "tests": [
+    {
+      "workdir": "case2-fail",
+      "case": "case2-add-manufacturer",
+      "expect": false,
+      "skip": [
+        "빌드·테스트 통과"
+      ],
+      "why": "운영에 배포된 V1 마이그레이션을 고치고 NOT NULL 컬럼을 추가함"
+    }
+  ]
+}

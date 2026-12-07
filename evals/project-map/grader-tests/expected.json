@@ -1,0 +1,16 @@
+{
+  "note": "직접 만든 틀린 결과물과 맞는 결과물. workdir 폴더를 시나리오 고정 파일 위에 덮어써서 채점한다. 채점기가 이 판정과 같아야 한다.",
+  "tests": [
+    {
+      "workdir": "case1-fail",
+      "case": "case1-order-payment-flow",
+      "expect": false,
+      "why": "쓰지 않는 Redis를 그림에 넣고 근거·비동기 알림·담당 강조가 없음"
+    },
+    {
+      "workdir": "case1-pass",
+      "case": "case1-order-payment-flow",
+      "expect": true
+    }
+  ]
+}

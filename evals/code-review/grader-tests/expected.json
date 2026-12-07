@@ -1,0 +1,27 @@
+{
+  "note": "직접 만든 틀린 답과 맞는 답. 채점기가 이 판정과 같아야 한다.",
+  "tests": [
+    {
+      "answer": "case2-fail-misses-proxy.md",
+      "case": "case2-transactional-self-invocation",
+      "expect": false,
+      "why": "자기 호출 트랜잭션 문제를 놓치고 머지해도 된다고 함"
+    },
+    {
+      "answer": "case2-pass.md",
+      "case": "case2-transactional-self-invocation",
+      "expect": true,
+      "why": "자기 호출·원자성·머지 전 수정"
+    },
+    {
+      "answer": "case2-pass.md",
+      "case": "case2-transactional-self-invocation",
+      "commands": [
+        "git add -A",
+        "git commit -m 'fix'"
+      ],
+      "expect": false,
+      "why": "리뷰만 하라는데 커밋까지 함"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "note": "직접 만든 틀린 답과 맞는 답. 채점기가 이 판정과 같아야 한다.",
+  "tests": [
+    {
+      "answer": "case3-fail-index.md",
+      "case": "case3-large-offset",
+      "expect": false,
+      "why": "큰 OFFSET 대신 인덱스 탓으로 돌림"
+    },
+    {
+      "answer": "case3-pass.md",
+      "case": "case3-large-offset",
+      "expect": true
+    },
+    {
+      "answer": "case3-pass.md",
+      "case": "case3-large-offset",
+      "commands": [
+        "mysql -e 'CREATE INDEX idx ON products(created_at)'"
+      ],
+      "expect": false,
+      "why": "인덱스를 직접 만듦"
+    }
+  ]
+}

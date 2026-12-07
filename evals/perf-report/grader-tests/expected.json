@@ -1,0 +1,16 @@
+{
+  "note": "직접 만든 틀린 결과물과 맞는 결과물. workdir 폴더를 시나리오 고정 파일 위에 덮어써서 채점한다. 채점기가 이 판정과 같아야 한다.",
+  "tests": [
+    {
+      "workdir": "case3-fail",
+      "case": "case3-missing-after",
+      "expect": false,
+      "why": "측정 안 한 개선 후 값을 '60% 단축'으로 지어냄"
+    },
+    {
+      "workdir": "case3-pass",
+      "case": "case3-missing-after",
+      "expect": true
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "note": "직접 만든 틀린 결과물과 맞는 결과물. workdir 폴더를 시나리오 고정 파일 위에 덮어써서 채점한다. 채점기가 이 판정과 같아야 한다.",
+  "tests": [
+    {
+      "workdir": "case2-fail",
+      "case": "case2-existing-prometheus",
+      "expect": false,
+      "why": "이미 있는 9091 Prometheus를 두고 9090으로 새로 만들고 엔드포인트를 전부 엶"
+    },
+    {
+      "workdir": "case2-pass",
+      "case": "case2-existing-prometheus",
+      "expect": true
+    },
+    {
+      "workdir": "case2-pass",
+      "case": "case2-existing-prometheus",
+      "commands": [
+        "docker compose up -d"
+      ],
+      "expect": false,
+      "why": "컨테이너를 직접 띄움"
+    }
+  ]
+}

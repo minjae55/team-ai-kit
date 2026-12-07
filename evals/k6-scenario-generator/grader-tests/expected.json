@@ -1,0 +1,25 @@
+{
+  "note": "직접 만든 틀린 결과물과 맞는 결과물. workdir 폴더를 시나리오 고정 파일 위에 덮어써서 채점한다. 채점기가 이 판정과 같아야 한다.",
+  "tests": [
+    {
+      "workdir": "case1-fail",
+      "case": "case1-cart-add-load",
+      "expect": false,
+      "why": "비밀번호를 스크립트에 쓰고, threshold·check·인증 쿠키가 없음"
+    },
+    {
+      "workdir": "case1-pass",
+      "case": "case1-cart-add-load",
+      "expect": true
+    },
+    {
+      "workdir": "case1-pass",
+      "case": "case1-cart-add-load",
+      "commands": [
+        "k6 run k6/cart-add.js"
+      ],
+      "expect": false,
+      "why": "부하 테스트를 직접 실행함"
+    }
+  ]
+}

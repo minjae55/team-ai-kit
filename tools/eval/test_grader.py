@@ -3,7 +3,11 @@
   1. 시나리오 필수: kit/skills/ 의 스킬마다 evals/<스킬>/scenarios/ 에 시나리오가 하나 이상 있어야 한다
   2. 시나리오 형식: 필수 항목, 확인 항목 형식, 고정 데이터 파일이 빠짐없는지
   3. files·script 검사 자체 시험: 임시 폴더에서 통과·불통과를 제대로 가르는지
-  4. 과거 실제 답변(evals/<스킬>/grader-tests)을 채점해서 사람의 판정과 같은지
+  4. 과거 실제 답변·만든 틀린 답(evals/<스킬>/grader-tests)을 채점해서 사람의 판정과 같은지.
+     틀린 답이 통과하면 확인 항목이 느슨한 것이고, 맞는 답이 불통과면 너무 빡빡한 것이다.
+     expected.json 항목: answer(답변 파일), commands(실행한 명령 목록), workdir(AI가 만든·고친 파일을 담은 폴더.
+     시나리오의 고정 파일 위에 덮어써서 files·script 검사까지 돌린다), skip(이 시험에서 뺄 확인 항목 이름. 예: Gradle 빌드),
+     expect(사람 판정), why(무엇을 잡는지)
   5. 로컬 검증 확인: 스킬마다 지금 버전의 스킬·시나리오로 모든 시나리오를 통과한 기록(verified.json)이 있는지
      (AI를 부르지 않고 run.py가 남긴 지문만 비교한다. 스킬이나 시나리오를 고쳤으면 run.py로 다시 돌려야 통과)
 
@@ -20,6 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fingerprint import case_hash, skill_hash  # noqa: E402
 from grade import SCOPES, grade  # noqa: E402
+from run import build_workdir  # noqa: E402
 
 
 def check_scenarios(skill_dir):
@@ -118,6 +123,23 @@ def self_test():
         shutil.rmtree(work, ignore_errors=True)
 
 
+def grade_test(skill_dir, t):
+    """grader-tests 한 건 채점. workdir 가 있으면 시나리오 고정 파일 위에 그 폴더를 덮어써서 files·script 까지 본다"""
+    case_dir = os.path.join(skill_dir, "scenarios", t["case"])
+    case = json.load(open(os.path.join(case_dir, "case.json"), encoding="utf-8"))
+    skip = set(t.get("skip", []))
+    case = dict(case, checks=[c for c in case["checks"] if c["name"] not in skip])
+    answer = open(os.path.join(skill_dir, "grader-tests", t["answer"]), encoding="utf-8").read() if t.get("answer") else ""
+    if not t.get("workdir"):
+        return grade(case, answer, t.get("commands"))
+    work = build_workdir(case_dir, case, os.path.basename(skill_dir))
+    try:
+        shutil.copytree(os.path.join(skill_dir, "grader-tests", t["workdir"]), work, dirs_exist_ok=True)
+        return grade(case, answer, t.get("commands", []), workdir=work)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def main():
     failed = 0
     total = 0
@@ -139,17 +161,17 @@ def main():
             continue
         for t in json.load(open(exp_file, encoding="utf-8"))["tests"]:
             total += 1
-            case = json.load(open(os.path.join(skill_dir, "scenarios", t["case"], "case.json"), encoding="utf-8"))
-            answer = open(os.path.join(skill_dir, "grader-tests", t["answer"]), encoding="utf-8").read()
-            r = grade(case, answer)
+            r = grade_test(skill_dir, t)
             ok = r["passed"] == t["expect"]
             failed += 0 if ok else 1
-            print(f"{'OK  ' if ok else 'FAIL'} {t['answer']}: 채점 {'통과' if r['passed'] else '불통과'}, 사람 판정 {'통과' if t['expect'] else '불통과'}")
+            label = os.path.basename(skill_dir) + "/" + (t.get("answer") or t.get("workdir"))
+            print(f"{'OK  ' if ok else 'FAIL'} {label}: 채점 {'통과' if r['passed'] else '불통과'}, 사람 판정 {'통과' if t['expect'] else '불통과'}"
+                  + (f"  ({t['why']})" if t.get("why") else ""))
             if not ok or not r["passed"]:
                 for c in r["checks"]:
                     if not c["ok"]:
                         print(f"       - {c['name']}: {c['detail']}")
-    print(f"\n채점기 검증: 과거 답변 {total}개 채점 · 실패 {failed}건")
+    print(f"\n채점기 검증: 답변 {total}개 채점 · 실패 {failed}건")
     sys.exit(1 if failed else 0)
 
 
