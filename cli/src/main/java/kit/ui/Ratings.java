@@ -55,6 +55,44 @@ public final class Ratings {
         JSON.writerWithDefaultPrettyPrinter().writeValue(file.toFile(), all);
     }
 
+    /** 고칠 것: 별로·틀림 평가 중 아직 "고쳤음" 표시가 없는 것 (세션 id → 평가). 오래된 것부터 */
+    public Map<String, JsonNode> open() throws IOException {
+        java.util.List<Map.Entry<String, JsonNode>> list = new java.util.ArrayList<Map.Entry<String, JsonNode>>();
+        Iterator<Map.Entry<String, JsonNode>> it = all().fields();
+        while (it.hasNext()) {
+            Map.Entry<String, JsonNode> e = it.next();
+            JsonNode r = e.getValue();
+            String rating = r.path("rating").asText("");
+            if (("down".equals(rating) || "wrong".equals(rating)) && !r.hasNonNull("resolved")
+                    && !r.path("skill").asText("").isEmpty()) {
+                list.add(e);
+            }
+        }
+        list.sort((a, b) -> a.getValue().path("time").asText("").compareTo(b.getValue().path("time").asText("")));
+        Map<String, JsonNode> out = new LinkedHashMap<String, JsonNode>();
+        for (Map.Entry<String, JsonNode> e : list) {
+            out.put(e.getKey(), e.getValue());
+        }
+        return out;
+    }
+
+    /** 그 스킬의 고칠 것을 모두 "고쳤음"으로 표시한다. 표시한 수를 돌려준다 (평가 기록은 지우지 않음) */
+    public int resolve(String skill) throws IOException {
+        ObjectNode all = all();
+        int n = 0;
+        for (String session : open().keySet()) {
+            ObjectNode r = (ObjectNode) all.get(session);
+            if (skill.equals(r.path("skill").asText())) {
+                r.put("resolved", Instant.now().toString());
+                n++;
+            }
+        }
+        if (n > 0) {
+            JSON.writerWithDefaultPrettyPrinter().writeValue(file.toFile(), all);
+        }
+        return n;
+    }
+
     /** 스킬별 [up, down(wrong 포함)] */
     public Map<String, int[]> bySkill() throws IOException {
         Map<String, int[]> out = new LinkedHashMap<String, int[]>();

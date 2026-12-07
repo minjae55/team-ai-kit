@@ -109,6 +109,23 @@ class KitCliTest {
     }
 
     @Test
+    void 기록에서_빠졌어도_키트_저장소를_가리키는_링크는_키트_것으로_되찾는다() throws IOException {
+        org.junit.jupiter.api.Assumptions.assumeTrue(linksWork() && !kit.core.WindowsShortcut.isWindows());
+        assertEquals(0, kit("install"));
+        Path lockFile = home.resolve(".kit/kit.lock.json");
+        String lock = new String(Files.readAllBytes(lockFile), StandardCharsets.UTF_8);
+        Files.write(lockFile, lock.replace("\"incident-analysis\"", "").replace("[ ,", "[").replace(", ]", "]")
+                .getBytes(StandardCharsets.UTF_8));   // 동시에 돈 sync 가 기록을 덮어쓴 상황
+        assertFalse(new String(Files.readAllBytes(lockFile), StandardCharsets.UTF_8).contains("incident-analysis"), "준비: 기록에서 뺌");
+        captured.reset();
+        assertEquals(0, kit("sync"));
+        assertFalse(output().contains("개인 스킬 보호"), output());
+        assertTrue(new String(Files.readAllBytes(lockFile), StandardCharsets.UTF_8).contains("incident-analysis"), "기록 복구");
+        assertEquals(0, kit("skill", "disable", "incident-analysis"));
+        assertFalse(Files.exists(home.resolve(".claude/skills/incident-analysis"), java.nio.file.LinkOption.NOFOLLOW_LINKS), "이제 끌 수 있음");
+    }
+
+    @Test
     void personal_skill_with_same_name_is_never_touched() throws IOException {
         Path personal = home.resolve(".claude/skills/incident-analysis/SKILL.md");
         write(personal, "내 개인 스킬");
@@ -342,6 +359,33 @@ class KitCliTest {
         captured.reset();
         assertEquals(0, kit("recap", "--hook"));
         assertTrue(output().contains("지난 7일"), "간격이 지나면 다시: " + output());
+    }
+
+    @Test
+    void 별로_틀림은_고칠_것으로_쌓이고_요약에_뜨고_고치면_사라진다() throws IOException {
+        assertEquals(0, kit("install"));
+        assertEquals(0, kit("rate", "incident-analysis", "틀림", "--note", "캐시가 아니라 락이 원인", "--session", "a"));
+        assertEquals(0, kit("rate", "incident-analysis", "별로", "--session", "b"));
+        assertEquals(0, kit("rate", "incident-analysis", "좋음", "--session", "c"));
+
+        captured.reset();
+        assertEquals(0, kit("todo"));
+        String todo = output();
+        assertTrue(todo.contains("고칠 것 2개") && todo.contains("장애 원인 분석 (incident-analysis) — 틀림 1, 별로 1"), todo);
+        assertTrue(todo.contains("틀림: 캐시가 아니라 락이 원인"), todo);
+
+        captured.reset();
+        assertEquals(0, kit("recap"));
+        assertTrue(output().contains("[팀 AI 키트] 고칠 것 2개: 장애 원인 분석(틀림 1, 별로 1)"), "사용 기록이 없어도 고칠 것은 알림: " + output());
+
+        captured.reset();
+        assertEquals(0, kit("todo", "--done", "incident-analysis"));
+        assertTrue(output().contains("완료로 표시했습니다: 장애 원인 분석 2건"), output());
+        captured.reset();
+        assertEquals(0, kit("todo"));
+        assertTrue(output().contains("고칠 것이 없습니다"), output());
+        assertTrue(new String(Files.readAllBytes(home.resolve(".kit/ratings.json")), StandardCharsets.UTF_8).contains("락이 원인"),
+                "평가 기록은 지우지 않음");
     }
 
     @Test

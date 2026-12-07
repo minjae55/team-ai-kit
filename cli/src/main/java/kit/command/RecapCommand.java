@@ -41,7 +41,9 @@ public class RecapCommand extends Common implements Callable<Integer> {
     @Override
     public Integer call() throws Exception {
         if (hook) {
-            printIfDue(env(), stdout);
+            if (System.getenv("KIT_EVAL_FIXTURES") == null) {   // eval 세션에는 요약을 섞지 않는다
+                printIfDue(env(), stdout);
+            }
             return 0;
         }
         String line = line(env(), days);
@@ -76,7 +78,8 @@ public class RecapCommand extends Common implements Callable<Integer> {
     static String line(KitEnv env, int days) throws IOException {
         Usage usage = new Usage(env);
         Usage.Summary sum = usage.summary(days);
-        if (sum.firstRecord == null) {
+        Map<String, List<JsonNode>> todo = TodoCommand.bySkill(new Ratings(env));
+        if (sum.firstRecord == null && todo.isEmpty()) {
             return null;
         }
         StringBuilder b = new StringBuilder("[팀 AI 키트] 지난 " + days + "일: 팀 스킬 " + sum.total + "번");
@@ -146,6 +149,19 @@ public class RecapCommand extends Common implements Callable<Integer> {
                     b.append(" (").append(String.join(", ", unused)).append(')');
                 }
             }
+        }
+        // 고칠 것: 기간과 무관하게 아직 안 고친 별로·틀림 (화면 대신 이 줄로 알린다)
+        if (!todo.isEmpty()) {
+            int n = 0;
+            List<String> parts = new ArrayList<String>();
+            for (Map.Entry<String, List<JsonNode>> e : todo.entrySet()) {
+                n += e.getValue().size();
+                if (parts.size() < 3) {
+                    parts.add(UiData.skillName(env, e.getKey()) + "(" + TodoCommand.counts(e.getValue()) + ")");
+                }
+            }
+            b.append("\n[팀 AI 키트] 고칠 것 ").append(n).append("개: ").append(String.join(", ", parts))
+                    .append(todo.size() > 3 ? " 외" : "").append(" — \"고칠 것 보여줘\"라고 하면 자세히");
         }
         return b.toString();
     }

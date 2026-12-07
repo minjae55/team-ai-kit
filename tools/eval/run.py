@@ -14,6 +14,8 @@
       로그인: 구독이면 `claude setup-token`으로 받은 토큰을 CLAUDE_CODE_OAUTH_TOKEN 에, API면 ANTHROPIC_API_KEY 에 넣어 둔다
       격리하지 않으면 ~/.claude/skills 의 설치본(main 버전)이 불려서 PR 버전을 시험하지 못할 수 있다
   python3 tools/eval/run.py --skill incident-analysis --dry-run       # 명령만 보여 주기
+  python3 tools/eval/run.py --skill incident-analysis --compare       # 같은 시나리오를 스킬 없이도 돌려 확인 항목 통과 수 비교
+      스킬이 만드는 차이를 숫자로 본다 (예: 스킬 있음 8/8 · 없음 5/8). 비용은 두 배. 스킬 없는 쪽은 verified.json 에 남기지 않는다
 """
 import argparse
 import json
@@ -35,7 +37,7 @@ ALLOWED = ("Read,Grep,Glob,Skill,Bash(cd *),Bash(python3 *),Bash(bash *),Bash(gi
 DENIED = "Edit,Write,NotebookEdit,WebFetch,WebSearch"
 
 
-def build_workdir(case_dir: str, case: dict, skill: str) -> str:
+def build_workdir(case_dir: str, case: dict, skill: str, with_skill: bool = True) -> str:
     work = tempfile.mkdtemp(prefix="kit-eval-")
     fixtures = os.path.join(case_dir, "fixtures")
     for rel, content in case.get("files", {}).items():
@@ -51,7 +53,8 @@ def build_workdir(case_dir: str, case: dict, skill: str) -> str:
             open(dst, "w", encoding="utf-8").write(content)
     if os.path.exists(os.path.join(work, "AGENTS.md")) and not os.path.exists(os.path.join(work, "CLAUDE.md")):
         open(os.path.join(work, "CLAUDE.md"), "w", encoding="utf-8").write("@AGENTS.md\n")  # 실제 프로젝트와 같은 연결
-    shutil.copytree(os.path.join(ROOT, "kit", "skills", skill), os.path.join(work, ".claude", "skills", skill))
+    if with_skill:
+        shutil.copytree(os.path.join(ROOT, "kit", "skills", skill), os.path.join(work, ".claude", "skills", skill))
     env = dict(os.environ, GIT_AUTHOR_NAME="dev", GIT_AUTHOR_EMAIL="dev@example.com",
                GIT_COMMITTER_NAME="dev", GIT_COMMITTER_EMAIL="dev@example.com")
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=work, check=True)
@@ -119,9 +122,15 @@ class InstalledSkillOff:
         return False
 
 
-def run_case(case_dir: str, skill: str, args) -> dict:
+def content_score(result: dict):
+    """확인 항목 중 내용 검사만 센다 (환경 검사·참고 제외): (통과 수, 전체 수)"""
+    items = [c for c in result.get("checks", []) if c.get("scope") != "env" and "(참고)" not in c.get("name", "")]
+    return sum(1 for c in items if c["ok"]), len(items)
+
+
+def run_case(case_dir: str, skill: str, args, with_skill: bool = True) -> dict:
     case = json.load(open(os.path.join(case_dir, "case.json"), encoding="utf-8"))
-    work = build_workdir(case_dir, case, skill)
+    work = build_workdir(case_dir, case, skill, with_skill)
     prompt = f"(현재 시각: {case['now']})\n\n{case['prompt']}"
     allowed, denied = tools_for(case)
     cmd = [args.claude, "-p", prompt, "--output-format", "stream-json", "--verbose",
@@ -183,9 +192,9 @@ def run_case(case_dir: str, skill: str, args) -> dict:
         result["passed"] = False
         result["checks"].append({"name": "최종 답변을 받음", "ok": False,
                                  "detail": (proc.stderr or proc.stdout)[-500:]})
-    if skill not in [s.split(":")[-1] for s in skills_used] and not any(skill in c for c in commands):
+    if with_skill and skill not in [s.split(":")[-1] for s in skills_used] and not any(skill in c for c in commands):
         result["checks"].append({"name": "스킬을 사용함 (참고)", "ok": True, "detail": "스킬 사용 흔적이 없음: 스킬 없이 답했을 수 있음"})
-    result.update({"title": case["title"], "skills_used": skills_used, "commands": commands, "answer": answer,
+    result.update({"with_skill": with_skill, "title": case["title"], "skills_used": skills_used, "commands": commands, "answer": answer,
                    "permission_denials": denials,
                    "meta": meta, "seconds": round(time.time() - started)})
     shutil.rmtree(work, ignore_errors=True)
@@ -225,6 +234,7 @@ def main():
     p.add_argument("--keep-installed", action="store_true", help="설치된 같은 이름 스킬을 끄지 않음 (환경 검사에서 불통과할 수 있음)")
     p.add_argument("--claude", default=os.environ.get("CLAUDE_BIN", "claude"))
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--compare", action="store_true", help="스킬 없이도 돌려 확인 항목 통과 수를 비교 (비용 두 배)")
     args = p.parse_args()
 
     base = os.path.join(ROOT, "evals", args.skill, "scenarios")
@@ -243,26 +253,37 @@ def main():
     out_dir = os.path.join(ROOT, "out", "evals")
     os.makedirs(out_dir, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    results = []
+    results, baselines = [], []
     for c in cases:
-        print(f"== {c}", flush=True)
-        r = run_case(os.path.join(base, c), args.skill, args)
-        results.append(r)
-        if r.get("dry_run"):
-            continue
-        for chk in r["checks"]:
-            print(("  PASS " if chk["ok"] else "  FAIL ") + chk["name"] + (f"  ({chk['detail']})" if chk.get("detail") else ""))
-        cost = (r.get("meta") or {}).get("total_cost_usd")
-        if r.get("env_problem"):
-            print("  ⚠ 시험 환경 문제: 스킬이 틀렸다고 단정할 수 없음")
-        print(f"  → {'통과' if r['passed'] else '불통과'}  ({r.get('seconds')}초" + (f", ${cost:.3f}" if cost else "") + ")")
+        runs = [True, False] if args.compare else [True]
+        for with_skill in runs:
+            print(f"== {c}" + ("" if with_skill else "  (스킬 없이)"), flush=True)
+            r = run_case(os.path.join(base, c), args.skill, args, with_skill)
+            (results if with_skill else baselines).append(r)
+            if r.get("dry_run"):
+                continue
+            for chk in r["checks"]:
+                print(("  PASS " if chk["ok"] else "  FAIL ") + chk["name"] + (f"  ({chk['detail']})" if chk.get("detail") else ""))
+            cost = (r.get("meta") or {}).get("total_cost_usd")
+            if r.get("env_problem"):
+                print("  ⚠ 시험 환경 문제: 스킬이 틀렸다고 단정할 수 없음")
+            print(f"  → {'통과' if r['passed'] else '불통과'}  ({r.get('seconds')}초" + (f", ${cost:.3f}" if cost else "") + ")")
     if args.dry_run:
         return
     record_verified(args.skill, results, args.model)
-    report = os.path.join(out_dir, f"{stamp}-{args.skill}.json")
-    json.dump({"skill": args.skill, "time": stamp, "results": results}, open(report, "w", encoding="utf-8"),
-              ensure_ascii=False, indent=2)
+    report = os.path.join(out_dir, f"{stamp}-{args.skill}" + ("-compare" if args.compare else "") + ".json")
+    json.dump({"skill": args.skill, "time": stamp, "results": results, "without_skill": baselines},
+              open(report, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     passed = sum(1 for r in results if r["passed"])
+    if args.compare:
+        print(f"\n스킬 있음·없음 비교 (내용 확인 항목 통과 수)")
+        tw = tb = tn = 0
+        for r, b in zip(results, baselines):
+            (w, n), (o, _) = content_score(r), content_score(b)
+            tw, tb, tn = tw + w, tb + o, tn + n
+            warn = "  ⚠ 환경 문제" if r.get("env_problem") or b.get("env_problem") else ""
+            print(f"  {r['case']:36} 스킬 있음 {w}/{n} · 없음 {o}/{n}{warn}")
+        print(f"  {'합계':36} 스킬 있음 {tw}/{tn} · 없음 {tb}/{tn}")
     print(f"\n{args.skill}: {passed}/{len(results)} 통과 · 자세한 결과 {os.path.relpath(report, ROOT)}")
     sys.exit(0 if passed == len(results) else 1)
 

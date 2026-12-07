@@ -97,6 +97,10 @@ public final class Installer {
             Path target = dir.resolve(name);
             Path src = env.skillsSource().resolve(name);
             boolean exists = Files.exists(target, LinkOption.NOFOLLOW_LINKS);
+            if (exists && !managed.contains(name) && !copy && isLinkTo(target, src)) {
+                nowManaged.add(name);   // 키트 저장소를 가리키는 링크는 키트 것 (기록만 빠진 경우: 예전에 sync 가 동시에 돌아 기록이 덮어써짐)
+                continue;
+            }
             if (exists && !managed.contains(name)) {
                 out.warn(tool.displayName() + ": " + target + " 이(가) 이미 있어 건드리지 않습니다 (개인 스킬 보호)");
                 continue;
