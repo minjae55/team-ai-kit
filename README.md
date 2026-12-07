@@ -7,11 +7,9 @@
 평소처럼 "이 쿼리 왜 느려?", "코드 리뷰해줘"라고 말하면, AI가 팀이 정한 순서와 기준대로 일해요.
 Claude Code · Codex · Gemini CLI · Antigravity에서 쓸 수 있어요.
 
-![키트 화면](docs/images/ui-home.png)
-
 ## 설치
 
-Claude Code(데스크톱 앱의 Code 탭도 돼요)에 이렇게 말하세요.
+쓰고 있는 AI 에이전트에 이렇게 말하세요.
 
 > 팀 AI 키트 설치해줘. https://github.com/minjae55/team-ai-kit
 
