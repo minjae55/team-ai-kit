@@ -24,6 +24,12 @@ say "1/5 kit 실행 파일 준비"
 if [ -f "$repo/dist/kit.jar" ] && [ "${KIT_BUILD_FROM_SOURCE:-}" != "1" ]; then
   jar="$repo/dist/kit.jar"
   say "  빌드된 kit을 씁니다 (빌드 도구 불필요)"
+  if [ -f "$repo/dist/kit.jar.sha256" ]; then   # 받은 jar가 배포 때 기록한 지문과 같은지 (깨진 파일·바꿔치기 방지)
+    want="$(awk '{print $1}' "$repo/dist/kit.jar.sha256")"
+    got="$( (command -v sha256sum >/dev/null && sha256sum "$jar" || shasum -a 256 "$jar") | awk '{print $1}')"
+    [ "$want" = "$got" ] || die "dist/kit.jar 지문이 배포 기록과 다릅니다. 설치를 멈춥니다 (키트 관리자에게 알려 주세요)"
+    say "  지문 확인: 배포 기록과 같음"
+  fi
 else
   say "  소스에서 빌드합니다 (처음엔 1~2분, 이후엔 몇 초). JDK 17이 없으면 Gradle이 자동으로 받습니다"
   rm -f "$repo"/cli/build/libs/kit-*-all.jar

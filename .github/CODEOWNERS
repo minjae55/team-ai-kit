@@ -9,3 +9,13 @@
 # /kit/skills/query-analysis/     @조직/dba
 # /kit/skills/incident-analysis/  @조직/sre
 # /kit/context/                   @조직/leads
+
+# 보안상 꼭 관리자가 보는 경로 (팀원 PC에서 실행되거나 설치·배포를 바꾸는 파일). 위의 분야별 지정보다 아래가 우선한다
+/kit/skills/*/scripts/  @minjae55
+/install.sh             @minjae55
+/get.sh                 @minjae55
+/get.ps1                @minjae55
+/dist/                  @minjae55
+/cli/                   @minjae55
+/.github/               @minjae55
+/tools/check_security.py  @minjae55

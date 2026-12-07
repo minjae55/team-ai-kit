@@ -19,11 +19,13 @@
 - `SKILL.md`는 500줄 이하. 자세한 내용은 `references/`로 뺀다
 - 프로젝트별 값(포트, 쿼리, 경로)은 스킬에 넣지 않는다. 각 프로젝트의 `AGENTS.md`에서 읽게 한다
 - 스크립트는 읽기 전용이 기본이다. 쓰기·변경이 필요한 조치는 사람 승인 절차를 스킬에 적는다
+- `tools/check_security.py`가 스크립트의 삭제·외부 실행·DB 쓰기 명령과 fixture의 비밀값을 막는다. 일부러 둔 줄(막을 명령 목록, 가짜 비밀번호)만 줄 끝에 `kit-allow: <이유>`를 적는다
 - 스킬을 바꾸면 `python3 tools/validate_skills.py`가 통과해야 하고, 관련 eval 시나리오로 다시 검증한다
 
 ## 검증
 ```bash
 python3 tools/validate_skills.py                       # 형식 검사
+python3 tools/check_security.py                        # 보안 검사 (비밀값, 스킬 스크립트 위험 명령, 저장소 밖 링크, 실행 권한)
 python3 tools/eval/test_grader.py                      # 채점기 검증 (과거 실제 답변, AI 호출 없음)
 python3 tools/eval/run.py --skill <이름> --isolated    # AI eval (claude CLI + CLAUDE_CODE_OAUTH_TOKEN 필요, 구독 사용량 사용)
 python3 tools/eval/run.py --skill <이름> --compare     # 같은 시나리오를 스킬 없이도 돌려 효과 비교 (비용 두 배)
@@ -43,7 +45,7 @@ python3 tools/eval/trigger.py [--skill <이름>]         # 평소 말투 요청(
 - 실제로 AI가 틀렸던 답변은 `grader-tests/`에 남겨 채점기가 계속 잡아내는지 확인한다
 
 ## 배포 (버전 태그)
-- 팀원에게 반영할 변경을 모았으면 `CHANGELOG.md` 맨 위에 새 버전 절을 쓰고, `tools/release.sh 0.x.y`로 kit을 빌드해 `dist/kit.jar`를 갱신한 뒤, 같은 커밋에서 태그(`v0.x.y`)를 붙여 푸시한다
+- 팀원에게 반영할 변경을 모았으면 `CHANGELOG.md` 맨 위에 새 버전 절을 쓰고, `tools/release.sh 0.x.y`로 kit을 빌드해 `dist/kit.jar`와 지문 `dist/kit.jar.sha256`을 갱신한 뒤, 같은 커밋에서 태그(`v0.x.y`)를 붙여 푸시한다
 - 팀원은 `dist/kit.jar`를 git으로 받아 빌드 없이 쓴다(Java 8 이상만 필요). 태그를 푸시하면 CI(`release-check.yml`)가 jar가 소스와 같은지 확인한다
 - `kit sync`가 그 절을 팀원에게 그대로 보여 주므로, 팀원이 알아야 할 것만 사람이 읽는 말로 쓴다
 

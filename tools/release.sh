@@ -22,14 +22,16 @@ rm -f cli/build/libs/kit-*-all.jar
 echo "3/4 dist/kit.jar 교체"
 mkdir -p dist
 cp "cli/build/libs/kit-$ver-all.jar" dist/kit.jar
+(cd dist && { command -v sha256sum >/dev/null && sha256sum kit.jar || shasum -a 256 kit.jar; } > kit.jar.sha256)   # 팀원 PC가 받은 jar를 이 지문과 비교한다
 python3 tools/check_dist.py
 
-echo "4/4 스킬·eval 검사"
+echo "4/4 스킬·eval·보안 검사"
+python3 tools/check_security.py | tail -1
 python3 tools/validate_skills.py | tail -1
 python3 tools/eval/test_grader.py | tail -1
 
 echo
 echo "준비 끝. 확인 후:"
-echo "  git add CHANGELOG.md cli/build.gradle dist/kit.jar <바꾼 파일들>"
+echo "  git add CHANGELOG.md cli/build.gradle dist/kit.jar dist/kit.jar.sha256 <바꾼 파일들>"
 echo "  git commit  (한글 Conventional Commits)"
 echo "  git tag v$ver && git push origin main v$ver"

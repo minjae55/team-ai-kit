@@ -1,0 +1,24 @@
+name: 보안 검사
+
+# 비밀값, 스킬 스크립트의 위험 명령, 저장소 밖 링크, 실행 권한을 본다. 가벼워서 PR마다 항상 돈다
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  security:
+    name: 보안 검사
+    runs-on: ubuntu-latest
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 비밀값·위험 명령·링크·권한 검사
+        run: python3 tools/check_security.py
+
+      - name: 배포 jar 지문 확인
+        run: |
+          cd dist
+          if [ -f kit.jar.sha256 ]; then sha256sum -c kit.jar.sha256; else echo "kit.jar.sha256 없음 (다음 배포부터 생김)"; fi

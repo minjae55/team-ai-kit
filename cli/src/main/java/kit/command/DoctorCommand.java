@@ -79,6 +79,12 @@ public class DoctorCommand extends Common implements Callable<Integer> {
         return errors > 0 ? 1 : 0;
     }
 
+    /** 링크가 실제로 가리키는 곳이 받아 둔 키트의 스킬 폴더 안인지 (중간 링크까지 따라가서 본다) */
+    static boolean insideKit(KitEnv env, Path link) throws java.io.IOException {
+        Path skills = env.repoDir().resolve("kit").resolve("skills");
+        return Files.isDirectory(skills) && link.toRealPath().startsWith(skills.toRealPath());
+    }
+
     private void checkTools(KitEnv env, LockFile lock, List<String> repoSkills) throws Exception {
         for (Map.Entry<String, LockFile.ToolState> e : lock.tools.entrySet()) {
             ToolAdapter a = ToolAdapter.byId(e.getKey());
@@ -93,6 +99,8 @@ public class DoctorCommand extends Common implements Callable<Integer> {
                     error(a.displayName() + ": 스킬 " + skill + " 이(가) 없습니다 → kit sync");
                 } else if (Files.isSymbolicLink(target) && !Files.exists(target)) {
                     error(a.displayName() + ": 스킬 " + skill + " 링크가 깨졌습니다 → kit sync");
+                } else if (Files.isSymbolicLink(target) && !insideKit(env, target)) {
+                    error(a.displayName() + ": 스킬 " + skill + " 링크가 키트 폴더 밖(" + target.toRealPath() + ")을 가리킵니다. 직접 확인한 뒤 kit sync");
                 } else {
                     ok(a.displayName() + ": 스킬 " + skill);
                 }

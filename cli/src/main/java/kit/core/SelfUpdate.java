@@ -29,6 +29,10 @@ public final class SelfUpdate {
             Path cli = env.repoDir().resolve("cli");
             Path dist = distJar(env);
             if (Files.isRegularFile(dist)) {
+                String bad = verifyDist(env);
+                if (bad != null) {
+                    return bad;
+                }
                 install(dist, cli, env.kitDir().resolve("bin"));
                 return null;
             }
@@ -103,6 +107,44 @@ public final class SelfUpdate {
         }
         Path bin = env.kitDir().resolve("bin");
         return !want.equals(jarVersion(bin.resolve("kit.jar"))) && !want.equals(jarVersion(bin.resolve("kit.jar.new")));
+    }
+
+    /**
+     * 받아 둔 dist/kit.jar 가 배포 때 기록한 지문(dist/kit.jar.sha256)과 같은지. 같거나 기록이 없으면 null, 다르면 이유.
+     * 깨진 파일이나 jar만 바꿔치기한 경우를 막는다. 저장소 자체가 털린 경우는 막지 못한다(지문도 같이 바뀌므로).
+     */
+    public static String verifyDist(KitEnv env) {
+        Path sum = env.repoDir().resolve("dist").resolve("kit.jar.sha256");
+        if (!Files.isRegularFile(sum)) {
+            return null;
+        }
+        try {
+            String want = new String(Files.readAllBytes(sum), java.nio.charset.StandardCharsets.UTF_8).trim().split("\\s+")[0].toLowerCase();
+            String got = sha256(distJar(env));
+            return want.equals(got) ? null : "dist/kit.jar 지문이 배포 기록과 달라 kit을 바꾸지 않았습니다 (키트 관리자에게 알려 주세요)";
+        } catch (IOException e) {
+            return "dist/kit.jar 지문을 확인하지 못했습니다: " + e.getMessage();
+        }
+    }
+
+    static String sha256(Path file) throws IOException {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            try (java.io.InputStream in = Files.newInputStream(file)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    md.update(buf, 0, n);
+                }
+            }
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
     }
 
     public static Path distJar(KitEnv env) {

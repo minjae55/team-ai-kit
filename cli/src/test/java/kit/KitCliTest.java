@@ -931,6 +931,39 @@ class KitCliTest {
     }
 
     @Test
+    void 점검은_키트_밖을_가리키는_스킬_링크를_잡는다() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(linksWork() && !kit.core.WindowsShortcut.isWindows());
+        assertEquals(0, kit("install"));
+        captured.reset();
+        assertEquals(0, kit("doctor"));
+        Path link = home.resolve(".claude/skills/incident-analysis");
+        Path outside = Files.createDirectories(tmp.resolve("somewhere-else"));
+        Files.delete(link);
+        Files.createSymbolicLink(link, outside);
+        captured.reset();
+        assertEquals(1, kit("doctor"));
+        assertTrue(output().contains("키트 폴더 밖"), output());
+    }
+
+    @Test
+    void 배포_jar_지문이_다르면_kit을_바꾸지_않는다() throws Exception {
+        Path h = tmp.resolve("sum-home");
+        kit.core.KitEnv env = new kit.core.KitEnv(h, "unused");
+        Path dist = env.repoDir().resolve("dist");
+        write(dist.resolve("kit.jar"), "jar 내용");
+        assertEquals(null, kit.core.SelfUpdate.verifyDist(env), "지문 기록이 없으면 넘어간다");
+        StringBuilder good = new StringBuilder();
+        for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest("jar 내용".getBytes(StandardCharsets.UTF_8))) {
+            good.append(String.format("%02x", b));
+        }
+        write(dist.resolve("kit.jar.sha256"), good + "  kit.jar\n");
+        assertEquals(null, kit.core.SelfUpdate.verifyDist(env));
+        write(dist.resolve("kit.jar"), "바꿔치기한 jar");
+        String bad = kit.core.SelfUpdate.verifyDist(env);
+        assertTrue(bad != null && bad.contains("지문이 배포 기록과 달라"), String.valueOf(bad));
+    }
+
+    @Test
     void gh가_없으면_제출_링크를_준다() throws Exception {
         assertEquals(0, kit("install"));
         Git.runOrThrow(home.resolve(".kit/repo"), "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");
