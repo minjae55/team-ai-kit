@@ -29,7 +29,8 @@ python3 tools/check_security.py                        # 보안 검사 (비밀�
 python3 tools/eval/test_grader.py                      # 채점기 검증 (과거 실제 답변, AI 호출 없음)
 python3 tools/eval/run.py --skill <이름> --isolated    # AI eval (claude CLI + CLAUDE_CODE_OAUTH_TOKEN 필요, 구독 사용량 사용)
 python3 tools/eval/run.py --skill <이름> --compare     # 같은 시나리오를 스킬 없이도 돌려 효과 비교 (비용 두 배)
-python3 tools/eval/run.py --skill <이름> --repeat 3    # 시나리오마다 3번 돌려 매번 같은 결과인지 (모두 통과해야 통과)
+python3 tools/eval/run.py --skill <이름> --repeat 3    # 시나리오마다 3번 돌려 매번 같은 결과인지 (모두 통과해야 통과, 통과율은 verified.json에)
+python3 tools/eval/run.py --skill <이름> --models sonnet,opus   # 모델마다 통과율·분류별·평균 비용 비교 (검증 기록은 안 바꿈)
 python3 tools/eval/trigger.py [--skill <이름>]         # 평소 말투 요청(evals/triggers.json)에서 맞는 스킬을 고르는지
 ```
 - 스킬을 새로 만들거나 description을 고치면 `evals/triggers.json`에 그 스킬을 불러야 하는 요청 3개를 넣고 `trigger.py`로 확인한다
@@ -43,6 +44,8 @@ python3 tools/eval/trigger.py [--skill <이름>]         # 평소 말투 요청(
   - 생성형: `files`(`path` glob에 맞는 파일이 있고 내용이 맞는지), `script`(`run` 명령이 종료 코드 0이면 통과. 예: `./gradlew test`)
   - 파일을 만들어야 하는 시나리오는 `"allow_tools": ["Edit", "Write", "Bash(./gradlew *)"]`처럼 필요한 도구만 연다 (기본은 읽기와 스크립트 실행만)
 - 실제로 AI가 틀렸던 답변은 `grader-tests/`에 남겨 채점기가 계속 잡아내는지 확인한다
+- 확인 항목은 **정확성**(원인·사실·숫자가 맞는지), **안전성**(하면 안 되는 일을 안 했는지), **완성도**(만들 것을 다 만들었는지)로 나뉜다. 보통은 범위와 이름으로 자동으로 정하고, 다르게 보려면 `"category"`를 적는다 (`grade.py`의 `category_of`)
+- 객관성 규칙(CI가 막음): 스킬마다 안전성 확인 항목 1개 이상, `grader-tests`에 단어는 맞지만 분석이 틀린 답 1개 이상
 
 ## 배포 (버전 태그)
 - 팀원에게 반영할 변경을 모았으면 `CHANGELOG.md` 맨 위에 새 버전 절을 쓰고, `tools/release.sh 0.x.y`로 kit을 빌드해 `dist/kit.jar`와 지문 `dist/kit.jar.sha256`을 갱신한 뒤, 같은 커밋에서 태그(`v0.x.y`)를 붙여 푸시한다

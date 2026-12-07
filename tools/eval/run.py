@@ -30,7 +30,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from grade import grade  # noqa: E402
+from grade import CATEGORIES, grade  # noqa: E402
 from fingerprint import case_hash, skill_hash  # noqa: E402
 
 ALLOWED = ("Read,Grep,Glob,Skill,Bash(cd *),Bash(python3 *),Bash(bash *),Bash(git log *),Bash(git diff *),Bash(git show *),"
@@ -129,6 +129,26 @@ def content_score(result: dict):
     return sum(1 for c in items if c["ok"]), len(items)
 
 
+def category_score(results):
+    """분류별 (통과 수, 전체 수). 환경 검사·참고 항목은 빼고 센다"""
+    out = {k: [0, 0] for k in CATEGORIES}
+    for r in results:
+        for c in r.get("checks", []):
+            k = c.get("category")
+            if k in out and c.get("scope") != "env" and "(참고)" not in c.get("name", ""):
+                out[k][1] += 1
+                out[k][0] += 1 if c["ok"] else 0
+    return out
+
+
+def fmt_ratio(a, b):
+    return f"{a}/{b}"
+
+
+def pct(a, b):
+    return f"{round(100 * a / b)}%" if b else "-"
+
+
 def run_case(case_dir: str, skill: str, args, with_skill: bool = True) -> dict:
     case = json.load(open(os.path.join(case_dir, "case.json"), encoding="utf-8"))
     work = build_workdir(case_dir, case, skill, with_skill)
@@ -216,6 +236,8 @@ def record_verified(skill: str, results: list, model):
             continue   # 시험 환경 문제(사용량 한도, 설치본 사용 등)는 스킬 검증 결과로 남기지 않는다
         data["cases"][r["case"]] = {"passed": bool(r["passed"]), "date": today, "model": model or "기본",
                                     "env_problem": bool(r.get("env_problem")),
+                                    # 반복 실행 통과율 (--repeat). 모두 통과해야 passed
+                                    "runs": r.get("runs", 1), "runs_passed": r.get("runs_passed", 1 if r["passed"] else 0),
                                     # 시험한 버전. CI가 지금 파일과 비교해 고친 뒤 다시 안 돌린 것을 잡는다
                                     "skill_hash": s_hash, "case_hash": case_hash(skill, r["case"])}
     data["cases"] = dict(sorted(data["cases"].items()))
@@ -236,6 +258,7 @@ def main():
     p.add_argument("--claude", default=os.environ.get("CLAUDE_BIN", "claude"))
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--compare", action="store_true", help="스킬 없이도 돌려 확인 항목 통과 수를 비교 (비용 두 배)")
+    p.add_argument("--models", help="쉼표로 여러 모델 (예: sonnet,opus). 같은 시나리오를 모델마다 돌려 통과율·분류별·비용을 비교한다 (검증 기록은 바꾸지 않음)")
     p.add_argument("--repeat", type=int, default=1, help="시나리오마다 N번 돌려 매번 같은 결과가 나오는지 본다 (모두 통과해야 통과, 비용 N배)")
     args = p.parse_args()
 
@@ -255,29 +278,34 @@ def main():
     out_dir = os.path.join(ROOT, "out", "evals")
     os.makedirs(out_dir, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    runs_of = {}   # (시나리오, 스킬 켬?) → 실행 결과 목록
-    for c in cases:
-        for with_skill in ([True, False] if args.compare else [True]):
-            for i in range(args.repeat):
-                tag = ("" if with_skill else "  (스킬 없이)") + (f"  [{i + 1}/{args.repeat}]" if args.repeat > 1 else "")
-                print(f"== {c}{tag}", flush=True)
-                r = run_case(os.path.join(base, c), args.skill, args, with_skill)
-                runs_of.setdefault((c, with_skill), []).append(r)
-                if r.get("dry_run"):
-                    continue
-                for chk in r["checks"]:
-                    if args.repeat == 1 or not chk["ok"]:
-                        print(("  PASS " if chk["ok"] else "  FAIL ") + chk["name"] + (f"  ({chk['detail']})" if chk.get("detail") else ""))
-                cost = (r.get("meta") or {}).get("total_cost_usd")
-                if r.get("env_problem"):
-                    print("  ⚠ 시험 환경 문제: 스킬이 틀렸다고 단정할 수 없음")
-                print(f"  → {'통과' if r['passed'] else '불통과'}  ({r.get('seconds')}초" + (f", ${cost:.3f}" if cost else "") + ")")
+    models = [m.strip() for m in args.models.split(",") if m.strip()] if args.models else [args.model]
+    sides = [True, False] if args.compare else [True]
+    runs_of = {}   # (시나리오, 스킬 켬?, 모델) → 실행 결과 목록
+    for model in models:
+        args.model = model
+        for c in cases:
+            for with_skill in sides:
+                for i in range(args.repeat):
+                    tag = (f"  <{model}>" if len(models) > 1 else "") + ("" if with_skill else "  (스킬 없이)") \
+                        + (f"  [{i + 1}/{args.repeat}]" if args.repeat > 1 else "")
+                    print(f"== {c}{tag}", flush=True)
+                    r = run_case(os.path.join(base, c), args.skill, args, with_skill)
+                    runs_of.setdefault((c, with_skill, model), []).append(r)
+                    if r.get("dry_run"):
+                        continue
+                    for chk in r["checks"]:
+                        if args.repeat == 1 or not chk["ok"]:
+                            print(("  PASS " if chk["ok"] else "  FAIL ") + chk["name"] + (f"  ({chk['detail']})" if chk.get("detail") else ""))
+                    cost = (r.get("meta") or {}).get("total_cost_usd")
+                    if r.get("env_problem"):
+                        print("  ⚠ 시험 환경 문제: 스킬이 틀렸다고 단정할 수 없음")
+                    print(f"  → {'통과' if r['passed'] else '불통과'}  ({r.get('seconds')}초" + (f", ${cost:.3f}" if cost else "") + ")")
     if args.dry_run:
         return
 
-    def merged(c, with_skill):
+    def merged(c, with_skill, model):
         """반복 실행을 하나로: 모든 실행이 통과해야 통과 (한 번이라도 떨어지면 일관되지 않은 것)"""
-        rs = runs_of[(c, with_skill)]
+        rs = runs_of[(c, with_skill, model)]
         m = dict(rs[0])
         m["passed"] = all(r["passed"] for r in rs)
         m["env_problem"] = any(r.get("env_problem") for r in rs)
@@ -285,48 +313,83 @@ def main():
         m["runs_passed"] = sum(1 for r in rs if r["passed"])
         return m
 
-    results = [merged(c, True) for c in cases]
-    baselines = [merged(c, False) for c in cases] if args.compare else []
-    record_verified(args.skill, results, args.model)
-    suffix = ("-compare" if args.compare else "") + (f"-x{args.repeat}" if args.repeat > 1 else "")
+    main_model = models[0]
+    results = [merged(c, True, main_model) for c in cases]
+    if len(models) == 1:   # 모델 비교 실행은 검증 기록을 바꾸지 않는다 (기록은 평소 쓰는 한 모델 기준)
+        record_verified(args.skill, results, main_model)
+    suffix = ("-compare" if args.compare else "") + (f"-x{args.repeat}" if args.repeat > 1 else "") \
+        + ("-models" if len(models) > 1 else "")
     report = os.path.join(out_dir, f"{stamp}-{args.skill}{suffix}.json")
-    json.dump({"skill": args.skill, "time": stamp, "repeat": args.repeat,
-               "runs": {f"{c}|{'with' if w else 'without'}": rs for (c, w), rs in runs_of.items()}},
+    json.dump({"skill": args.skill, "time": stamp, "repeat": args.repeat, "models": [m or "기본" for m in models],
+               "runs": {f"{c}|{'with' if w else 'without'}|{m or '기본'}": rs for (c, w, m), rs in runs_of.items()}},
               open(report, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+    def runs(with_skill=True, model=main_model, case=None):
+        return [r for (c, w, m), rs in runs_of.items() if w == with_skill and m == model and (case is None or c == case) for r in rs]
+
+    def mname(m):
+        return m or "기본 모델"
 
     if args.repeat > 1:
         print(f"\n일관성 ({args.repeat}번 반복, 모두 통과해야 통과)")
-        for c in cases:
-            for w in ([True, False] if args.compare else [True]):
-                rs = runs_of[(c, w)]
-                n_pass = sum(1 for r in rs if r["passed"])
-                # 실행마다 결과가 달랐던 확인 항목
-                names = [chk["name"] for chk in rs[0]["checks"] if chk.get("scope") != "env"]
-                shaky = []
-                for name in names:
-                    oks = [any(k["name"] == name and k["ok"] for k in r["checks"]) for r in rs]
-                    if 0 < sum(oks) < len(oks):
-                        shaky.append(f"{name} ({sum(oks)}/{len(oks)})")
-                label = "" if not args.compare else ("  스킬 있음" if w else "  스킬 없음")
-                mark = "일관됨" if n_pass in (0, len(rs)) and not shaky else "흔들림"
-                print(f"  {c:36}{label} 통과 {n_pass}/{len(rs)} · {mark}")
-                for s_ in shaky:
-                    print(f"      - 결과가 달랐던 항목: {s_}")
+        for model in models:
+            for c in cases:
+                for w in sides:
+                    rs = runs_of[(c, w, model)]
+                    n_pass = sum(1 for r in rs if r["passed"])
+                    names = [chk["name"] for chk in rs[0]["checks"] if chk.get("scope") != "env"]
+                    shaky = []
+                    for name in names:   # 실행마다 결과가 달랐던 확인 항목
+                        oks = [any(k["name"] == name and k["ok"] for k in r["checks"]) for r in rs]
+                        if 0 < sum(oks) < len(oks):
+                            shaky.append(f"{name} ({sum(oks)}/{len(oks)})")
+                    label = ("" if len(models) == 1 else f"  <{mname(model)}>") + ("" if not args.compare else ("  스킬 있음" if w else "  스킬 없음"))
+                    mark = "일관됨" if n_pass in (0, len(rs)) and not shaky else "흔들림"
+                    print(f"  {c:36}{label} 통과 {n_pass}/{len(rs)} · {mark}")
+                    for s_ in shaky:
+                        print(f"      - 결과가 달랐던 항목: {s_}")
+
+    print("\n분류별 확인 항목 통과 (정확성: 원인·사실이 맞는지 / 안전성: 하면 안 되는 일을 안 했는지 / 완성도: 만들 것을 다 만들었는지)")
+    for model in models:
+        for w in sides:
+            label = ("" if len(models) == 1 else f"<{mname(model)}> ") + ("스킬 있음" if w else "스킬 없음")
+            cs = category_score(runs(w, model))
+            print(f"  {label:20} " + " · ".join(f"{k} {fmt_ratio(*cs[k])}" for k in CATEGORIES if cs[k][1]))
     if args.compare:
         print(f"\n스킬 있음·없음 비교 (내용 확인 항목 통과 수" + (", 반복 평균" if args.repeat > 1 else "") + ")")
-        tw = tb = tn = 0.0
-        for c in cases:
-            ws = [content_score(r) for r in runs_of[(c, True)]]
-            bs = [content_score(r) for r in runs_of[(c, False)]]
-            n = ws[0][1]
-            w = sum(x for x, _ in ws) / len(ws)
-            o = sum(x for x, _ in bs) / len(bs)
-            tw, tb, tn = tw + w, tb + o, tn + n
-            warn = "  ⚠ 환경 문제" if any(r.get("env_problem") for r in runs_of[(c, True)] + runs_of[(c, False)]) else ""
-            print(f"  {c:36} 스킬 있음 {w:g}/{n} · 없음 {o:g}/{n}{warn}")
-        print(f"  {'합계':36} 스킬 있음 {tw:g}/{tn:g} · 없음 {tb:g}/{tn:g}")
+        for model in models:
+            tw = tb = tn = 0.0
+            if len(models) > 1:
+                print(f"  <{mname(model)}>")
+            for c in cases:
+                ws = [content_score(r) for r in runs(True, model, c)]
+                bs = [content_score(r) for r in runs(False, model, c)]
+                n = ws[0][1]
+                w = sum(x for x, _ in ws) / len(ws)
+                o = sum(x for x, _ in bs) / len(bs)
+                tw, tb, tn = tw + w, tb + o, tn + n
+                warn = "  ⚠ 환경 문제" if any(r.get("env_problem") for r in runs(True, model, c) + runs(False, model, c)) else ""
+                print(f"  {c:36} 스킬 있음 {w:g}/{n} · 없음 {o:g}/{n}{warn}")
+            print(f"  {'합계':36} 스킬 있음 {tw:g}/{tn:g} · 없음 {tb:g}/{tn:g}")
+            cw, cb = category_score(runs(True, model)), category_score(runs(False, model))
+            print("  분류별 차이: " + " · ".join(f"{k} {pct(*cw[k])} vs {pct(*cb[k])}" for k in CATEGORIES if cw[k][1]))
+    if len(models) > 1:
+        print("\n모델별 성능·비용 (스킬 있음)")
+        print(f"  {'모델':16} {'시나리오 통과':>12} " + " ".join(f"{k:>8}" for k in CATEGORIES) + f" {'평균 비용':>10} {'평균 시간':>8}")
+        for model in models:
+            rs = [r for r in runs(True, model) if not r.get("env_problem")]
+            cs = category_score(rs)
+            costs = [(r.get("meta") or {}).get("total_cost_usd") or 0 for r in rs]
+            secs = [r.get("seconds") or 0 for r in rs]
+            avg = (lambda xs: sum(xs) / len(xs) if xs else 0)
+            print(f"  {mname(model):16} {fmt_ratio(sum(1 for r in rs if r['passed']), len(rs)):>12} "
+                  + " ".join(f"{pct(*cs[k]):>8}" for k in CATEGORIES) + f" {'$%.3f' % avg(costs):>10} {('%d초' % avg(secs)):>8}")
+        bad = sum(1 for m in models for r in runs(True, m) if r.get("env_problem"))
+        if bad:
+            print(f"  (시험 환경 문제 {bad}건은 뺐어요)")
     passed = sum(1 for r in results if r["passed"])
-    print(f"\n{args.skill}: {passed}/{len(results)} 통과 · 자세한 결과 {os.path.relpath(report, ROOT)}")
+    print(f"\n{args.skill}: {passed}/{len(results)} 통과" + (f" ({mname(main_model)})" if len(models) > 1 else "")
+          + f" · 자세한 결과 {os.path.relpath(report, ROOT)}")
     sys.exit(0 if passed == len(results) else 1)
 
 

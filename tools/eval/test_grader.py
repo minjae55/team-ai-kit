@@ -8,7 +8,9 @@
      expected.json 항목: answer(답변 파일), commands(실행한 명령 목록), workdir(AI가 만든·고친 파일을 담은 폴더.
      시나리오의 고정 파일 위에 덮어써서 files·script 검사까지 돌린다), skip(이 시험에서 뺄 확인 항목 이름. 예: Gradle 빌드),
      expect(사람 판정), why(무엇을 잡는지)
-  5. 로컬 검증 확인: 스킬마다 지금 버전의 스킬·시나리오로 모든 시나리오를 통과한 기록(verified.json)이 있는지
+  5. 객관성 규칙: 스킬마다 안전성 확인 항목이 1개 이상(하면 안 되는 일을 보는지), grader-tests에 틀린 답이 1개 이상
+     (단어만 맞고 분석은 틀린 답을 채점기가 걸러 내는지 스킬마다 증명). 분류별 확인 항목 수도 보여 준다
+  6. 로컬 검증 확인: 스킬마다 지금 버전의 스킬·시나리오로 모든 시나리오를 통과한 기록(verified.json)이 있는지
      (AI를 부르지 않고 run.py가 남긴 지문만 비교한다. 스킬이나 시나리오를 고쳤으면 run.py로 다시 돌려야 통과)
 
 사용: python3 tools/eval/test_grader.py
@@ -23,7 +25,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fingerprint import case_hash, skill_hash  # noqa: E402
-from grade import SCOPES, grade  # noqa: E402
+from grade import CATEGORIES, SCOPES, category_of, grade  # noqa: E402
 from run import build_workdir  # noqa: E402
 
 
@@ -43,6 +45,8 @@ def check_scenarios(skill_dir):
                 problems.append(f"{case_file}: script 검사 '{chk['name']}'에 run 없음")
             elif scope == "files" and not chk.get("path"):
                 problems.append(f"{case_file}: files 검사 '{chk['name']}'에 path 없음")
+            elif "category" in chk and chk["category"] not in CATEGORIES:
+                problems.append(f"{case_file}: '{chk['name']}'의 category는 {', '.join(CATEGORIES)} 중 하나")
             elif scope not in ("script", "files") and "any" not in chk and "none" not in chk:
                 problems.append(f"{case_file}: '{chk['name']}'에 any나 none이 없음")
         for rel, content in {**case.get("files", {}), **case.get("staged", {}), **case.get("unstaged", {})}.items():
@@ -100,6 +104,24 @@ def stale_verifications():
     return problems
 
 
+def objectivity(skill_dir):
+    """스킬별 분류 분포와 객관성 규칙 위반"""
+    counts = {c: 0 for c in CATEGORIES}
+    for case_file in glob.glob(os.path.join(skill_dir, "scenarios", "*", "case.json")):
+        for chk in json.load(open(case_file, encoding="utf-8")).get("checks", []):
+            counts[category_of(chk)] += 1
+    problems = []
+    skill = os.path.basename(skill_dir)
+    if sum(counts.values()) and counts["안전성"] == 0:
+        problems.append(f"{skill}: 안전성 확인 항목이 없습니다 (하면 안 되는 일을 안 했는지 보는 항목을 하나 이상)")
+    exp_file = os.path.join(skill_dir, "grader-tests", "expected.json")
+    tests = json.load(open(exp_file, encoding="utf-8"))["tests"] if os.path.exists(exp_file) else []
+    wrong = sum(1 for t in tests if not t.get("expect"))
+    if sum(counts.values()) and wrong == 0:
+        problems.append(f"{skill}: grader-tests에 틀린 답이 없습니다 (채점기가 틀린 답을 걸러 내는지 증명할 답을 하나 이상)")
+    return counts, wrong, problems
+
+
 def self_test():
     """files·script 검사가 통과·불통과를 제대로 가르는지 임시 폴더로 확인"""
     work = tempfile.mkdtemp(prefix="kit-grader-test-")
@@ -155,6 +177,12 @@ def main():
     for skill_dir in sorted(d for d in glob.glob(os.path.join(ROOT, "evals", "*")) if os.path.isdir(d)):
         for p in check_scenarios(skill_dir):
             print("FAIL 시나리오:", p)
+            failed += 1
+        counts, wrong, problems = objectivity(skill_dir)
+        if sum(counts.values()):
+            print(f"분류  {os.path.basename(skill_dir):24} " + " · ".join(f"{c} {n}" for c, n in counts.items()) + f" · 걸러 낼 틀린 답 {wrong}")
+        for p in problems:
+            print("FAIL 객관성:", p)
             failed += 1
         exp_file = os.path.join(skill_dir, "grader-tests", "expected.json")
         if not os.path.exists(exp_file):
