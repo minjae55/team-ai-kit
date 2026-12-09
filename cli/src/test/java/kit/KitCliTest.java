@@ -668,6 +668,54 @@ class KitCliTest {
     }
 
     @Test
+    void 예약_작업_업데이트는_조용히_받고_다음_Claude_세션에_알린다() throws IOException {
+        assertEquals(0, kit("install"));
+        write(origin.resolve("kit/skills/query-analysis/SKILL.md"), "---\nname: query-analysis\ndescription: test\n---\n");
+        commitAndTag("v0.2.0");
+
+        captured.reset();
+        assertEquals(0, kit("sync", "--background"));
+        assertEquals("", output().trim(), "예약 작업은 아무것도 출력하지 않음");
+        assertEquals("v0.2.0", LockFile.readOrNull(home.resolve(".kit/kit.lock.json")).version, "업데이트는 받음");
+        assertTrue(Files.exists(home.resolve(".kit/update-notice.txt")));
+
+        captured.reset();
+        assertEquals(0, kit("sync", "--quiet"));
+        assertTrue(output().contains("[팀 AI 키트] v0.1.0 → v0.2.0 업데이트됨"), "Claude 세션 훅이 대신 알림: " + output());
+        assertFalse(Files.exists(home.resolve(".kit/update-notice.txt")), "한 번 알리면 지움");
+    }
+
+    @Test
+    void auto_on은_예약_작업도_등록하고_off는_지운다() throws IOException {
+        assertEquals(0, kit("install"));
+        assertEquals(0, kit("auto", "on"));
+        kit.core.KitEnv env = new kit.core.KitEnv(home, "x");
+        assertTrue(new kit.core.AutoSync(env).enabled(), output());
+        Path plist = home.resolve("Library/LaunchAgents/" + kit.core.AutoSync.LABEL + ".plist");
+        Path vbs = home.resolve(".kit/bin/kit-sync.vbs");
+        if (kit.core.MacApp.isMac()) {
+            String text = new String(Files.readAllBytes(plist), StandardCharsets.UTF_8);
+            assertTrue(text.contains("sync --background --if-older-than 5h") && text.contains("<integer>21600</integer>"), text);
+        } else if (kit.core.WindowsShortcut.isWindows()) {
+            assertTrue(new String(Files.readAllBytes(vbs), StandardCharsets.UTF_16LE).contains("sync --background"));
+        }
+        captured.reset();
+        assertEquals(0, kit("auto", "status"));
+        assertTrue(output().contains("켜짐 (예약 작업"), output());
+
+        assertEquals(0, kit("auto", "off"));
+        assertFalse(new kit.core.AutoSync(env).enabled());
+        assertFalse(Files.exists(plist) || Files.exists(vbs), "예약 작업 파일도 지움");
+
+        // 옛 버전에서 훅만 켠 사람: 다음 sync 때 예약 작업이 더해진다
+        new kit.core.ClaudeHooks(env).enable();
+        assertEquals(0, kit("sync"));
+        assertTrue(new kit.core.AutoSync(env).enabled(), "훅을 켠 사람에게는 예약 작업도");
+        assertEquals(0, kit("uninstall"));
+        assertFalse(new kit.core.AutoSync(env).enabled(), "제거하면 예약 작업도 지움");
+    }
+
+    @Test
     void disabled_skill_is_removed_and_stays_off_after_sync() throws IOException {
         assertEquals(0, kit("install"));
         Path link = home.resolve(".claude/skills/incident-analysis");

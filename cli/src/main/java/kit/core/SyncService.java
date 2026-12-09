@@ -4,6 +4,8 @@ import kit.adapter.ToolAdapter;
 
 import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -27,6 +29,8 @@ public final class SyncService {
         public String version;
         /** 마지막 확인 후 이 시간이 안 지났으면 아무것도 안 한다 (예: 6h) */
         public String ifOlderThan;
+        /** 운영체제 예약 작업: 출력 대신 알림 파일에 남긴다 */
+        public boolean background;
     }
 
     private final KitEnv env;
@@ -157,6 +161,31 @@ public final class SyncService {
         return 0;
     }
 
+    static final String NOTICE = "update-notice.txt";
+
+    /** 예약 작업이 받은 업데이트를 다음 Claude 세션에 알리려고 남긴다 (여러 번이면 마지막 것만) */
+    private void saveNotice(String line) {
+        try {
+            Files.createDirectories(env.kitDir());
+            Files.write(env.kitDir().resolve(NOTICE), (line + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException ignored) {
+            // 알림을 못 남겨도 업데이트는 끝났다
+        }
+    }
+
+    /** 남겨 둔 업데이트 알림을 출력하고 지운다 (세션 시작 훅) */
+    public static void flushNotice(KitEnv env, java.io.PrintStream out) {
+        Path f = env.kitDir().resolve(NOTICE);
+        try {
+            if (Files.exists(f)) {
+                out.print(new String(Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8));
+                Files.delete(f);
+            }
+        } catch (java.io.IOException ignored) {
+            // 다음 세션에 다시 시도
+        }
+    }
+
     private void print(Options o, String before, String ver, List<String> changes, List<String> notes, String selfNote) {
         boolean same = ver.equals(before) && changes.isEmpty() && selfNote == null;
         if (o.quiet) {
@@ -170,7 +199,12 @@ public final class SyncService {
                 if (selfNote != null) {
                     bits.add(selfNote);
                 }
-                stdout.println("[팀 AI 키트] " + before + " → " + ver + " 업데이트됨" + (bits.isEmpty() ? "" : ": " + String.join(" · ", bits)));
+                String line = "[팀 AI 키트] " + before + " → " + ver + " 업데이트됨" + (bits.isEmpty() ? "" : ": " + String.join(" · ", bits));
+                if (o.background) {
+                    saveNotice(line);
+                } else {
+                    stdout.println(line);
+                }
             }
             return;
         }

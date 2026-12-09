@@ -88,7 +88,7 @@ if KIT_HOME_DIR="$kit_home" "$bin/kit" auto status 2>/dev/null | grep -q "켜짐
 else
   answer="n"
   if [ "$interactive" = 1 ]; then
-    printf '  Claude Code를 열 때 자동으로 최신 버전을 받고, 스킬 사용 횟수를 기록할까요? (~/.claude/settings.json 에 키트 훅 추가, 백업함) [Y/n]\n  > '
+    printf '  6시간마다 자동으로 최신 버전을 받고(운영체제 예약 작업, 모든 AI 도구), 스킬 사용 횟수를 기록할까요? (Claude Code는 ~/.claude/settings.json 에 키트 훅 추가, 백업함) [Y/n]\n  > '
     read -r answer < /dev/tty || answer="n"
     [ -z "$answer" ] && answer="y"
   fi

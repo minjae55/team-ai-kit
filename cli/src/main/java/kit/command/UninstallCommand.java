@@ -42,6 +42,10 @@ public class UninstallCommand extends Common implements Callable<Integer> {
         if (hooks.enabled()) {
             stdout.println("  Claude Code 자동 업데이트·사용 기록 훅 해제");
         }
+        kit.core.AutoSync auto = new kit.core.AutoSync(env);
+        if (auto.enabled()) {
+            stdout.println("  자동 업데이트 예약 작업 해제 (" + kit.core.AutoSync.describe() + ")");
+        }
         if (purge) {
             for (Path rc : shellPathLines(env)) {
                 stdout.println("  PATH 등록 줄 삭제 " + rc + " (# team-ai-kit 표시 줄)");
@@ -58,6 +62,7 @@ public class UninstallCommand extends Common implements Callable<Integer> {
             return 0;
         }
         hooks.disable();
+        auto.disable();
         removeShortcuts(dryRun);
         Files.deleteIfExists(env.lockFile());
         if (purge) {

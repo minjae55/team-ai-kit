@@ -6,10 +6,10 @@
 
 | 도구 | 자동 업데이트 | 확인 상태 |
 |---|---|---|
-| Claude Code (데스크톱 앱 Code 탭 포함) | ✅ 열 때마다 | 실사용 확인 |
-| Antigravity (구글 에이전트 IDE·앱) | `kit sync`·자동 업데이트 때 함께 | 실사용 확인 (Windows) |
-| Codex | `kit sync` 직접 | 문서 기준 지원 |
-| Gemini CLI | `kit sync` 직접 | 문서 기준 지원 (`gemini`를 한 번 실행한 뒤 감지) |
+| Claude Code (데스크톱 앱 Code 탭 포함) | ✅ 6시간마다 + 열 때 (바뀐 내용을 AI가 알려 줌) | 실사용 확인 |
+| Antigravity (구글 에이전트 IDE·앱) | ✅ 6시간마다 | 실사용 확인 (Windows) |
+| Codex | ✅ 6시간마다 | 문서 기준 지원 |
+| Gemini CLI | ✅ 6시간마다 | 문서 기준 지원 (`gemini`를 한 번 실행한 뒤 감지) |
 | 웹 AI (claude.ai · ChatGPT · Gemini) | `kit export`로 올릴 묶음을 만들고, 올리기는 직접 | 내보내기만 |
 
 키트는 자기가 만든 것만 건드려요. 같은 이름의 개인 스킬과 직접 쓴 지침은 그대로 둬요.
@@ -30,7 +30,7 @@ kit todo                # 별로·틀림 평가가 쌓인 스킬 (고칠 것)
 kit archive add|send    # AI가 틀린 기록 남기기 / 팀 저장소에 제출
 kit candidates          # 팀 스킬 없이 반복한 일 찾기
 kit propose             # 스킬 제안 이슈 올리기
-kit auto on             # 자동 업데이트 + 사용 기록 켜기 (Claude Code 훅)
+kit auto on             # 자동 업데이트(6시간마다, 운영체제 예약 작업) + 사용 기록(Claude Code 훅) 켜기
 kit rollback            # 업데이트 후 문제가 생기면 직전 버전으로 (해제: kit unpin)
 kit init                # 지금 프로젝트의 AI 작업 지침(AGENTS.md) 초안 만들기
 kit export              # 웹 AI에 올릴 스킬 묶음 만들기

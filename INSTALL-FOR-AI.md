@@ -21,7 +21,7 @@
    - 끝나면 키트 화면이 저절로 뒤에서 켜지고 브라우저가 열린다. 출력된 화면 주소를 사용자에게 알린다
    - 사람 없이 실행되므로 PATH와 자동 업데이트 질문은 건너뛴다. 끝나면 결과의 점검 줄(오류·경고 수)을 알린다
 4. PATH 등록 (동의 후): 셸 설정 파일(zsh는 `~/.zshrc`, bash는 `~/.bashrc`)에 `export PATH="$HOME/.kit/bin:$PATH"  # team-ai-kit` 한 줄 추가
-5. 자동 업데이트·사용 기록 (동의 후): `~/.kit/bin/kit auto on` (`~/.claude/settings.json`에 키트 훅 추가, 백업함)
+5. 자동 업데이트·사용 기록 (동의 후): `~/.kit/bin/kit auto on` (6시간마다 업데이트하는 운영체제 예약 작업(launchd·crontab)을 등록하고, Claude Code가 있으면 `~/.claude/settings.json`에 키트 훅 추가, 백업함)
 6. 마무리: `~/.kit/bin/kit list`로 설치된 스킬을 보여 주고, 화면은 설치 때 이미 열렸다고 알린다 (안 보이면 묻지 않고 `~/.kit/bin/kit ui`)
 
 ## Windows
@@ -34,7 +34,7 @@
    - 결과의 점검 줄(오류·경고 수)을 알린다. Windows는 스킬을 링크 대신 복사로 설치한다(정상)
 4. PATH 등록 (동의 후, PowerShell): `[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";$env:USERPROFILE\.kit\bin", "User")`
    - 새 터미널부터 PowerShell·CMD에서 `kit` 명령을 쓸 수 있다 (`kit.cmd`)
-5. 자동 업데이트·사용 기록 (동의 후): `& "$env:USERPROFILE\.kit\bin\kit.cmd" auto on`
+5. 자동 업데이트·사용 기록 (동의 후): `& "$env:USERPROFILE\.kit\bin\kit.cmd" auto on` (6시간마다 업데이트하는 작업 스케줄러 작업을 등록하고, Claude Code가 있으면 키트 훅 추가)
 6. 마무리: `& "$env:USERPROFILE\.kit\bin\kit.cmd" list`로 설치된 스킬을 보여 주고, 화면은 설치 때 이미 열렸다고 알린다 (안 보이면 묻지 않고 `& "$env:USERPROFILE\.kit\bin\kit.cmd" ui`)
 
 ## 공통

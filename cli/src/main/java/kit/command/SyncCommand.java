@@ -21,12 +21,18 @@ public class SyncCommand extends Common implements Callable<Integer> {
     @Option(names = "--quiet", description = "바뀐 게 있을 때만 한 줄 출력 (자동 업데이트 훅용)")
     boolean quiet;
 
+    @Option(names = "--background", hidden = true, description = "운영체제 예약 작업용: 아무것도 출력하지 않고, 바뀐 내용은 다음 Claude 세션 알림으로 남긴다")
+    boolean background;
+
     @Option(names = "--if-older-than", description = "마지막 확인 후 이 시간이 지났을 때만 확인 (예: 6h, 30m)")
     String ifOlderThan;
 
     @Override
     public Integer call() throws Exception {
         // eval·트리거 시험이 띄운 AI 세션: 내 키트를 바꾸거나 요약을 섞지 않는다
+        if (background) {
+            quiet = true;
+        }
         if (quiet && System.getenv("KIT_EVAL_FIXTURES") != null) {
             return 0;
         }
@@ -65,6 +71,7 @@ public class SyncCommand extends Common implements Callable<Integer> {
         SyncService.Options o = new SyncService.Options();
         o.dryRun = dryRun;
         o.quiet = quiet;
+        o.background = background;
         o.ifOlderThan = ifOlderThan;
         try {
             return new SyncService(env(), out(), stdout).run(o);
@@ -85,7 +92,22 @@ public class SyncCommand extends Common implements Callable<Integer> {
                     // 훅 갱신 실패는 sync 를 막지 않는다
                 }
             }
-            if (quiet && !dryRun) {
+            if (quiet && !background && !dryRun) {
+                // 예약 작업이 먼저 받아 둔 업데이트 알림을 이 세션에 전한다
+                kit.core.SyncService.flushNotice(env(), stdout);
+            }
+            if (!dryRun) {
+                // 옛 버전에서 자동 업데이트를 켠 사람: 운영체제 예약 작업도 마저 등록한다 (Codex·Gemini만 써도 업데이트되게)
+                try {
+                    kit.core.AutoSync auto = new kit.core.AutoSync(env());
+                    if (!auto.enabled() && new kit.core.ClaudeHooks(env()).enabled()) {
+                        auto.enable();
+                    }
+                } catch (Exception ignored) {
+                    // 등록 실패는 sync 를 막지 않는다
+                }
+            }
+            if (quiet && !background && !dryRun) {
                 // 세션 시작 훅: 몇 시간에 한 번 지난 7일 요약 (훅 설정을 바꾸지 않아도 이미 켠 사람에게 바로 적용됨)
                 try {
                     RecapCommand.printIfDue(env(), stdout);
