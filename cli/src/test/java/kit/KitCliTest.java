@@ -742,6 +742,22 @@ class KitCliTest {
     }
 
     @Test
+    void 꺼_둔_스킬은_업데이트해도_새_스킬로_보여_주지_않는다() throws IOException {
+        assertEquals(0, kit("install"));
+        assertEquals(0, kit("skill", "disable", "incident-analysis"));
+        write(origin.resolve("kit/skills/incident-analysis/SKILL.md"), "---\nname: incident-analysis\ndescription: test v2\n---\n");
+        write(origin.resolve("kit/skills/query-analysis/SKILL.md"), "---\nname: query-analysis\ndescription: test\n---\n");
+        commitAndTag("v0.2.0");
+
+        assertEquals(0, kit("sync"));
+
+        String out = output();
+        assertTrue(out.contains("새 스킬: query-analysis"), out);
+        assertFalse(out.contains("새 스킬: incident-analysis") || out.contains(", incident-analysis"), "꺼 둔 스킬은 새 스킬이 아님");
+        assertFalse(out.contains("바뀐 스킬: incident-analysis"), "꺼 둔 스킬은 바뀐 스킬로도 안 보여 줌");
+    }
+
+    @Test
     void ui_server_requires_token_and_serves_state_and_toggles() throws Exception {
         assertEquals(0, kit("install"));
         kit.ui.UiServer server = new kit.ui.UiServer(new kit.core.KitEnv(home, origin.toString()));

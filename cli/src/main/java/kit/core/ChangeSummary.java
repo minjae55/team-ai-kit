@@ -26,8 +26,17 @@ public final class ChangeSummary {
      */
     public static List<String> lines(Path repo, String fromCommit, String toRef,
                                      Collection<String> before, Collection<String> after) throws IOException {
+        return lines(repo, fromCommit, toRef, before, after, java.util.Collections.<String>emptyList());
+    }
+
+    /** @param disabled 사람이 꺼 둔 스킬. 설치되지 않으므로 새 스킬·바뀐 스킬로 보여 주지 않는다 */
+    public static List<String> lines(Path repo, String fromCommit, String toRef,
+                                     Collection<String> before, Collection<String> after,
+                                     Collection<String> disabled) throws IOException {
         List<String> out = new ArrayList<String>();
-        Set<String> added = new TreeSet<String>(after);
+        Set<String> wanted = new TreeSet<String>(after);
+        wanted.removeAll(disabled);
+        Set<String> added = new TreeSet<String>(wanted);
         added.removeAll(before);
         Set<String> removed = new TreeSet<String>(before);
         removed.removeAll(after);
@@ -50,7 +59,7 @@ public final class ChangeSummary {
             for (String f : files.out.split("\\R")) {
                 if (f.startsWith("kit/skills/")) {
                     String[] parts = f.split("/");
-                    if (parts.length > 2 && !added.contains(parts[2]) && !removed.contains(parts[2])) {
+                    if (parts.length > 2 && wanted.contains(parts[2]) && !added.contains(parts[2])) {
                         changedSkills.add(parts[2]);
                     }
                 } else if (f.startsWith("kit/context/")) {

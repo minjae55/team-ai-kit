@@ -64,7 +64,7 @@ public final class UiData {
         m.put("updateAvailable", update);
         if (update) {
             m.put("updatePreview", ChangeSummary.lines(env.repoDir(), lock.commit, latest,
-                    allSkills(lock), ChangeSummary.skillsAt(env.repoDir(), latest)));
+                    allSkills(lock), ChangeSummary.skillsAt(env.repoDir(), latest), lock.disabled));
         }
         m.put("tools", tools(lock));
         m.put("agentsCli", new AgentLauncher(env).available());   // 빠른 실행에서 열 수 있는 터미널 AI 도구

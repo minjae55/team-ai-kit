@@ -67,6 +67,7 @@ public final class SyncService {
         for (LockFile.ToolState st : lock.tools.values()) {
             beforeSkills.addAll(st.skills);
         }
+        List<String> disabledSkills = new ArrayList<String>(lock.disabled);
         Installer.Out quietOut = new Installer.Out() {
             @Override public void info(String msg) { }
             @Override public void warn(String msg) { }
@@ -114,7 +115,7 @@ public final class SyncService {
             changes.add("새로 찾은 AI 도구에도 설치: " + name);
         }
         for (String line : ChangeSummary.lines(env.repoDir(), beforeCommit, toRef,
-                beforeSkills, ChangeSummary.skillsAt(env.repoDir(), toRef))) {
+                beforeSkills, ChangeSummary.skillsAt(env.repoDir(), toRef), disabledSkills)) {
             if (!line.startsWith("kit 명령 자체가")) {
                 changes.add(line);
             }
