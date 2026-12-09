@@ -73,6 +73,11 @@ public class InstallCommand extends Common implements Callable<Integer> {
         } else if (kit.core.WindowsShortcut.lastError != null) {
             stdout.println("  [경고] 시작 메뉴 바로가기를 만들지 못했습니다: " + kit.core.WindowsShortcut.lastError);
         }
+        if (kit.core.MacApp.ensure(env)) {
+            stdout.println("  응용 프로그램에 '팀 AI 키트' 앱을 만들었습니다 (Spotlight에서 '팀 AI 키트'를 찾아 누르면 화면이 열림)");
+        } else if (kit.core.MacApp.lastError != null) {
+            stdout.println("  [경고] '팀 AI 키트' 앱을 만들지 못했습니다: " + kit.core.MacApp.lastError);
+        }
         lock.version = ver;
         lock.commit = Git.shortCommit(env.repoDir());
         lock.installedAt = now();

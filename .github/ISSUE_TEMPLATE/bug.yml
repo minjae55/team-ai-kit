@@ -1,0 +1,23 @@
+name: 키트 오류
+description: 설치 실패, kit 명령 오류, 화면 문제처럼 키트 자체가 이상할 때 알려 주세요. (보통 kit bug 가 대신 올려요)
+title: "[키트 오류] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 무엇을 하다가 생겼나요
+      description: 예) 설치 중, kit sync 실행, 화면에서 업데이트 누름
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: 오류 메시지
+      description: 화면에 나온 말을 그대로 붙여 주세요. 개인 경로·토큰은 지워 주세요
+      render: text
+  - type: textarea
+    id: env
+    attributes:
+      label: 환경
+      description: OS, AI 도구(Claude Code·Codex·Gemini), kit list 결과

@@ -3,18 +3,22 @@
   "cases": {
     "case1-sql-injection-n-plus-1": {
       "passed": true,
-      "date": "2026-12-07",
+      "date": "2026-12-09",
       "model": "기본",
       "env_problem": false,
-      "skill_hash": "6bb6897d1db0613b",
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "a6620fa7d6ece58c",
       "case_hash": "d7e70c00c7db1c1f"
     },
     "case2-transactional-self-invocation": {
       "passed": true,
-      "date": "2026-12-07",
+      "date": "2026-12-09",
       "model": "기본",
       "env_problem": false,
-      "skill_hash": "6bb6897d1db0613b",
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "a6620fa7d6ece58c",
       "case_hash": "5d10ce29b6d5278c"
     }
   }

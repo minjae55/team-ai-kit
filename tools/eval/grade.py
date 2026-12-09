@@ -2,7 +2,7 @@
 """eval 채점기: AI의 최종 답변(과 실행한 명령)이 시나리오의 확인 항목을 통과하는지 기계적으로 검사한다.
 
 확인 항목(case.json의 checks) 범위:
-  first_cause  답변의 1순위 원인 부분 ("원인 후보" 아래 첫 번째 항목)
+  first_cause  답변의 1순위 원인 부분 ("3줄 요약"의 1번 줄, 없으면 "원인 후보" 아래 첫 번째 항목)
   answer       답변 전체
   commands     AI가 실행한 셸 명령 (실행기가 기록한 것. 없으면 확인 불가로 통과 처리)
   files        AI가 작업 폴더에 만든·고친 파일 내용. "path"(glob, ** 가능)에 맞는 파일이 하나도 없으면 불통과
@@ -46,6 +46,13 @@ H2 = re.compile(r"^\s*#{1,2}\s")
 
 def first_cause(answer: str) -> str:
     lines = answer.splitlines()
+    # 새 형식(🍀 팀 스킬 … / 3줄 요약)이면 요약의 1번 줄이 1순위 원인이다
+    for i, line in enumerate(lines):
+        if "3줄 요약" in line:
+            for j in range(i + 1, min(i + 4, len(lines))):
+                if FIRST.match(lines[j]):
+                    return lines[j]
+            break
     start = 0
     for i, line in enumerate(lines):
         if "원인 후보" in line:

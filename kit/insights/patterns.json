@@ -36,6 +36,8 @@
         "전후"
       ],
       "coveredBy": [
+        "k6-scenario-generator",
+        "perf-report",
         "perf-improvement",
         "perf-evidence"
       ]
@@ -118,6 +120,56 @@
       "coveredBy": [
         "doc-writer",
         "blog-writer"
+      ]
+    },
+    {
+      "id": "project-map",
+      "kind": "skill",
+      "title": "프로젝트 구조도",
+      "description": "코드를 읽고 구조도와 요청 흐름도를 그린다",
+      "keywords": [
+        "구조도",
+        "구조 보여",
+        "흐름도",
+        "전체 흐름",
+        "아키텍처",
+        "구조 파악"
+      ],
+      "coveredBy": [
+        "project-map"
+      ]
+    },
+    {
+      "id": "feature",
+      "kind": "skill",
+      "title": "기능 구현",
+      "description": "개발 규칙과 기존 코드를 따라 기능을 구현한다",
+      "keywords": [
+        "기능 추가",
+        "api 만들",
+        "api 추가",
+        "필드 추가",
+        "구현해줘",
+        "엔드포인트 추가"
+      ],
+      "coveredBy": [
+        "feature-implementation"
+      ]
+    },
+    {
+      "id": "observability",
+      "kind": "skill",
+      "title": "관측 환경 세팅",
+      "description": "지표 수집·모니터링 환경을 붙인다",
+      "keywords": [
+        "모니터링",
+        "prometheus",
+        "grafana",
+        "actuator",
+        "지표 수집"
+      ],
+      "coveredBy": [
+        "observability-setup"
       ]
     },
     {

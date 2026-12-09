@@ -58,7 +58,7 @@ public class UninstallCommand extends Common implements Callable<Integer> {
             return 0;
         }
         hooks.disable();
-        removeWindowsShortcut(dryRun);
+        removeShortcuts(dryRun);
         Files.deleteIfExists(env.lockFile());
         if (purge) {
             for (Path rc : shellPathLines(env)) {
@@ -243,10 +243,14 @@ public class UninstallCommand extends Common implements Callable<Integer> {
         Files.write(rc, (text.isEmpty() ? "" : text + "\n").getBytes(StandardCharsets.UTF_8));
     }
 
-    private void removeWindowsShortcut(boolean dry) throws java.io.IOException {
+    private void removeShortcuts(boolean dry) throws java.io.IOException {
         java.nio.file.Path removed = kit.core.WindowsShortcut.remove(dry);
         if (removed != null) {
             stdout.println("  시작 메뉴 바로가기 삭제 " + removed);
+        }
+        java.nio.file.Path app = kit.core.MacApp.remove(env(), dry);
+        if (app != null) {
+            stdout.println("  '팀 AI 키트' 앱 삭제 " + app);
         }
     }
 }

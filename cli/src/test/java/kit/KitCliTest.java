@@ -126,6 +126,29 @@ class KitCliTest {
     }
 
     @Test
+    void 맥에서는_화면을_여는_앱을_만들고_제거할_때_지운다() throws IOException {
+        org.junit.jupiter.api.Assumptions.assumeTrue(kit.core.MacApp.isMac(), "macOS에서만");
+        assertEquals(0, kit("install"));
+        kit.core.KitEnv env = new kit.core.KitEnv(home, "unused");
+        assertFalse(kit.core.MacApp.ensure(env), "kit 실행 파일이 없으면 만들지 않음");
+        write(home.resolve(".kit/bin/kit"), "#!/bin/bash\n");
+
+        assertTrue(kit.core.MacApp.ensure(env), kit.core.MacApp.lastError);
+        Path app = home.resolve("Applications/팀 AI 키트.app");
+        Path exec = app.resolve("Contents/MacOS/kit-ui");
+        assertTrue(Files.isExecutable(exec));
+        String script = new String(Files.readAllBytes(exec), StandardCharsets.UTF_8);
+        assertTrue(script.contains(home.resolve(".kit/bin/kit") + "' ui --background"), script);
+        assertTrue(new String(Files.readAllBytes(app.resolve("Contents/Info.plist")), StandardCharsets.UTF_8)
+                .contains("<string>kit-ui</string>"));
+        assertFalse(kit.core.MacApp.ensure(env), "이미 있으면 다시 만들지 않음");
+
+        captured.reset();
+        assertEquals(0, kit("uninstall"));
+        assertFalse(Files.exists(app), "제거할 때 앱도 지움: " + output());
+    }
+
+    @Test
     void personal_skill_with_same_name_is_never_touched() throws IOException {
         Path personal = home.resolve(".claude/skills/incident-analysis/SKILL.md");
         write(personal, "내 개인 스킬");
@@ -343,7 +366,7 @@ class KitCliTest {
         assertEquals(0, kit("recap"));
         String line = output().trim();
         assertTrue(line.startsWith("[팀 AI 키트] 지난 7일: 팀 스킬 2번 (장애 원인 분석 2)"), "한국어 이름으로: " + line);
-        assertTrue(line.contains("평가 좋음 1 별로 0 틀림 0 (평가 안 한 대화 1개)"), line);
+        assertTrue(line.contains("남긴 평가 좋음 1") && !line.contains("별로"), "먼저 남긴 평가만: " + line);
         assertFalse(line.contains("안 쓴 스킬"), "다 썼으면 말하지 않음: " + line);
 
         // 훅(sync --quiet, recap --hook)은 몇 시간에 한 번만 요약을 낸다
@@ -359,6 +382,48 @@ class KitCliTest {
         captured.reset();
         assertEquals(0, kit("recap", "--hook"));
         assertTrue(output().contains("지난 7일"), "간격이 지나면 다시: " + output());
+    }
+
+    @Test
+    void recap_effect는_놓친_스킬과_교정_비율을_추정한다() throws IOException {
+        assertEquals(0, kit("install"));
+        Path dir = home.resolve(".claude/projects/-work-shop");
+        String t = java.time.Instant.now().minus(java.time.Duration.ofHours(2)).toString();
+        String[][] sessions = {
+                // 첫 요청, 스킬, 이어진 요청
+                {"주문 API 응답이 느려졌어", "incident-analysis", "고마워"},
+                {"어제 밤 장애 원인 찾아줘", "incident-analysis", "재발 방지책도"},
+                {"타임아웃 알림이 왔어", "incident-analysis", "좋아"},
+                {"결제 에러가 늘었어", "", "아니 그게 아니라 외부 PG 쪽을 봐줘"},
+                {"README 문장 다듬어줘", "", "다시 해 더 짧게"},
+                {"회원 가입 화면 문구 정리해줘", "", "좋아 이대로"},
+        };
+        for (int i = 0; i < sessions.length; i++) {
+            StringBuilder b = new StringBuilder();
+            b.append(user(t, sessions[i][0]));
+            if (!sessions[i][1].isEmpty()) {
+                b.append("{\"type\":\"assistant\",\"timestamp\":\"").append(t).append("\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"x\",\"name\":\"Skill\",\"input\":{\"skill\":\"")
+                        .append(sessions[i][1]).append("\"}}]}}\n");
+            }
+            b.append(user(t, sessions[i][2]));
+            write(dir.resolve("s" + i + "-0000.jsonl"), b.toString());
+        }
+
+        captured.reset();
+        assertEquals(0, kit("recap", "--effect"));
+        String line = output();
+        assertTrue(line.contains("대화 6개"), line);
+        assertTrue(line.contains("스킬이 맞는 대화 4개 중 3개에서 사용 (놓침 1: 장애 원인 분석 1)"), line);
+        assertTrue(line.contains("교정 비율 스킬 씀 0% vs 안 씀 33%"), "안 쓴 대화 요청 6개 중 교정 2개: " + line);
+        assertTrue(line.contains("스킬 쓴 대화 3개 중 바로잡은 대화 0개"), line);
+
+        // 훅은 일주일에 한 번만
+        assertTrue(kit.command.RecapCommand.effectHint(new kit.core.KitEnv(home, "unused")) != null);
+        assertEquals(null, kit.command.RecapCommand.effectHint(new kit.core.KitEnv(home, "unused")), "방금 보여 줬으면 조용히");
+    }
+
+    private static String user(String time, String text) {
+        return "{\"type\":\"user\",\"timestamp\":\"" + time + "\",\"cwd\":\"/work/shop\",\"message\":{\"content\":\"" + text + "\"}}\n";
     }
 
     @Test
@@ -961,6 +1026,43 @@ class KitCliTest {
         write(dist.resolve("kit.jar"), "바꿔치기한 jar");
         String bad = kit.core.SelfUpdate.verifyDist(env);
         assertTrue(bad != null && bad.contains("지문이 배포 기록과 달라"), String.valueOf(bad));
+    }
+
+    @Test
+    void 키트_오류는_환경과_점검_결과를_담아_개인_경로를_지우고_제출한다() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(kit.core.WindowsShortcut.isWindows());
+        assertEquals(0, kit("install"));
+        write(home.resolve(".kit/last-error.txt"), "명령: kit sync\njava.lang.IllegalStateException: 터짐 at " + home + "/x ?t=abcdef123");
+        captured.reset();
+        assertEquals(0, kit("bug", "--what", "kit sync 실행", "--error", "실패: " + home + "/.kit/repo", "--dry-run"));
+        String out = output();
+        assertTrue(out.contains("### 무엇을 하다가 생겼나요") && out.contains("kit sync 실행"), out);
+        assertTrue(out.contains("### 점검 결과 (kit doctor)") && out.contains("결과: 오류"), out);
+        assertTrue(out.contains("### 최근 kit이 멈춘 기록") && out.contains("IllegalStateException"), out);
+        assertTrue(out.contains("- OS: ") && out.contains("- 키트: v0.1.0"), out);
+        assertFalse(out.contains(home.toString()), "홈 경로는 ~ 로: " + out);
+        assertTrue(out.contains("~/.kit/repo") && out.contains("?t=<지움>"), out);
+
+        Git.runOrThrow(home.resolve(".kit/repo"), "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");
+        System.setProperty("kit.gh", fakeGh().toString());
+        try {
+            captured.reset();
+            assertEquals(0, kit("bug", "--what", "화면이 안 열림"));
+            assertTrue(output().contains("키트 오류를 제출했습니다"), output());
+            String args = new String(Files.readAllBytes(tmp.resolve("gh-args")), StandardCharsets.UTF_8);
+            assertTrue(args.contains("--label bug") && args.contains("[키트 오류] 화면이 안 열림"), args);
+            assertFalse(Files.exists(home.resolve(".kit/last-error.txt")), "제출하면 멈춘 기록을 지운다");
+        } finally {
+            System.clearProperty("kit.gh");
+        }
+        System.setProperty("kit.gh", tmp.resolve("no-such-gh").toString());
+        try {
+            captured.reset();
+            assertEquals(0, kit("bug", "--what", "설치 중"));
+            assertTrue(output().contains("template=bug.yml"), output());
+        } finally {
+            System.clearProperty("kit.gh");
+        }
     }
 
     @Test

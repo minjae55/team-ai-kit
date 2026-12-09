@@ -101,6 +101,11 @@ public final class SyncService {
         } else if (WindowsShortcut.lastError != null) {
             changes.add("시작 메뉴 바로가기를 만들지 못했습니다: " + WindowsShortcut.lastError);
         }
+        if (!o.dryRun && MacApp.ensure(env)) {
+            changes.add("응용 프로그램에 '팀 AI 키트' 앱을 만들었습니다 (Spotlight에서 찾아 누르면 화면이 열림)");
+        } else if (MacApp.lastError != null) {
+            changes.add("'팀 AI 키트' 앱을 만들지 못했습니다: " + MacApp.lastError);
+        }
         for (String name : added) {
             changes.add("새로 찾은 AI 도구에도 설치: " + name);
         }

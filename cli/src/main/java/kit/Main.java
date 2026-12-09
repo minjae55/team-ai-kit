@@ -32,6 +32,23 @@ public final class Main {
     }
 
     public static int run(String... args) {
-        return new CommandLine(new KitCommand()).execute(args);
+        KitCommand root = new KitCommand();
+        return new CommandLine(root).setExecutionExceptionHandler((ex, cl, parsed) -> {
+            // 예상하지 못한 오류: 기록을 남기고, 제출하는 방법을 알려 준다 (kit bug 가 이 기록을 담아 올린다)
+            System.out.println("[오류] kit이 예상하지 못한 문제로 멈췄어요: " + ex);
+            try {
+                java.nio.file.Path dir = kit.core.KitEnv.resolve(root.home, root.repo).kitDir();
+                java.nio.file.Files.createDirectories(dir);
+                java.io.StringWriter sw = new java.io.StringWriter();
+                ex.printStackTrace(new java.io.PrintWriter(sw));
+                String v = Main.class.getPackage().getImplementationVersion();
+                String text = "명령: kit " + String.join(" ", args) + "\n버전: " + (v == null ? "개발 빌드" : v) + "\n\n" + sw;
+                java.nio.file.Files.write(dir.resolve("last-error.txt"), text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (Exception ignored) {
+                // 기록을 못 남겨도 안내는 한다
+            }
+            System.out.println("  키트 관리자에게 알리려면 AI에게 \"키트 오류 제출해줘\"라고 하거나: kit bug --what \"kit " + String.join(" ", args) + " 실행\"");
+            return 1;
+        }).execute(args);
     }
 }

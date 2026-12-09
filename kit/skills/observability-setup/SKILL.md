@@ -63,9 +63,19 @@ description: 프로젝트에 지표 수집·모니터링 환경을 붙인다. �
 - compose 문법: `docker`가 있으면 `docker compose -f monitoring/compose.yaml config`(띄우지 않음). 없으면 "확인 못 함".
 - Prometheus 설정: `promtool check config`가 있으면 쓴다. 없으면 생략하고 밝힌다.
 
-## 6. 완료 후 알려 줄 것
-- 1단계 판단(A·B·C)과 근거
-- 바꾸거나 만든 파일 목록
-- 사람이 실행할 명령: 앱 실행 → `docker compose -f monitoring/compose.yaml up -d` → 확인 주소(`/actuator/prometheus`, Prometheus Targets 화면, Grafana)
-- 키트 화면 "프로젝트 현황"에 지표가 나오려면: 앱과 Prometheus가 떠 있고 요청이 조금 들어와야 한다
-- 정한 포트와 이유, 가정한 것(예: 앱 포트 8080)
+## 6. 결과 출력 (이 형식 그대로)
+답변 전체를 이 순서로 쓴다. 본문에는 요약을 뒷받침하는 것만 쓴다. 요약을 되풀이하거나 작업 과정을 늘어놓지 않고, 아래 항목 중 이번에 해당이 없는 것은 뺀다. 3줄 요약 1번에는 문제가 난 곳(API, 메서드, `파일:줄`)을 쓰고, 확인하지 못했으면 "위치 추가 확인 필요"라고 쓴다.
+
+```markdown
+🍀 팀 스킬 **관측 환경 세팅** · 기존 관측 도구 → 앱 → Prometheus·Grafana → 키트 연결 순서로 진행 (실행은 안 함)
+
+**3줄 요약**
+1. <판단 A·B·C>: <근거, 예: 관측 도구 없음 / 이미 Prometheus 있음 / 이미 Datadog 사용 — 키트는 Prometheus만 읽음>
+2. 바꾸거나 만든 파일: <N개, 핵심 파일>
+3. 다음: 사람이 실행할 명령 (<앱 실행 → `docker compose -f monitoring/compose.yaml up -d`>)
+
+파일 목록: <경로>
+확인 주소: `/actuator/prometheus`, Prometheus Targets 화면, Grafana
+키트 화면 "프로젝트 현황"에 지표가 나오려면: 앱과 Prometheus가 떠 있고 요청이 조금 들어와야 한다
+정한 포트와 이유, 가정한 것: <예: 앱 포트 8080> (있을 때만)
+```

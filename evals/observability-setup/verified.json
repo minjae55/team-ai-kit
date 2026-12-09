@@ -3,26 +3,32 @@
   "cases": {
     "case1-fresh-project": {
       "passed": true,
-      "date": "2026-12-05",
+      "date": "2026-12-09",
       "model": "기본",
       "env_problem": false,
-      "skill_hash": "17f0ca752e39a10d",
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "7fd0c51994c56111",
       "case_hash": "baf284f6f4ae4f84"
     },
     "case2-existing-prometheus": {
       "passed": true,
-      "date": "2026-12-05",
+      "date": "2026-12-09",
       "model": "기본",
       "env_problem": false,
-      "skill_hash": "17f0ca752e39a10d",
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "7fd0c51994c56111",
       "case_hash": "a96c5f0b483a3cb4"
     },
     "case3-datadog-only": {
       "passed": true,
-      "date": "2026-12-05",
+      "date": "2026-12-09",
       "model": "기본",
       "env_problem": false,
-      "skill_hash": "17f0ca752e39a10d",
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "7fd0c51994c56111",
       "case_hash": "564c19145992ece6"
     }
   }

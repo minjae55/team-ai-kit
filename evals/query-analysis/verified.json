@@ -3,34 +3,42 @@
   "cases": {
     "case1-filesort-composite-index": {
       "passed": true,
-      "date": "2026-12-01",
+      "date": "2026-12-09",
       "model": "기본",
       "env_problem": false,
-      "skill_hash": "d62385c57fb38ee7",
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "ff8faef19d46c89f",
       "case_hash": "5c67e47c2d4a8168"
     },
     "case2-function-on-column": {
       "passed": true,
-      "date": "2026-12-01",
+      "date": "2026-12-09",
       "model": "기본",
       "env_problem": false,
-      "skill_hash": "d62385c57fb38ee7",
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "ff8faef19d46c89f",
       "case_hash": "ccf9a2f0c04ff6b2"
     },
     "case3-large-offset": {
       "passed": true,
-      "date": "2026-12-01",
+      "date": "2026-12-09",
       "model": "기본",
       "env_problem": false,
-      "skill_hash": "d62385c57fb38ee7",
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "ff8faef19d46c89f",
       "case_hash": "a6a6f3fd31c40854"
     },
     "case4-postgres-leading-column": {
       "passed": true,
-      "date": "2026-12-01",
+      "date": "2026-12-09",
       "model": "기본",
       "env_problem": false,
-      "skill_hash": "d62385c57fb38ee7",
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "ff8faef19d46c89f",
       "case_hash": "c8603f9b02050dbc"
     }
   }

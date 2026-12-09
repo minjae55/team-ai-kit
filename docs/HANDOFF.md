@@ -57,7 +57,7 @@
 | 명령 | 하는 일 |
 |---|---|
 | `kit install` / `sync` / `doctor` / `list` | 설치, 최신으로 맞추기(새로 깐 AI 도구도 자동 감지), 점검, 버전·스킬·사용 통계·검증 결과 |
-| `kit ui` | 브라우저 화면 (127.0.0.1, 실행마다 바뀌는 토큰). Windows는 시작 메뉴 "팀 AI 키트" |
+| `kit ui` | 브라우저 화면 (127.0.0.1, 실행마다 바뀌는 토큰). Windows는 시작 메뉴, macOS는 `~/Applications`의 "팀 AI 키트" 앱 |
 | `kit skill enable/disable <이름>` | 내 AI에서만 스킬 켜기·끄기 |
 | `kit auto on/off` | Claude Code 훅: 세션 시작 때 6시간마다 자동 업데이트 + 스킬 사용 기록 |
 | `kit pin` / `unpin` / `rollback` | 버전 고정, 직전 버전으로 되돌리기 |
