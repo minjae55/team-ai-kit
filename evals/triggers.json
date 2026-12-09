@@ -41,6 +41,18 @@
     {"prompt": "나 정산 파트 맡았어. 정산 흐름이 어디서 시작해서 어디로 가는지 구조도로 그려줘", "expect": "project-map"},
     {"prompt": "주문 들어와서 배송까지 어떤 클래스들을 거치는지 다이어그램으로 정리해줘", "expect": "project-map"},
 
+    {"prompt": "로컬에서 회원가입 누르면 500 떨어지는데 왜 이러는지 찾아서 고쳐줘", "expect": "debugging"},
+    {"prompt": "OrderServiceTest가 어제까진 됐는데 오늘 갑자기 깨져. 원인 좀", "expect": "debugging"},
+    {"prompt": "java.lang.NullPointerException at kr.shop.cart.CartService.add(CartService.java:42) 이거 왜 나?", "expect": "debugging"},
+
+    {"prompt": "users 테이블에 phone 컬럼 추가하는 Flyway 파일 만들어줘", "expect": "db-migration"},
+    {"prompt": "orders.created_at에 인덱스 거는 마이그레이션 하나 써줘", "expect": "db-migration"},
+    {"prompt": "nickname 컬럼 이제 NOT NULL로 바꿔야 하는데 스키마 변경 스크립트 짜줘", "expect": "db-migration"},
+
+    {"prompt": "PaymentService 메서드 하나가 300줄이야. 동작은 그대로 두고 나눠줘", "expect": "safe-refactor"},
+    {"prompt": "이 클래스 if문 너무 깊어서 읽기 힘들어. 좀 정리해줘", "expect": "safe-refactor"},
+    {"prompt": "주문이랑 환불 쪽에 복붙된 코드 많은데 중복 걷어내줘", "expect": "safe-refactor"},
+
     {"prompt": "자바 스트림에서 map이랑 flatMap 차이가 뭐야?", "expect": null},
     {"prompt": "README에 설치 방법 한 줄 추가해줘", "expect": null},
     {"prompt": "이 변수 이름 userList보다 나은 거 있을까?", "expect": null},

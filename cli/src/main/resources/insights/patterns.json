@@ -173,6 +173,61 @@
       ]
     },
     {
+      "id": "debugging",
+      "kind": "skill",
+      "title": "버그 원인 찾기",
+      "description": "개발 중 에러를 재현하고 근본 원인을 찾아 최소한으로 고친다",
+      "keywords": [
+        "왜 안 돼",
+        "깨져",
+        "npe",
+        "nullpointer",
+        "exception",
+        "스택 트레이스",
+        "에러 나",
+        "버그"
+      ],
+      "coveredBy": [
+        "debugging"
+      ]
+    },
+    {
+      "id": "db-migration",
+      "kind": "skill",
+      "title": "DB 마이그레이션 작성",
+      "description": "적용된 파일은 두고 새 버전으로 안전한 스키마 변경 파일을 만든다",
+      "keywords": [
+        "마이그레이션",
+        "flyway",
+        "liquibase",
+        "컬럼 추가",
+        "ddl",
+        "not null로",
+        "스키마 변경"
+      ],
+      "coveredBy": [
+        "db-migration"
+      ]
+    },
+    {
+      "id": "safe-refactor",
+      "kind": "skill",
+      "title": "안전한 리팩터링",
+      "description": "테스트로 동작을 고정한 뒤 구조만 정리한다",
+      "keywords": [
+        "리팩터링",
+        "리팩토링",
+        "지저분",
+        "중복 제거",
+        "중복 걷어",
+        "코드 정리",
+        "메서드 나눠"
+      ],
+      "coveredBy": [
+        "safe-refactor"
+      ]
+    },
+    {
       "id": "rule-commit-preview",
       "kind": "rule",
       "title": "\"커밋 전에 메시지 먼저 보여 줘\"",

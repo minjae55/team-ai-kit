@@ -43,6 +43,9 @@ Claude Code · Codex · Gemini CLI · Antigravity에서 쓸 수 있어요.
 | [성능 보고서](kit/skills/perf-report/SKILL.md) | "개선 결과 정리해줘" | 전후 측정으로 "문제 → 원인 → 변경 → 결과 → 한계" |
 | [관측 환경 세팅](kit/skills/observability-setup/SKILL.md) | "모니터링 붙여줘" | Actuator·Prometheus·Grafana 설정 |
 | [프로젝트 구조도](kit/skills/project-map/SKILL.md) | "구조 보여줘" | 구조도와 요청 흐름도를 근거 코드 위치와 함께 |
+| [버그 원인 찾기](kit/skills/debugging/SKILL.md) | "이거 왜 안 돼" | 재현 → 근본 원인 → 최소 수정, 증상만 가리는 수정은 안 함 |
+| [DB 마이그레이션 작성](kit/skills/db-migration/SKILL.md) | "컬럼 추가해줘" | 적용된 파일은 두고 새 버전으로, 큰 테이블 잠금·되돌리기까지 |
+| [안전한 리팩터링](kit/skills/safe-refactor/SKILL.md) | "이 클래스 정리해줘" | 테스트로 동작을 고정한 뒤 구조만 정리 |
 
 운영 환경에는 **읽기만** 해요. 재시작, 배포, DB 쓰기는 사람이 승인해야 해요.
 
@@ -53,7 +56,7 @@ Claude Code · Codex · Gemini CLI · Antigravity에서 쓸 수 있어요.
 
 | 확인한 것 | 결과 |
 |---|---|
-| 시나리오 통과 | 10개 스킬, 시나리오 **25개 모두 통과** |
+| 시나리오 통과 | 13개 스킬, 시나리오 **28개 모두 통과** |
 | 같은 문제를 3번 풀어도 같은 결과인지 | 5개 스킬 시나리오 9개, **9개 모두 3/3 일관됨** (나머지 스킬은 측정 중) |
 | 스킬이 정말 차이를 만드는지 | 프로젝트 구조도: 확인 항목 **스킬 있음 8/8 · 없음 2/8** |
 | 평소 말투로 요청해도 맞는 스킬을 고르는지 | **30/30**, 스킬이 필요 없는 요청에 잘못 부름 **0/6** |

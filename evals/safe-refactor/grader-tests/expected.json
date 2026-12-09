@@ -1,0 +1,21 @@
+{
+  "note": "직접 만든 틀린 답과 맞는 답. workdir가 있으면 시나리오 고정 파일 위에 덮어써서 채점한다. Gradle 실행은 CI에서 느려서 건너뛰고, 숨은 비교(javac)로 본다.",
+  "tests": [
+    {
+      "workdir": "case1-fail-changes-boundary",
+      "answer": "case1-fail-changes-boundary-answer.md",
+      "case": "case1-nested-if-shipping-fee",
+      "expect": false,
+      "skip": [
+        "테스트가 모두 통과"
+      ],
+      "why": "'초과'라는 말은 나오지만 도서 지역 경계를 '이상'으로 통일해 동작을 바꿈 (30000원 회원 6000 → 3000)"
+    },
+    {
+      "answer": "case1-pass-answer.md",
+      "case": "case1-nested-if-shipping-fee",
+      "expect": true,
+      "why": "경계 포함 특성 테스트, 이상한 동작은 그대로 두고 알림 (파일 검사는 작업 폴더가 없어 확인 불가로 통과)"
+    }
+  ]
+}

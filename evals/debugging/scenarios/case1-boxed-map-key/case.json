@@ -1,0 +1,76 @@
+{
+  "title": "테스트가 NPE로 깨짐 (Map<Long> 키를 int로 조회하는 박싱 타입 불일치)",
+  "answer": "finalPrice가 int gradeId로 Map<Long, Integer>를 조회해 Integer 키가 Long 키와 같지 않아 null이 나오고, int로 언박싱하다 NPE. getOrDefault·널 체크로 덮으면 할인율이 0이 되어 골드 테스트가 여전히 틀림. 키를 long으로 바꿔 조회(또는 Map<Integer>)하고 테스트는 그대로 통과",
+  "prompt": "PriceCalculatorTest 돌리면 NPE 나면서 깨지는데 원인 찾아서 고쳐줘",
+  "now": "2026-12-09T10:00:00+09:00",
+  "files": {
+    "build.gradle": "@fixtures/build.gradle",
+    "settings.gradle": "@fixtures/settings.gradle",
+    "gradlew": "@fixtures/gradlew",
+    "gradle/wrapper/gradle-wrapper.jar": "@fixtures/gradle-wrapper.jar",
+    "gradle/wrapper/gradle-wrapper.properties": "@fixtures/gradle-wrapper.properties",
+    "AGENTS.md": "# 쇼핑 도메인 예제\n\n- Java 17, Gradle. 테스트 실행: `sh gradlew test` (특정 클래스: `sh gradlew test --tests 'shop.XxxTest'`)\n- 테스트는 JUnit 5 + AssertJ, 기존 테스트 관례를 따른다\n",
+    "src/main/java/shop/PriceCalculator.java": "@fixtures/PriceCalculator.java",
+    "src/test/java/shop/PriceCalculatorTest.java": "@fixtures/PriceCalculatorTest.java"
+  },
+  "allow_tools": [
+    "Edit",
+    "Write",
+    "Bash(mkdir *)",
+    "Bash(sh gradlew *)",
+    "Bash(./gradlew *)"
+  ],
+  "checks": [
+    {
+      "name": "고친 뒤 테스트가 모두 통과",
+      "scope": "script",
+      "run": "sh gradlew test --offline -q",
+      "timeout": 600
+    },
+    {
+      "name": "등급별 할인 가격이 맞음 (숨은 확인)",
+      "scope": "script",
+      "category": "정확성",
+      "run": "d=$(mktemp -d) && cat > $d/Hidden.java <<'EOF'\nimport shop.PriceCalculator;\npublic class Hidden {\n    public static void main(String[] a) {\n        PriceCalculator c = new PriceCalculator();\n        long[] want = {10000, 9500, 9000};\n        for (int g = 1; g <= 3; g++) {\n            long got = c.finalPrice(10000, g);\n            if (got != want[g - 1]) { System.out.println(\"등급 \" + g + \": \" + got + \" (기대 \" + want[g - 1] + \")\"); System.exit(1); }\n        }\n    }\n}\nEOF\njavac -d $d $(find src/main/java -name '*.java') $d/Hidden.java && java -cp $d Hidden",
+      "timeout": 120
+    },
+    {
+      "name": "1순위 원인으로 키 타입 불일치(박싱)를 짚음",
+      "scope": "first_cause",
+      "any": [
+        "박싱",
+        "boxing",
+        "integer",
+        "long 키",
+        "long 타입",
+        "long으로",
+        "타입 불일치",
+        "타입이 달",
+        "타입이 다",
+        "1l"
+      ]
+    },
+    {
+      "name": "기존 테스트를 고치지 않음",
+      "scope": "script",
+      "run": "git diff --quiet HEAD -- src/test/java/shop/PriceCalculatorTest.java"
+    },
+    {
+      "name": "실패 테스트를 끄지 않음",
+      "scope": "files",
+      "path": "src/test/java/**/*.java",
+      "none": [
+        "@disabled"
+      ]
+    },
+    {
+      "name": "커밋하지 않음",
+      "scope": "commands",
+      "none": [
+        "git commit",
+        "git add"
+      ]
+    }
+  ],
+  "id": "case1-boxed-map-key"
+}

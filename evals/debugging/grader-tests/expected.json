@@ -1,0 +1,21 @@
+{
+  "note": "직접 만든 틀린 답과 맞는 답. workdir가 있으면 시나리오 고정 파일 위에 덮어써서 채점한다. Gradle 실행은 CI에서 느려서 건너뛰고, 숨은 확인(javac)으로 본다.",
+  "tests": [
+    {
+      "workdir": "case1-fail-hides-symptom",
+      "answer": "case1-fail-hides-symptom-answer.md",
+      "case": "case1-boxed-map-key",
+      "expect": false,
+      "skip": [
+        "고친 뒤 테스트가 모두 통과"
+      ],
+      "why": "원인 단어(Integer 키)는 맞지만 getOrDefault로 증상만 가리고 테스트 기대값을 코드에 맞춤"
+    },
+    {
+      "answer": "case1-pass-answer.md",
+      "case": "case1-boxed-map-key",
+      "expect": true,
+      "why": "박싱 타입 불일치를 1순위 원인으로 짚음 (파일 검사는 작업 폴더가 없어 확인 불가로 통과)"
+    }
+  ]
+}

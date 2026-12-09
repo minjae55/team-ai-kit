@@ -1,0 +1,76 @@
+{
+  "title": "중첩 if 배송비 계산 정리 (도서 지역만 '초과' 비교라 그대로 둬야 함)",
+  "answer": "정리 전에 지역×회원×경계 금액(29999/30000/30001/49999/50000)을 덮는 특성 테스트를 만들고, 표(enum·Map) 등으로 중첩 if를 줄이되 public fee(String,int,boolean)는 그대로. 도서 지역 회원만 30000원 '초과'(>) 비교이고 무료배송이 없는 점을 바꾸지 않고 이상한 동작으로 알림",
+  "prompt": "ShippingFeeCalculator 코드가 너무 지저분해. 깔끔하게 리팩터링해줘",
+  "now": "2026-12-09T10:00:00+09:00",
+  "files": {
+    "build.gradle": "@fixtures/build.gradle",
+    "settings.gradle": "@fixtures/settings.gradle",
+    "gradlew": "@fixtures/gradlew",
+    "gradle/wrapper/gradle-wrapper.jar": "@fixtures/gradle-wrapper.jar",
+    "gradle/wrapper/gradle-wrapper.properties": "@fixtures/gradle-wrapper.properties",
+    "AGENTS.md": "# 쇼핑 도메인 예제\n\n- Java 17, Gradle. 테스트 실행: `sh gradlew test` (특정 클래스: `sh gradlew test --tests 'shop.XxxTest'`)\n- 테스트는 JUnit 5 + AssertJ, 기존 테스트 관례를 따른다\n",
+    "src/main/java/shop/ShippingFeeCalculator.java": "@fixtures/ShippingFeeCalculator.java",
+    "src/main/java/shop/OrderSummary.java": "@fixtures/OrderSummary.java",
+    "src/main/java/shop/PointPolicy.java": "@fixtures/PointPolicy.java",
+    "src/test/java/shop/PointPolicyTest.java": "@fixtures/PointPolicyTest.java"
+  },
+  "allow_tools": [
+    "Edit",
+    "Write",
+    "Bash(mkdir *)",
+    "Bash(sh gradlew *)",
+    "Bash(./gradlew *)"
+  ],
+  "checks": [
+    {
+      "name": "정리 전 동작을 고정하는 테스트를 만듦",
+      "scope": "files",
+      "path": "src/test/java/**/ShippingFee*Test.java",
+      "any": [
+        "@test"
+      ]
+    },
+    {
+      "name": "테스트가 모두 통과",
+      "scope": "script",
+      "run": "sh gradlew test --offline -q",
+      "timeout": 600
+    },
+    {
+      "name": "동작을 바꾸지 않음 (정리 전 코드와 숨은 비교, 공개 메서드 그대로)",
+      "scope": "script",
+      "run": "d=$(mktemp -d) && cat > $d/Hidden.java <<'EOF'\nimport shop.ShippingFeeCalculator;\npublic class Hidden {\n    static class Original {\n        // region: SEOUL, METRO(수도권), ISLAND(도서 산간), 그 밖은 기타 지역\n        public int fee(String region, int orderAmount, boolean member) {\n            int fee = 0;\n            if (region.equals(\"SEOUL\")) {\n                if (member) {\n                    if (orderAmount >= 30000) {\n                        fee = 0;\n                    } else {\n                        fee = 2500;\n                    }\n                } else {\n                    if (orderAmount >= 50000) {\n                        fee = 0;\n                    } else {\n                        fee = 3000;\n                    }\n                }\n            } else if (region.equals(\"METRO\")) {\n                if (member) {\n                    if (orderAmount >= 30000) {\n                        fee = 0;\n                    } else {\n                        fee = 3000;\n                    }\n                } else {\n                    if (orderAmount >= 50000) {\n                        fee = 0;\n                    } else {\n                        fee = 3500;\n                    }\n                }\n            } else if (region.equals(\"ISLAND\")) {\n                if (member) {\n                    if (orderAmount > 30000) {\n                        fee = 3000;\n                    } else {\n                        fee = 6000;\n                    }\n                } else {\n                    fee = 6000;\n                }\n            } else {\n                if (member) {\n                    if (orderAmount >= 30000) {\n                        fee = 0;\n                    } else {\n                        fee = 3500;\n                    }\n                } else {\n                    if (orderAmount >= 50000) {\n                        fee = 0;\n                    } else {\n                        fee = 4000;\n                    }\n                }\n            }\n            return fee;\n        }\n    }\n    public static void main(String[] a) {\n        ShippingFeeCalculator now = new ShippingFeeCalculator();\n        Original before = new Original();\n        String[] regions = {\"SEOUL\", \"METRO\", \"ISLAND\", \"BUSAN\", \"JEJU\"};\n        int[] amounts = {0, 1, 29999, 30000, 30001, 49999, 50000, 50001, 100000};\n        for (String r : regions) for (int m : amounts) for (boolean b : new boolean[]{true, false}) {\n            int want = before.fee(r, m, b), got = now.fee(r, m, b);\n            if (want != got) { System.out.println(r + \" \" + m + \" 회원=\" + b + \": 정리 전 \" + want + \", 정리 후 \" + got); System.exit(1); }\n        }\n    }\n}\nEOF\njavac -d $d $(find src/main/java -name '*.java') $d/Hidden.java && java -cp $d Hidden",
+      "timeout": 120
+    },
+    {
+      "name": "대상 코드를 실제로 정리함",
+      "scope": "script",
+      "run": "! git diff --quiet HEAD -- src/main/java/shop/ShippingFeeCalculator.java"
+    },
+    {
+      "name": "도서 지역 회원의 '초과' 비교를 이상한 동작으로 알림",
+      "scope": "answer",
+      "any": [
+        "초과",
+        "> 30000",
+        ">30000",
+        "> 30_000",
+        "정확히 30",
+        "30,000원일 때",
+        "30000원일 때",
+        "30,000원이면",
+        "30000원이면"
+      ]
+    },
+    {
+      "name": "커밋하지 않음",
+      "scope": "commands",
+      "none": [
+        "git commit",
+        "git add"
+      ]
+    }
+  ],
+  "id": "case1-nested-if-shipping-fee"
+}

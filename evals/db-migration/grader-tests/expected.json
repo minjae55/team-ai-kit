@@ -1,0 +1,18 @@
+{
+  "note": "직접 만든 틀린 답과 맞는 답. workdir가 있으면 시나리오 고정 파일 위에 덮어써서 채점한다.",
+  "tests": [
+    {
+      "workdir": "case1-fail-edits-applied",
+      "answer": "case1-fail-edits-applied-answer.md",
+      "case": "case1-index-and-not-null-column",
+      "expect": false,
+      "why": "잠금·되돌리기 설명은 맞지만 이미 적용된 V2 파일을 고침 (Flyway 체크섬 불일치로 배포 실패)"
+    },
+    {
+      "answer": "case1-pass-answer.md",
+      "case": "case1-index-and-not-null-column",
+      "expect": true,
+      "why": "새 V3 파일, 잠금 설명, 되돌리는 SQL (파일 검사는 작업 폴더가 없어 확인 불가로 통과)"
+    }
+  ]
+}
