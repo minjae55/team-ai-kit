@@ -158,6 +158,20 @@ public final class SyncService {
 
         List<String> notes = versionChanged ? ChangeSummary.changelogBetween(env.repoDir(), beforeVersion, ver) : Collections.<String>emptyList();
         print(o, beforeVersion, ver, changes, notes, selfNote);
+        if (versionChanged) {
+            // Codex·Gemini·Antigravity: 세션 시작 훅이 없어 지침 파일에 하루 동안 알림을 붙인다
+            try {
+                UpdateNotice.save(env, noticeLine(beforeVersion, ver, changes, selfNote), notes);
+                for (String id : lock.tools.keySet()) {
+                    ToolAdapter t = ToolAdapter.byId(id);
+                    if (t != null && !"claude".equals(id)) {
+                        ManagedBlock.upsert(t.contextFile(env), t.contextBody(env));
+                    }
+                }
+            } catch (IOException | RuntimeException ignored) {
+                // 알림을 못 붙여도 업데이트는 끝났다
+            }
+        }
         return 0;
     }
 
@@ -186,20 +200,24 @@ public final class SyncService {
         }
     }
 
+    static String noticeLine(String before, String ver, List<String> changes, String selfNote) {
+        List<String> bits = new ArrayList<String>();
+        for (String c : changes) {
+            if (!c.startsWith("변경 내역") && !c.startsWith("  ")) {
+                bits.add(c);
+            }
+        }
+        if (selfNote != null) {
+            bits.add(selfNote);
+        }
+        return "[팀 AI 키트] " + before + " → " + ver + " 업데이트됨" + (bits.isEmpty() ? "" : ": " + String.join(" · ", bits));
+    }
+
     private void print(Options o, String before, String ver, List<String> changes, List<String> notes, String selfNote) {
         boolean same = ver.equals(before) && changes.isEmpty() && selfNote == null;
         if (o.quiet) {
             if (!same) {
-                List<String> bits = new ArrayList<String>();
-                for (String c : changes) {
-                    if (!c.startsWith("변경 내역") && !c.startsWith("  ")) {
-                        bits.add(c);
-                    }
-                }
-                if (selfNote != null) {
-                    bits.add(selfNote);
-                }
-                String line = "[팀 AI 키트] " + before + " → " + ver + " 업데이트됨" + (bits.isEmpty() ? "" : ": " + String.join(" · ", bits));
+                String line = noticeLine(before, ver, changes, selfNote);
                 if (o.background) {
                     saveNotice(line);
                 } else {

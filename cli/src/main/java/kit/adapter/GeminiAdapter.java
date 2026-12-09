@@ -34,6 +34,6 @@ public final class GeminiAdapter implements ToolAdapter {
 
     @Override
     public String contextBody(KitEnv env) throws IOException {
-        return ManagedBlock.read(env.contextSource()).trim();
+        return kit.core.UpdateNotice.decorate(env, ManagedBlock.read(env.contextSource()).trim());   // 업데이트 알림(하루)을 끝에 붙임
     }
 }

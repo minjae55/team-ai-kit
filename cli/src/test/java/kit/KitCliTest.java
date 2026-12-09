@@ -683,6 +683,17 @@ class KitCliTest {
         assertEquals(0, kit("sync", "--quiet"));
         assertTrue(output().contains("[팀 AI 키트] v0.1.0 → v0.2.0 업데이트됨"), "Claude 세션 훅이 대신 알림: " + output());
         assertFalse(Files.exists(home.resolve(".kit/update-notice.txt")), "한 번 알리면 지움");
+
+        // Codex·Gemini: 세션마다 읽는 지침 파일에 하루 동안 알림을 붙인다
+        String codex = ManagedBlock.read(home.resolve(".codex/AGENTS.md"));
+        assertTrue(codex.contains("## 키트 업데이트 알림") && codex.contains("v0.1.0 → v0.2.0 업데이트됨"), codex);
+        assertFalse(ManagedBlock.read(home.resolve(".claude/CLAUDE.md")).contains("키트 업데이트 알림"), "Claude는 훅이 알림");
+        Path notice = home.resolve(".kit/update-notice-tools.txt");
+        String saved = new String(Files.readAllBytes(notice), StandardCharsets.UTF_8);
+        write(notice, java.time.Instant.now().minusSeconds(60) + saved.substring(saved.indexOf('\n')));
+        assertEquals(0, kit("sync", "--quiet"));
+        assertFalse(ManagedBlock.read(home.resolve(".codex/AGENTS.md")).contains("키트 업데이트 알림"), "하루 지나면 다음 확인 때 빠짐");
+        assertFalse(Files.exists(notice));
     }
 
     @Test
