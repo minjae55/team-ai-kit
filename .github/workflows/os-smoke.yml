@@ -4,11 +4,11 @@ name: 운영체제별 시험
 # 공개 저장소라 무료. AI 응답은 시험하지 않는다 (API 키·요금 필요). 폴더 고르기 창처럼 눈으로 보는 창도 못 본다.
 on:
   pull_request:
-    paths: ["cli/**", "install.sh", "get.sh", "get.ps1", "tools/ci/**", ".github/workflows/os-smoke.yml"]
+    paths: ["cli/**", "install.sh", "get.sh", "get.ps1", "kit/**", "tools/ci/**", ".github/workflows/os-smoke.yml"]
   push:
     branches: [main]
     tags: ["v*"]
-    paths: ["cli/**", "install.sh", "get.sh", "get.ps1", "dist/**", "tools/ci/**", ".github/workflows/os-smoke.yml"]
+    paths: ["cli/**", "install.sh", "get.sh", "get.ps1", "dist/**", "kit/**", "tools/ci/**", ".github/workflows/os-smoke.yml"]
   workflow_dispatch:
 
 jobs:
@@ -100,3 +100,22 @@ jobs:
           # 영어 Windows 서버는 콘솔 인코딩이 한글을 못 담아 kit 출력이 ? 로 깨진다 (한국어 Windows 는 정상). 확인용으로 UTF-8 출력
           JAVA_TOOL_OPTIONS: ${{ runner.os == 'Windows' && '-Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8' || '' }}
         run: bash tools/ci/smoke.sh
+
+  # 직전 배포 버전을 쓰던 사람이 이 커밋으로 업데이트해도 깨지지 않는지 (꺼 둔 스킬·기록 유지, 점검 오류 0, 되돌리기)
+  upgrade:
+    name: 업그레이드 (${{ matrix.from }})
+    strategy:
+      fail-fast: false
+      matrix:
+        from: ["직전 태그", "v0.20.0"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: 업그레이드 시험
+        run: bash tools/ci/upgrade.sh ${{ matrix.from != '직전 태그' && matrix.from || '' }}

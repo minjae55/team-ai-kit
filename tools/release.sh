@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 배포 준비: kit을 빌드해 dist/kit.jar 에 넣는다. 팀원은 이 jar를 git으로 받아서 빌드 없이(Java만으로) 쓴다.
 #   tools/release.sh 0.7.0
-# 하는 일: CHANGELOG에 v0.7.0 절이 있는지 확인 → cli/build.gradle 버전 변경 → 테스트·빌드 → dist/kit.jar 교체 → 검사
+# 하는 일: CHANGELOG에 v0.7.0 절이 있는지 확인 → cli/build.gradle 버전 변경 → 테스트·빌드 → dist/kit.jar 교체 → 검사 → 업그레이드 시험
 # 커밋·태그·푸시는 하지 않는다. 마지막에 다음 명령을 보여 준다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,23 +12,27 @@ ver="${ver#v}"
 grep -q "^## v$ver" CHANGELOG.md || { echo "CHANGELOG.md 맨 위에 '## v$ver' 절을 먼저 쓰세요" >&2; exit 1; }
 if git rev-parse -q --verify "refs/tags/v$ver" >/dev/null; then echo "태그 v$ver 이 이미 있습니다" >&2; exit 1; fi
 
-echo "1/4 버전 $ver 로 변경 (cli/build.gradle)"
+echo "1/5 버전 $ver 로 변경 (cli/build.gradle)"
 sed -i.bak -E "s/^version = '.*'/version = '$ver'/" cli/build.gradle && rm -f cli/build.gradle.bak
 
-echo "2/4 테스트·빌드"
+echo "2/5 테스트·빌드"
 rm -f cli/build/libs/kit-*-all.jar
 (cd cli && sh gradlew --quiet test fatJar)
 
-echo "3/4 dist/kit.jar 교체"
+echo "3/5 dist/kit.jar 교체"
 mkdir -p dist
 cp "cli/build/libs/kit-$ver-all.jar" dist/kit.jar
 (cd dist && { command -v sha256sum >/dev/null && sha256sum kit.jar || shasum -a 256 kit.jar; } > kit.jar.sha256)   # 팀원 PC가 받은 jar를 이 지문과 비교한다
 python3 tools/check_dist.py
 
-echo "4/4 스킬·eval·보안 검사"
+echo "4/5 스킬·eval·보안 검사"
 python3 tools/check_security.py | tail -1
 python3 tools/validate_skills.py | tail -1
 python3 tools/eval/test_grader.py | tail -1
+
+echo "5/5 업그레이드 시험 (직전 태그 → 지금 커밋한 소스, 쓰던 흔적 유지·되돌리기)"
+# 태그를 올리면 6시간 안에 모르는 사용자까지 받으므로, 올리기 전에 막는다. 소스 변경은 커밋해 둔 것만 시험한다
+bash tools/ci/upgrade.sh | tail -1
 
 echo
 echo "준비 끝. 확인 후:"

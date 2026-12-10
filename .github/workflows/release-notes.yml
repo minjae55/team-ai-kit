@@ -1,0 +1,37 @@
+name: GitHub Release
+
+# 버전 태그를 푸시하면 CHANGELOG 의 그 절로 GitHub Release 를 만든다.
+# 비공개로 복제해 쓰는 팀은 자동 업데이트를 못 받으므로, Watch → Custom → Releases 로 새 버전·보안 수정을 알림 받는다.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release 를 만들 태그 (예: v0.37.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Release 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          python3 tools/ci/changelog_section.py "$TAG" > notes.md
+          {
+            echo
+            echo "---"
+            echo "설치·업데이트: AI에게 \"팀 AI 키트 업데이트해줘\" (kit sync). 문제가 있으면 \"키트 되돌려줘\" (kit rollback)."
+          } >> notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
+          fi

@@ -51,6 +51,8 @@ python3 tools/eval/trigger.py [--skill <이름>]         # 평소 말투 요청(
 - 팀원에게 반영할 변경을 모았으면 `CHANGELOG.md` 맨 위에 새 버전 절을 쓰고, `tools/release.sh 0.x.y`로 kit을 빌드해 `dist/kit.jar`와 지문 `dist/kit.jar.sha256`을 갱신한 뒤, 같은 커밋에서 태그(`v0.x.y`)를 붙여 푸시한다
 - 팀원은 `dist/kit.jar`를 git으로 받아 빌드 없이 쓴다(Java 8 이상만 필요). 태그를 푸시하면 CI(`release-check.yml`)가 jar가 소스와 같은지 확인한다
 - `kit sync`가 그 절을 팀원에게 그대로 보여 주므로, 팀원이 알아야 할 것만 사람이 읽는 말로 쓴다
+- 공개 저장소라 모르는 사용자도 태그를 6시간 안에 받는다. `release.sh`의 업그레이드 시험(`tools/ci/upgrade.sh`: 직전 태그로 설치 → 쓰던 흔적 → 새 버전 sync → 점검·되돌리기)이 통과해야 태그를 붙인다
+- `~/.kit`의 파일 형식과 명령 이름은 이전 버전과 호환되게 바꾼다. 깨지는 변경은 CHANGELOG에 `⚠️ 주의:`, 보안 수정은 `🔒 보안:`으로 쓴다. 태그를 푸시하면 CI(`release-notes.yml`)가 그 절로 GitHub Release를 만든다
 
 ## 커밋
 - 한글 Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), 본문은 불릿
