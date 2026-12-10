@@ -3,7 +3,7 @@
 # 회사·팀 키트 저장소에서 받으려면: $env:KIT_REPO = "<저장소 주소>"; irm .../get.ps1 | iex
 #   (비공개 저장소는 git 로그인이 필요하다. Git for Windows의 Git Credential Manager가 브라우저 로그인 창을 띄운다)
 # 키트 레포를 %USERPROFILE%\.kit\repo 에 git으로 받고(이미 있으면 최신으로), Git Bash로 install.sh 를 실행한다.
-# 끝나면 키트 화면을 뒤에서 띄운다. 화면 없이 설치만 하려면: $env:KIT_NO_UI = "1"; irm .../get.ps1 | iex
+# 키트 화면(kit ui)은 자동으로 열지 않는다. 설치 끝에 열려면: $env:KIT_OPEN_UI = "1"; irm .../get.ps1 | iex
 $ErrorActionPreference = 'Stop'
 function Fail($msg) { Write-Host "[오류] $msg" -ForegroundColor Red; exit 1 }
 function Slug($url) { ($url.Trim() -replace '\.git$', '' -replace '/$', '') -replace '^.*[:/]([^/:]+)/([^/]+)$', '$1/$2' }
@@ -54,8 +54,8 @@ if (Test-Path (Join-Path $dir '.git')) {
 }
 
 Write-Host "Git Bash로 설치를 진행합니다: $bash"
-$noUi = if ($env:KIT_NO_UI) { "KIT_NO_UI=$($env:KIT_NO_UI) " } else { "" }
-& $bash -lc ($noUi + 'bash "$HOME/.kit/repo/install.sh"')
+$openUi = if ($env:KIT_OPEN_UI) { "KIT_OPEN_UI=$($env:KIT_OPEN_UI) " } else { "" }
+& $bash -lc ($openUi + 'bash "$HOME/.kit/repo/install.sh"')
 $code = $LASTEXITCODE
 if ($code -eq 0) {
     $kitBin = Join-Path $env:USERPROFILE '.kit\bin'

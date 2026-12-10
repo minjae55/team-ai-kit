@@ -18,24 +18,22 @@
 1. 준비물 확인: `git --version`, `java -version` (Java 8 이상)
 2. 키트 받기: `git clone <저장소 주소> ~/.kit/repo` (이미 같은 저장소가 있으면 건너뜀)
 3. 설치: `bash ~/.kit/repo/install.sh`
-   - 끝나면 키트 화면이 저절로 뒤에서 켜지고 브라우저가 열린다. 출력된 화면 주소를 사용자에게 알린다
    - 사람 없이 실행되므로 PATH와 자동 업데이트 질문은 건너뛴다. 끝나면 결과의 점검 줄(오류·경고 수)을 알린다
 4. PATH 등록 (동의 후): 셸 설정 파일(zsh는 `~/.zshrc`, bash는 `~/.bashrc`)에 `export PATH="$HOME/.kit/bin:$PATH"  # team-ai-kit` 한 줄 추가
 5. 자동 업데이트·사용 기록 (동의 후): `~/.kit/bin/kit auto on` (6시간마다 업데이트하는 운영체제 예약 작업(launchd·crontab)을 등록하고, Claude Code가 있으면 `~/.claude/settings.json`에 키트 훅 추가, 백업함)
-6. 마무리: `~/.kit/bin/kit list`로 설치된 스킬을 보여 주고, 화면은 설치 때 이미 열렸다고 알린다 (안 보이면 묻지 않고 `~/.kit/bin/kit ui`)
+6. 마무리: `~/.kit/bin/kit list`로 설치된 스킬을 보여 준다. 키트 화면은 자동으로 열지 않는다 (사람이 원하면 `~/.kit/bin/kit ui --background`)
 
 ## Windows
 설치 스크립트가 bash 용이라 `get.ps1`이 Git Bash를 찾아 대신 실행한다.
 1. 준비물 확인 (PowerShell): `git --version`, `java -version`. git이 없으면 Git for Windows(https://git-scm.com/download/win), Java가 없으면 https://adoptium.net 안내 후 멈춘다
 2. 키트 받기 (PowerShell): `git clone <저장소 주소> "$env:USERPROFILE\.kit\repo"` (이미 같은 저장소가 있으면 건너뜀)
 3. 설치 (PowerShell): `iex (Get-Content -Raw -Encoding UTF8 "$env:USERPROFILE\.kit\repo\get.ps1")`
-   - 끝나면 키트 화면이 저절로 뒤에서 켜지고 브라우저가 열린다. 출력된 화면 주소를 사용자에게 알린다
    - `-Encoding UTF8`을 빼면 Windows 기본 PowerShell(5.1)이 한글을 깨뜨려 스크립트가 문법 오류로 멈춘다
    - 결과의 점검 줄(오류·경고 수)을 알린다. Windows는 스킬을 링크 대신 복사로 설치한다(정상)
 4. PATH 등록 (동의 후, PowerShell): `[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";$env:USERPROFILE\.kit\bin", "User")`
    - 새 터미널부터 PowerShell·CMD에서 `kit` 명령을 쓸 수 있다 (`kit.cmd`)
 5. 자동 업데이트·사용 기록 (동의 후): `& "$env:USERPROFILE\.kit\bin\kit.cmd" auto on` (6시간마다 업데이트하는 작업 스케줄러 작업을 등록하고, Claude Code가 있으면 키트 훅 추가)
-6. 마무리: `& "$env:USERPROFILE\.kit\bin\kit.cmd" list`로 설치된 스킬을 보여 주고, 화면은 설치 때 이미 열렸다고 알린다 (안 보이면 묻지 않고 `& "$env:USERPROFILE\.kit\bin\kit.cmd" ui`)
+6. 마무리: `& "$env:USERPROFILE\.kit\bin\kit.cmd" list`로 설치된 스킬을 보여 준다. 키트 화면은 자동으로 열지 않는다 (사람이 원하면 `& "$env:USERPROFILE\.kit\bin\kit.cmd" ui --background`)
 
 ## 공통
 - 새 AI 세션부터 스킬이 적용된다고 안내한다

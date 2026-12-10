@@ -13,7 +13,13 @@ B사 저장소 (비공개) ── B사 관리자가 승인·배포 ──▶ B�
 - 한 PC에는 키트가 하나만 설치된다. 다른 저장소로 바꾸려면 `kit uninstall --purge` 후 다시 설치한다
 
 ## 1. 저장소 만들기 (관리자, 처음 한 번)
-1. 이 저장소를 회사 GitHub 조직으로 가져간다: "Use this template"(템플릿 저장소로 설정된 경우) 또는 fork·복제 후 **비공개**로
+1. 회사 GitHub 조직에 **새 비공개 저장소**를 만들고, 이 저장소를 그대로 복제해 넣는다. **포크하지 않는다**: 공개 저장소의 포크는 비공개로 바꿀 수 없어서, 나중에 넣는 회사 스킬·장애 기록이 공개된다
+   ```bash
+   git clone --bare https://github.com/minjae55/team-ai-kit.git
+   cd team-ai-kit.git && git push --mirror git@github.com:<조직>/<저장소>.git
+   cd .. && rm -rf team-ai-kit.git
+   ```
+   ([GitHub 저장소 복제 안내](https://docs.github.com/en/repositories/creating-and-managing-repositories/duplicating-a-repository))
 2. 회사에 맞지 않는 스킬(`kit/skills/<이름>/`과 `evals/<이름>/`)을 지우고, 회사 원칙(`kit/context/AGENTS.md`)을 고친다
 3. `.github/CODEOWNERS`의 승인자를 회사 GitHub 사용자·팀으로 바꾼다
 4. 팀 정보를 만든다: 복제본 폴더에서 `kit team init --name "<팀 이름>" --admin "<내 닉네임>"` → `kit/team.json` 커밋·푸시. 팀원은 `kit team`과 화면 설정의 "내 팀"에서 팀 이름·관리자·팀원을 본다
