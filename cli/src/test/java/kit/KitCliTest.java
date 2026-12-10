@@ -422,6 +422,27 @@ class KitCliTest {
         assertEquals(null, kit.command.RecapCommand.effectHint(new kit.core.KitEnv(home, "unused")), "방금 보여 줬으면 조용히");
     }
 
+    @Test
+    void 스킬을_쓴_직후의_교정만_그_스킬_탓으로_센다() throws IOException {
+        assertEquals(0, kit("install"));
+        Path dir = home.resolve(".claude/projects/-work-shop");
+        String t = java.time.Instant.now().minus(java.time.Duration.ofHours(2)).toString();
+        String skill = "{\"type\":\"assistant\",\"timestamp\":\"" + t + "\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"x\",\"name\":\"Skill\",\"input\":{\"skill\":\"incident-analysis\"}}]}}\n";
+        // 1) 스킬 결과 바로 뒤에 "아니" → 그 스킬 교정
+        write(dir.resolve("a-0000.jsonl"), user(t, "주문 API가 느려졌어") + skill + user(t, "아니 그게 아니라 캐시를 봐줘"));
+        // 2) 스킬 뒤 한참 다른 일을 하다가 "아니" → 스킬 탓 아님
+        write(dir.resolve("b-0000.jsonl"), user(t, "타임아웃 알림이 왔어") + skill + user(t, "고마워") + user(t, "이제 화면 색 바꿔줘")
+                + user(t, "버튼도 키워줘") + user(t, "로고도 바꿔줘") + user(t, "아니 그 색 말고 파란색"));
+        // 3) "아니"로 시작하지 않는 반발도 교정으로
+        write(dir.resolve("d-0000.jsonl"), user(t, "커밋해줘") + skill + user(t, "지금 뭐하고 있는거야? 브랜치 정리하는데 테스트가 필요해?"));
+        for (int i = 0; i < 4; i++) {   // 판단에 필요한 최소 대화 수를 채운다
+            write(dir.resolve("c" + i + "-0000.jsonl"), user(t, "README 문장 " + i + " 다듬어줘") + user(t, "좋아"));
+        }
+        captured.reset();
+        assertEquals(0, kit("recap", "--effect"));
+        assertTrue(output().contains("스킬 쓴 대화 3개 중 바로잡은 대화 2개"), output());
+    }
+
     private static String user(String time, String text) {
         return "{\"type\":\"user\",\"timestamp\":\"" + time + "\",\"cwd\":\"/work/shop\",\"message\":{\"content\":\"" + text + "\"}}\n";
     }

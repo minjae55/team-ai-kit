@@ -3,23 +3,33 @@
   "cases": {
     "case1-staged-perf-change": {
       "passed": true,
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "model": "기본",
       "env_problem": false,
       "runs": 1,
       "runs_passed": 1,
-      "skill_hash": "7ccaab4e20969496",
+      "skill_hash": "af8d51eb0f0f330b",
       "case_hash": "d532c3f310a8bd2b"
     },
     "case2-pr-description": {
       "passed": true,
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "model": "기본",
       "env_problem": false,
       "runs": 1,
       "runs_passed": 1,
-      "skill_hash": "7ccaab4e20969496",
+      "skill_hash": "af8d51eb0f0f330b",
       "case_hash": "31cdf988a3928f50"
+    },
+    "case3-commit-without-new-work": {
+      "passed": true,
+      "date": "2026-12-10",
+      "model": "기본",
+      "env_problem": false,
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "af8d51eb0f0f330b",
+      "case_hash": "3aa993a1e53168d7"
     }
   }
 }

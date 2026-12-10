@@ -41,6 +41,8 @@ public final class SessionLog {
         /** AI가 도구를 쓴 횟수 — 작업이 몇 단계였는지 가늠 */
         public int toolUses;
         public Set<String> skills = new LinkedHashSet<String>();
+        /** 스킬 → 처음 쓴 때까지 쌓인 요청 수 (그다음 요청이 그 스킬 결과에 대한 반응) */
+        public Map<String, Integer> skillAt = new HashMap<String, Integer>();
         /** 실패한 명령 설명 → 실패 횟수 */
         public Map<String, Integer> failedCommands = new HashMap<String, Integer>();
     }
@@ -141,7 +143,11 @@ public final class SessionLog {
                         if ("Skill".equals(tool)) {
                             String skill = b.path("input").path("skill").asText("");
                             int colon = skill.lastIndexOf(':');
-                            s.skills.add(colon >= 0 ? skill.substring(colon + 1) : skill);
+                            String skillName = colon >= 0 ? skill.substring(colon + 1) : skill;
+                            s.skills.add(skillName);
+                            if (!s.skillAt.containsKey(skillName)) {
+                                s.skillAt.put(skillName, s.promptTexts.size());
+                            }
                         } else if ("Bash".equals(tool)) {
                             bashById.put(b.path("id").asText(), b.path("input").path("description").asText("(설명 없음)"));
                         }

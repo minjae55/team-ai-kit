@@ -27,7 +27,8 @@ import java.util.regex.Pattern;
 final class Effect {
 
     static final int MIN_SESSIONS = 5;
-    static final Pattern CORRECTION = Pattern.compile("^\\s*(아니|그게 아니|그거 말고|다시 해|다시해|틀렸|잘못|왜 그렇게|그렇게 말고)");
+    static final Pattern CORRECTION = Pattern.compile("^\\s*(아니|그게 아니|그거 말고|다시 해|다시해|틀렸|잘못|왜 그렇게|그렇게 말고)"
+            + "|(^|\\s)아니(\\s|야|요|$)|뭐\\s?하고 있는|갑자기 .{0,30}왜|그건 왜 하|그걸 왜 하|하지 말라");
     private static final ObjectMapper JSON = new ObjectMapper();
 
     static final class Result {
@@ -42,7 +43,28 @@ final class Effect {
         int correctedSessions;
     }
 
+    /** 스킬 결과에 대한 반응으로 보는 요청 수 */
+    static final int AFTER = 3;
+
     private Effect() {}
+
+    static boolean correctedAfter(SessionLog.Session s, String skill) {
+        Integer at = s.skillAt.get(skill);
+        if (at == null) {
+            for (Map.Entry<String, Integer> e : s.skillAt.entrySet()) {
+                if (e.getKey().endsWith(":" + skill)) {
+                    at = e.getValue();
+                }
+            }
+        }
+        int from = at == null ? 0 : at;
+        for (int i = from; i < Math.min(s.promptTexts.size(), from + AFTER); i++) {
+            if (CORRECTION.matcher(s.promptTexts.get(i)).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     static Result measure(KitEnv env, int days) throws IOException {
         List<String> team = new Installer(env, null, true).repoSkills();
@@ -79,15 +101,18 @@ final class Effect {
                 r.withN++;
                 r.withPrompts += s.prompts;
                 r.withCorrections += corrections;
-                if (corrections > 0) {
-                    r.correctedSessions++;
-                }
+                // 스킬 탓으로 세는 교정은 그 스킬을 쓴 직후 요청 몇 개 안에서만 (긴 대화의 다른 일 교정은 빼고)
+                boolean anyCorrected = false;
                 for (String n : new java.util.LinkedHashSet<String>(used)) {
                     int[] c = r.bySkill.computeIfAbsent(n, k -> new int[2]);
                     c[0]++;
-                    if (corrections > 0) {
+                    if (correctedAfter(s, n)) {
                         c[1]++;
+                        anyCorrected = true;
                     }
+                }
+                if (anyCorrected) {
+                    r.correctedSessions++;
                 }
             }
             // 대화 앞부분(제목·처음 세 요청)에 스킬 낱말이 있으면 "스킬이 맞는 요청"으로 본다
