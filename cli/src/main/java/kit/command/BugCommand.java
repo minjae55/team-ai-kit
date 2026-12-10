@@ -4,6 +4,7 @@ import kit.core.Git;
 import kit.core.IssueSender;
 import kit.core.KitEnv;
 import kit.core.LockFile;
+import kit.core.Upstream;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
@@ -16,7 +17,8 @@ import java.nio.file.Path;
 import java.util.concurrent.Callable;
 
 /**
- * 키트 자체 오류(설치 실패, 명령 오류, 화면 문제)를 키트 저장소 이슈로 제출한다 (양식: bug).
+ * 키트 자체 오류(설치 실패, 명령 오류, 화면 문제)를 키트 원본 저장소(kit/upstream, 없으면 설치한 저장소) 이슈로 제출한다 (양식: bug).
+ * 원본으로 보낼 때는 회사·팀 저장소 주소도 지운다.
  * 버전·OS·Java·AI 도구와 점검(doctor) 결과, 최근 멈춘 오류(~/.kit/last-error.txt)를 담고, 홈 경로·사용자 이름·토큰은 지운다.
  * 대화에서 AI가 내용을 보여 주고 사람이 "응"이라고 한 뒤에만 실행한다. --dry-run 은 올릴 내용만 보여 준다.
  */
@@ -38,20 +40,28 @@ public class BugCommand extends Common implements Callable<Integer> {
     @Override
     public Integer call() throws Exception {
         KitEnv env = env();
+        String web = Upstream.web(env);
+        boolean toUpstream = Upstream.configured(env) != null;
         String body = body(env);
-        String title = "[키트 오류] " + (what.trim().length() > 50 ? what.trim().substring(0, 50) + "…" : what.trim());
+        String summary = redact(what.trim(), env);
+        if (toUpstream) {
+            body = hideTeamRepo(body, env);
+            summary = hideTeamRepo(summary, env);
+        }
+        String title = "[키트 오류] " + (summary.length() > 50 ? summary.substring(0, 50) + "…" : summary);
         if (dryRun) {
+            stdout.println("올라갈 곳: " + (web == null ? "(GitHub 저장소가 아님)" : web + " (공개 이슈)"));
             stdout.println("제목: " + title);
             stdout.println(body);
             stdout.println("(미리보기. 올리려면 --dry-run 없이 다시 실행)");
             return 0;
         }
-        String web = Git.githubWebUrl(Git.originUrl(env.repoDir()));
         String shortBody = body.length() > MAX_LINK ? body.substring(0, MAX_LINK) + "\n…(길어서 잘림)" : body;
         String link = web == null ? null : web + "/issues/new?template=bug.yml"
                 + "&title=" + URLEncoder.encode(title, "UTF-8")
                 + "&body=" + URLEncoder.encode(shortBody, "UTF-8");
-        IssueSender.Result r = IssueSender.send(env, title, body, "bug", link);
+        IssueSender.Result r = web == null ? IssueSender.send(env, title, body, "bug", null)
+                : IssueSender.send(Upstream.slug(web), title, body, "bug", link);
         if (r.created) {
             stdout.println("키트 오류를 제출했습니다: " + r.url);
             Files.deleteIfExists(env.kitDir().resolve("last-error.txt"));
@@ -133,6 +143,20 @@ public class BugCommand extends Common implements Callable<Integer> {
         }
         String out = new String(buf.toByteArray(), StandardCharsets.UTF_8).trim();
         return out.length() > 4000 ? out.substring(0, 4000) + "\n…" : out;
+    }
+
+    /** 원본에 올릴 때: 회사·팀 저장소 주소(origin, 웹 주소, owner/name)를 지운다 */
+    static String hideTeamRepo(String s, KitEnv env) {
+        String origin = Git.originUrl(env.repoDir());
+        String out = s;
+        if (origin != null && !origin.trim().isEmpty()) {
+            out = out.replace(origin.trim(), "<팀 저장소>");
+        }
+        String web = Git.githubWebUrl(origin);
+        if (web != null) {
+            out = out.replace(web, "<팀 저장소>").replace(Upstream.slug(web), "<팀 저장소>");
+        }
+        return out;
     }
 
     static String block(String s) {

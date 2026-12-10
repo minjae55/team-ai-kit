@@ -1141,6 +1141,35 @@ class KitCliTest {
     }
 
     @Test
+    void 팀_저장소에서_쓰면_키트_오류는_원본_저장소로_가고_팀_저장소_주소를_지운다() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(kit.core.WindowsShortcut.isWindows());
+        assertEquals(0, kit("install"));
+        Path repo = home.resolve(".kit/repo");
+        Git.runOrThrow(repo, "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");
+        write(repo.resolve("kit/upstream"), "# 원본\nhttps://github.com/kit-owner/team-ai-kit\n");
+
+        captured.reset();
+        assertEquals(0, kit("bug", "--what", "acme/ai-kit 에서 sync 실패", "--dry-run"));
+        assertTrue(output().contains("올라갈 곳: https://github.com/kit-owner/team-ai-kit (공개 이슈)"), output());
+        assertFalse(output().contains("acme"), "팀 저장소 주소는 지움: " + output());
+
+        System.setProperty("kit.gh", fakeGh().toString());
+        try {
+            assertEquals(0, kit("bug", "--what", "sync 실패"));
+            String args = new String(Files.readAllBytes(tmp.resolve("gh-args")), StandardCharsets.UTF_8);
+            assertTrue(args.contains("--repo kit-owner/team-ai-kit"), args);
+            assertFalse(new String(Files.readAllBytes(tmp.resolve("gh-body")), StandardCharsets.UTF_8).contains("acme"));
+        } finally {
+            System.clearProperty("kit.gh");
+        }
+
+        write(repo.resolve("kit/upstream"), "none\n");
+        captured.reset();
+        assertEquals(0, kit("bug", "--what", "sync 실패", "--dry-run"));
+        assertTrue(output().contains("올라갈 곳: https://github.com/acme/ai-kit"), "none 이면 팀 저장소로: " + output());
+    }
+
+    @Test
     void gh가_없으면_제출_링크를_준다() throws Exception {
         assertEquals(0, kit("install"));
         Git.runOrThrow(home.resolve(".kit/repo"), "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");

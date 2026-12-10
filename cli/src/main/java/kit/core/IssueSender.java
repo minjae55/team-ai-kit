@@ -34,8 +34,12 @@ public final class IssueSender {
     }
 
     public static Result send(KitEnv env, String title, String body, String label, String fallbackUrl) {
+        return send(repoSlug(env), title, body, label, fallbackUrl);
+    }
+
+    /** @param slug 올릴 저장소 "owner/name" (예: 키트 원본) */
+    public static Result send(String slug, String title, String body, String label, String fallbackUrl) {
         Result r = new Result();
-        String slug = repoSlug(env);
         if (slug == null) {
             r.message = "키트 저장소가 GitHub가 아니라 이슈를 올릴 수 없습니다";
             return r;

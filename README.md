@@ -77,7 +77,7 @@ Claude Code · Codex · Gemini CLI · Antigravity에서 쓸 수 있어요.
 <img src="docs/images/ui-team.png" alt="내 팀 카드" width="420">
 
 - **팀원**: 팀 저장소 주소로 설치하고, 처음 화면에서 닉네임을 정할 때 가입 요청을 보내요. 관리자가 받아 주면 목록에 보여요
-- **관리자**: 이 저장소를 포크해서 팀 스킬을 고르고, `kit team init`으로 팀을 만들어요. 오류 제보·스킬 제안·가입 요청은 **팀 저장소 이슈**로 와요
+- **관리자**: 이 저장소를 포크해서 팀 스킬을 고르고, `kit team init`으로 팀을 만들어요. AI 오류 제보·스킬 제안·가입 요청은 **팀 저장소 이슈**로 와요. 키트 프로그램 자체 오류는 원본 저장소로 가요(`kit/upstream`, 팀 저장소 주소는 지움)
 - 팀끼리는 섞이지 않아요. 원본의 개선은 관리자가 검토하고 받아요(GitHub의 Sync fork)
 
 자세한 운영 방법: [docs/FOR-TEAMS.md](docs/FOR-TEAMS.md)
