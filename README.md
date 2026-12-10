@@ -2,10 +2,30 @@
 
 # team-ai-kit
 
-**팀이 검증한 AI 스킬을 내 AI 도구에 깔고, 항상 최신으로 유지해 주는 키트예요.**
+[![CLI 테스트](https://github.com/minjae55/team-ai-kit/actions/workflows/cli-test.yml/badge.svg)](https://github.com/minjae55/team-ai-kit/actions/workflows/cli-test.yml)
+[![스킬 eval](https://github.com/minjae55/team-ai-kit/actions/workflows/evals.yml/badge.svg)](https://github.com/minjae55/team-ai-kit/actions/workflows/evals.yml)
+[![운영체제별 시험](https://github.com/minjae55/team-ai-kit/actions/workflows/os-smoke.yml/badge.svg)](https://github.com/minjae55/team-ai-kit/actions/workflows/os-smoke.yml)
+[![최신 버전](https://img.shields.io/github/v/tag/minjae55/team-ai-kit?label=%EB%B2%84%EC%A0%84)](CHANGELOG.md)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-평소처럼 "이 쿼리 왜 느려?", "코드 리뷰해줘"라고 말하면, AI가 팀이 정한 순서와 기준대로 일해요.
+**팀의 작업 방식을 AI 스킬로 배포하고, AI가 틀린 사례를 시험 문제로 만들어 다음 배포에서 확인하는 키트예요.**
+
+평소처럼 "이거 왜 깨져?", "코드 리뷰해줘"라고 말하면, AI가 팀이 정한 순서와 기준대로 일해요.
 Claude Code · Codex · Gemini CLI · Antigravity에서 쓸 수 있어요.
+
+<img src="docs/images/demo-debugging.svg" alt="버그 원인 찾기 스킬 답변 예시: 🍀 줄과 3줄 요약" width="760">
+
+```mermaid
+flowchart LR
+    A["AI가 틀림<br/>'아니 그게 아니라'"] --> B["틀린 사례 기록<br/>(kit archive)"]
+    B --> C["시험 문제로<br/>(evals 시나리오)"]
+    C --> D["스킬 고치기"]
+    D --> E{"시험 통과?"}
+    E -- 아니요 --> D
+    E -- 예 --> F["배포<br/>(버전 태그)"]
+    F --> G["팀원 PC<br/>6시간마다 자동 업데이트"]
+    G --> A
+```
 
 ## 설치
 
@@ -58,11 +78,11 @@ Claude Code · Codex · Gemini CLI · Antigravity에서 쓸 수 있어요.
 |---|---|
 | 시나리오 통과 | 13개 스킬, 시나리오 **28개 모두 통과** |
 | 같은 문제를 3번 풀어도 같은 결과인지 | 5개 스킬 시나리오 9개, **9개 모두 3/3 일관됨** (나머지 스킬은 측정 중) |
-| 스킬이 정말 차이를 만드는지 | 프로젝트 구조도: 확인 항목 **스킬 있음 8/8 · 없음 2/8** |
+| 스킬이 정말 차이를 만드는지 | 프로젝트 구조도: 확인 항목 **스킬 있음 8/8 · 없음 2/8**<br/>버그·마이그레이션·리팩터링: **스킬 있음 20/20 · 없음 18/20** (스킬 없이도 대부분 맞혔고, 차이는 되돌리는 SQL 안내와 정리 전 동작 고정 테스트) |
 | 평소 말투로 요청해도 맞는 스킬을 고르는지 | **30/30**, 스킬이 필요 없는 요청에 잘못 부름 **0/6** |
 | 채점기가 틀린 답을 걸러 내는지 | 틀린 답·맞는 답 26개, **26개 모두 사람 판정과 같게 채점** |
 
-2026-12-07 기준, Claude Code 기본 모델로 측정했어요. 시나리오와 채점 방식은 [evals/](evals/)에 있어요.
+2026-12-10 기준, Claude Code 기본 모델로 측정했어요. 비교는 시나리오마다 한 번씩 돌린 결과예요. 시나리오와 채점 방식은 [evals/](evals/)에 있어요.
 
 ## 개인으로 vs 팀으로
 

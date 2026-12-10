@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="831" height="396" viewBox="0 0 831 396" role="img" aria-label="팀 스킬 답변 예시">
+<style>
+text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "D2Coding", "Malgun Gothic", "Apple SD Gothic Neo", monospace; font-size: 14px; white-space: pre; opacity: 0; animation: show .25s ease-out forwards; }
+@keyframes show { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { text { animation: none; opacity: 1; } }
+</style>
+<rect width="831" height="396" rx="10" fill="#1e1f29"/>
+<circle cx="20" cy="20" r="6" fill="#ff5f57"/><circle cx="40" cy="20" r="6" fill="#febc2e"/><circle cx="60" cy="20" r="6" fill="#28c840"/>
+<text x="415" y="25" fill="#7f8494" text-anchor="middle" style="opacity:1;animation:none">Claude Code + team-ai-kit</text>
+<text x="22" y="66" fill="#f5c26b" style="animation-delay:0.30s">&gt; PriceCalculatorTest 돌리면 NPE 나면서 깨지는데 원인 찾아서 고쳐줘</text>
+<text x="22" y="88" fill="#d7dae0" style="animation-delay:0.65s"></text>
+<text x="22" y="110" fill="#d7dae0" style="animation-delay:1.00s">🍀 팀 스킬 <tspan fill="#ffffff" font-weight="700">버그 원인 찾기</tspan> · 재현 → 근본 원인 → 최소 수정 → 테스트 순서로 진행 (증상만 가리는</text>
+<text x="22" y="132" fill="#d7dae0" style="animation-delay:1.35s">수정은 안 함)</text>
+<text x="22" y="154" fill="#d7dae0" style="animation-delay:1.70s"><tspan fill="#ffffff" font-weight="700">3줄 요약</tspan></text>
+<text x="22" y="176" fill="#d7dae0" style="animation-delay:2.05s">1. <tspan fill="#7ee0c3">src/main/java/shop/PriceCalculator.java:17</tspan> (<tspan fill="#7ee0c3">finalPrice</tspan>): 할인율 맵은 키가 <tspan fill="#7ee0c3">Long</tspan>인데</text>
+<text x="22" y="198" fill="#d7dae0" style="animation-delay:2.40s">   조회는 <tspan fill="#7ee0c3">int gradeId</tspan>로 해서, 값이 <tspan fill="#7ee0c3">Integer</tspan>로 박싱(자동 포장)됩니다. 키가 맞지 않으니 <tspan fill="#7ee0c3">get</tspan>이</text>
+<text x="22" y="220" fill="#d7dae0" style="animation-delay:2.75s">   <tspan fill="#7ee0c3">null</tspan>을 돌려주고, 이 <tspan fill="#7ee0c3">null</tspan>을 <tspan fill="#7ee0c3">int</tspan>로 언박싱(포장 풀기)하는 순간 NPE가 납니다.</text>
+<text x="22" y="242" fill="#d7dae0" style="animation-delay:3.10s">2. 근거: 수정 전 <tspan fill="#7ee0c3">sh gradlew test --tests &#x27;shop.PriceCalculatorTest&#x27;</tspan>에서 2개 모두</text>
+<text x="22" y="264" fill="#d7dae0" style="animation-delay:3.45s">   <tspan fill="#7ee0c3">NullPointerException</tspan>으로 실패했습니다(일반 등급 <tspan fill="#7ee0c3">PriceCalculatorTest.java:13</tspan>, 골드 등급</text>
+<text x="22" y="286" fill="#d7dae0" style="animation-delay:3.80s">   <tspan fill="#7ee0c3">:19</tspan>).</text>
+<text x="22" y="308" fill="#d7dae0" style="animation-delay:4.15s">3. 결과: 조회 키를 <tspan fill="#7ee0c3">long</tspan>으로 바꿔 타입을 맞췄습니다. <tspan fill="#7ee0c3">sh gradlew test</tspan> 결과 통과 2개 / 실패</text>
+<text x="22" y="330" fill="#d7dae0" style="animation-delay:4.50s">   0개입니다.</text>
+<text x="22" y="352" fill="#d7dae0" style="animation-delay:4.85s"></text>
+<text x="22" y="374" fill="#7f8494" style="animation-delay:5.20s">(실제 eval 답변 일부 · evals/debugging/scenarios/case1-boxed-map-key)</text>
+</svg>
