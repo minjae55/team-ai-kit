@@ -28,6 +28,7 @@ kit recap               # 지난 7일 스킬 사용 요약
 kit rate <스킬> 좋음|별로|틀림   # 결과 평가 남기기
 kit todo                # 별로·틀림 평가가 쌓인 스킬 (고칠 것)
 kit archive add|send    # AI가 틀린 기록 남기기 / 팀 저장소에 제출
+kit archive scenario    # (관리자) 틀린 기록을 eval 시나리오 초안으로 (키트 저장소 복제본 폴더에서)
 kit candidates          # 팀 스킬 없이 반복한 일 찾기
 kit propose             # 스킬 제안 이슈 올리기
 kit auto on             # 자동 업데이트(6시간마다, 운영체제 예약 작업) + 사용 기록(Claude Code 훅) 켜기

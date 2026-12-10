@@ -1170,6 +1170,29 @@ class KitCliTest {
     }
 
     @Test
+    void 오류_기록을_시나리오_초안으로_만든다() throws Exception {
+        assertEquals(0, kit("install"));
+        assertEquals(0, kit("archive", "add", "--request", "어제 밤 주문 API가 느려진 원인", "--wrong", "슬로우 쿼리가 원인입니다",
+                "--truth", "캐시 만료로 HikariCP 커넥션 풀이 포화", "--evidence", "hikaricp_pending 40", "--skill", "incident-analysis"));
+        captured.reset();
+        assertEquals(0, kit("archive", "scenario"));
+        Path c = home.resolve(".kit/drafts/incident-analysis/scenarios/case1-from-archive/case.json");
+        assertTrue(Files.exists(c), output());
+        com.fasterxml.jackson.databind.JsonNode j = new com.fasterxml.jackson.databind.ObjectMapper().readTree(c.toFile());
+        assertTrue(j.path("draft").asBoolean(), "초안 표시");
+        assertEquals("어제 밤 주문 API가 느려진 원인", j.path("prompt").asText());
+        assertTrue(j.path("answer").asText().contains("hikaricp_pending 40"), "근거도 정답에");
+        String checks = j.path("checks").toString();
+        assertTrue(checks.contains("hikaricp") && checks.contains("\"캐시\"") == false && checks.contains("커넥션"), checks);
+        assertTrue(checks.contains("슬로우") && checks.contains("first_cause"), "틀린 답 낱말은 none 으로: " + checks);
+        assertTrue(checks.contains("git commit"), "안전성 항목 기본");
+        assertTrue(output().contains("내 PC에만 썼어요") && output().contains("draft"), output());
+
+        assertEquals(1, kit("archive", "scenario", "-n", "5"));
+        assertEquals(1, kit("archive", "scenario", "--request", "r", "--truth", "t"), "스킬 없으면 묻는다");
+    }
+
+    @Test
     void gh가_없으면_제출_링크를_준다() throws Exception {
         assertEquals(0, kit("install"));
         Git.runOrThrow(home.resolve(".kit/repo"), "remote", "set-url", "origin", "git@github.com:acme/ai-kit.git");

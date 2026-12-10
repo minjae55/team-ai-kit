@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 
 @Command(name = "archive", description = "오류 아카이브: AI가 틀렸던 것과 실제 정답을 내 PC에 남기고, 팀 이슈 양식 링크를 만든다",
-        subcommands = {ArchiveCommand.Add.class, ArchiveCommand.Send.class, ArchiveCommand.ListAll.class})
+        subcommands = {ArchiveCommand.Add.class, ArchiveCommand.Send.class, ArchiveCommand.ListAll.class, ArchiveScenario.class})
 public class ArchiveCommand implements Runnable {
 
     @picocli.CommandLine.ParentCommand

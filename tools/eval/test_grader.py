@@ -34,6 +34,8 @@ def check_scenarios(skill_dir):
     for case_file in glob.glob(os.path.join(skill_dir, "scenarios", "*", "case.json")):
         d = os.path.dirname(case_file)
         case = json.load(open(case_file, encoding="utf-8"))
+        if case.get("draft") or case.get("todo"):
+            problems.append(f"{case_file}: 초안 표시(draft·todo)가 남아 있음. 사람이 todo를 마치고 지운 뒤 병합한다 (kit archive scenario)")
         for key in ("id", "title", "prompt", "now", "checks"):
             if key not in case:
                 problems.append(f"{case_file}: {key} 없음")
