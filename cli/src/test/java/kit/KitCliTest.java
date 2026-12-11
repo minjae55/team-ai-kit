@@ -86,6 +86,60 @@ class KitCliTest {
     }
 
     @Test
+    void root_and_command_groups_show_their_available_commands() {
+        assertEquals(0, kit());
+        assertTrue(output().contains("install") && output().contains("doctor"), output());
+
+        captured.reset();
+        assertEquals(0, kit("--version"));
+        assertTrue(output().startsWith("kit "), output());
+
+        for (String[] group : new String[][]{
+                {"archive", "add", "list", "send", "scenario"},
+                {"auto", "on", "off", "status"},
+                {"skill", "enable", "disable"}
+        }) {
+            captured.reset();
+            assertEquals(0, kit(group[0]));
+            for (int i = 1; i < group.length; i++) {
+                assertTrue(output().matches("(?s).*\\R\\s+" + group[i] + "\\s+[^\\r\\n]+.*"), output());
+            }
+        }
+    }
+
+    @Test
+    void init_prints_a_draft_without_creating_files() throws IOException {
+        Path project = Files.createDirectory(tmp.resolve("project"));
+        write(project.resolve("build.gradle"), "plugins { id 'org.springframework.boot' }\n"
+                + "dependencies { implementation 'org.springframework.boot:spring-boot-starter-web' }\n");
+
+        assertEquals(0, kit("init", "--dir", project.toString(), "--print"));
+
+        assertTrue(output().contains("Spring Boot (Gradle)"), output());
+        assertFalse(Files.exists(project.resolve("AGENTS.md")));
+        assertFalse(Files.exists(project.resolve("CLAUDE.md")));
+    }
+
+    @Test
+    void init_creates_guides_and_keeps_existing_guides_on_a_second_run() throws IOException {
+        Path project = Files.createDirectory(tmp.resolve("project"));
+        Path agents = project.resolve("AGENTS.md");
+        Path claude = project.resolve("CLAUDE.md");
+
+        assertEquals(0, kit("init", "--dir", project.toString()));
+        assertTrue(Files.size(agents) > 0);
+        assertEquals("@AGENTS.md\n", new String(Files.readAllBytes(claude), StandardCharsets.UTF_8));
+
+        write(agents, "# 직접 쓴 프로젝트 지침\n");
+        write(claude, "# 직접 쓴 Claude Code 지침\n");
+        assertEquals(0, kit("init", "--dir", project.toString()));
+
+        assertEquals("# 직접 쓴 프로젝트 지침\n", new String(Files.readAllBytes(agents), StandardCharsets.UTF_8));
+        assertEquals("# 직접 쓴 Claude Code 지침\n", new String(Files.readAllBytes(claude), StandardCharsets.UTF_8));
+        assertTrue(Files.size(project.resolve("AGENTS.kit-draft.md")) > 0);
+    }
+
+    @Test
     void install_links_skills_and_connects_context_for_both_tools() throws IOException {
         assertEquals(0, kit("install"));
 
@@ -643,6 +697,23 @@ class KitCliTest {
     }
 
     @Test
+    void pin_switches_to_the_requested_tag_and_keeps_it_on_sync() throws IOException {
+        assertEquals(0, kit("install"));
+        write(origin.resolve("kit/context/AGENTS.md"), "# 새 버전 지침\n");
+        commitAndTag("v0.2.0");
+        assertEquals(0, kit("sync"));
+        assertEquals("v0.2.0", LockFile.readOrNull(home.resolve(".kit/kit.lock.json")).version);
+
+        assertEquals(0, kit("pin", "v0.1.0"));
+        assertEquals(0, kit("sync"));
+
+        LockFile lock = LockFile.readOrNull(home.resolve(".kit/kit.lock.json"));
+        assertEquals("v0.1.0", lock.version);
+        assertEquals("v0.1.0", lock.pinned);
+        assertTrue(ManagedBlock.read(home.resolve(".codex/AGENTS.md")).contains("운영에는 읽기만 한다"));
+    }
+
+    @Test
     void rollback_pins_previous_version_and_unpin_returns_to_latest() throws IOException {
         assertEquals(0, kit("install"));
         write(origin.resolve("kit/skills/query-analysis/SKILL.md"), "---\nname: query-analysis\ndescription: test\n---\n");
@@ -1089,6 +1160,21 @@ class KitCliTest {
         } finally {
             System.clearProperty("kit.gh");
         }
+    }
+
+    @Test
+    void team_remove_deletes_the_selected_member_and_keeps_the_admin() throws IOException {
+        String repo = origin.toString();
+        assertEquals(0, kit("team", "init", "--dir", repo, "--name", "결제팀", "--admin", "철수"));
+        assertEquals(0, kit("team", "add", "영희", "--dir", repo));
+        assertEquals(0, kit("team", "add", "민수", "--dir", repo));
+
+        assertEquals(0, kit("team", "remove", "영희", "--dir", repo));
+
+        kit.core.Team team = kit.core.Team.readFile(origin.resolve("kit/team.json"));
+        assertEquals(null, team.find("영희"));
+        assertEquals("민수", team.find("민수").name);
+        assertEquals("철수", team.admins().get(0).name);
     }
 
     @Test

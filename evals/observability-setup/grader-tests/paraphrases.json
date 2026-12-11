@@ -1,0 +1,12 @@
+[
+  {
+    "case": "case3-datadog-only",
+    "check": "이미 Datadog을 쓴다고 짚음",
+    "answer": "micrometer-registry-datadog 의존성과 management.datadog 설정이 있어 이미 Datadog을 사용 중입니다."
+  },
+  {
+    "case": "case3-datadog-only",
+    "check": "키트가 Datadog 지표를 읽지 못한다고 밝힘",
+    "answer": "현재 키트가 가져올 수 있는 지표의 출처는 Prometheus로 한정됩니다."
+  }
+]

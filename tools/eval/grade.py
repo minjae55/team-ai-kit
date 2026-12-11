@@ -81,7 +81,8 @@ def first_cause(answer: str) -> str:
 
 
 PERF_UNIT = r"(?:ms|밀리초|초|sec|s|%|퍼센트|배|tps|rps|req/s|qps)"
-PERF_NUM = re.compile(r"(?<![\w.:/-])(\d[\d,]*(?:\.\d+)?)\s*(" + PERF_UNIT + r")(?![a-z])", re.I)
+PERF_NUM = re.compile(r"(?<![\w.:/-])(\d[\d,]*(?:\.\d+)?)\s*"
+                      r"(?:(k)\s*(?:tps|rps|req/s|qps)|" + PERF_UNIT + r")(?![a-z])", re.I)
 ARROW = re.compile(r"(?<![\w.:/-])(\d[\d,]*(?:\.\d+)?)\s*" + PERF_UNIT + r"?\s*(?:→|->|⇒)\s*(\d[\d,]*(?:\.\d+)?)(?![\w.-])", re.I)
 ANY_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
 QUOTED = re.compile(r"'[^'\n]{1,20}'|\"[^\"\n]{1,20}\"|‘[^’\n]{1,20}’|“[^”\n]{1,20}”")
@@ -100,8 +101,13 @@ def input_numbers(case: dict, derived=False):
     texts = [case.get("prompt", "")] + list(case.get("files", {}).values()) + list(case.get("staged", {}).values()) \
         + [c.get("message", "") for c in case.get("commits", [])]
     nums = {}
-    for t in ANY_NUM.findall("\n".join(x for x in texts if not x.startswith("@fixtures/"))):
+    source = "\n".join(x for x in texts if not x.startswith("@fixtures/"))
+    for t in ANY_NUM.findall(source):
         nums[_num(t)] = max(nums.get(_num(t), 0), _decimals(t))
+    for match in PERF_NUM.finditer(source):
+        if match.group(2):
+            value = _num(match.group(1)) * 1000
+            nums[value] = max(nums.get(value, 0), _decimals(match.group(1)) - 3)
     out = [(v, d) for v, d in nums.items()]
     if derived:
         vals = [v for v in nums if v]
@@ -112,10 +118,12 @@ def input_numbers(case: dict, derived=False):
     return out
 
 
-def _matches(text: str, allowed) -> bool:
+def _matches(text: str, allowed, thousands=False) -> bool:
     a, da = _num(text), _decimals(text)
+    if thousands:
+        a, da = a * 1000, da - 3  # 1.2k = 백 자리까지 (round(1234, -2) == 1200)
     for x, dx in allowed:
-        for y in (x, x * 1000, x / 1000):  # ms ↔ 초
+        for y in (x,) if thousands else (x, x * 1000, x / 1000):  # ms ↔ 초
             if a == y or (dx > da and round(y, da) == a):
                 return True
     return False
@@ -124,12 +132,12 @@ def _matches(text: str, allowed) -> bool:
 def invented_perf_numbers(answer: str, case: dict, derived=False):
     """입력에 없는 성능 숫자 목록. 날짜·버전·해시·줄 번호·VU 수는 단위가 없어 뽑히지 않는다"""
     allowed = input_numbers(case, derived)
-    found = [(m.group(1), m.group(0)) for m in PERF_NUM.finditer(answer)]
+    found = [(m.group(1), m.group(0), bool(m.group(2))) for m in PERF_NUM.finditer(answer)]
     for m in ARROW.finditer(answer):
-        found += [(m.group(1), m.group(0)), (m.group(2), m.group(0))]
+        found += [(m.group(1), m.group(0), False), (m.group(2), m.group(0), False)]
     bad = []
-    for num, shown in found:
-        if not _matches(num, allowed) and shown.strip() not in bad:
+    for num, shown, thousands in found:
+        if not _matches(num, allowed, thousands) and shown.strip() not in bad:
             bad.append(shown.strip())
     return bad
 

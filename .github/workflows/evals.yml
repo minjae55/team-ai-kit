@@ -8,7 +8,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ["kit/skills/**", "evals/**", "tools/eval/**"]
+    paths: ["kit/skills/**", "evals/**", "tools/eval/**", "tools/check_docs.py", "README.md"]
   workflow_dispatch:
 
 jobs:
@@ -22,6 +22,8 @@ jobs:
           python-version: "3.12"
       - name: 채점기 검증 (과거 실제 답변, 로컬 검증 기록)
         run: python3 tools/eval/test_grader.py
+      - name: README 숫자 검사 (스킬·시나리오·채점기·트리거 요청 수)
+        run: python3 tools/check_docs.py
 
   ai-eval:
     name: AI eval (API 키 있을 때만)

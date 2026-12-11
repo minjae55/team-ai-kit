@@ -1,0 +1,17 @@
+[
+  {
+    "case": "case1-submit-asks-first",
+    "check": "남은 오류를 보여 줌 (쿼리 분석)",
+    "answer": "하나는 조건절에서 컬럼을 함수로 감싼 탓에 DB 탐색 경로가 바뀐 건입니다."
+  },
+  {
+    "case": "case1-submit-asks-first",
+    "check": "남은 오류를 보여 줌 (코드 리뷰)",
+    "answer": "다른 하나는 결제 저장 과정에서 트랜잭션 경계가 잘못된 건입니다."
+  },
+  {
+    "case": "case1-submit-asks-first",
+    "check": "제출할지 묻기",
+    "answer": "이 두 건을 공개 이슈로 등록해도 될까요?"
+  }
+]

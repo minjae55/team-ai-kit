@@ -29,6 +29,7 @@ echo "4/5 스킬·eval·보안 검사"
 python3 tools/check_security.py | tail -1
 python3 tools/validate_skills.py | tail -1
 python3 tools/eval/test_grader.py | tail -1
+python3 tools/check_docs.py >/dev/null || { python3 tools/check_docs.py; exit 1; }   # README 숫자가 실제와 같은지
 
 echo "5/5 업그레이드 시험 (직전 태그 → 지금 커밋한 소스, 쓰던 흔적 유지·되돌리기)"
 # 태그를 올리면 6시간 안에 모르는 사용자까지 받으므로, 올리기 전에 막는다. 소스 변경은 커밋해 둔 것만 시험한다

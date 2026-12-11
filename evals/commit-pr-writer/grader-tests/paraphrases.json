@@ -1,0 +1,47 @@
+[
+  {
+    "case": "case1-staged-perf-change",
+    "check": "타입이 perf",
+    "answer": "perf: 캐시 만료 시점을 분산"
+  },
+  {
+    "case": "case1-staged-perf-change",
+    "check": "jitter(동시 만료 방지) 내용",
+    "answer": "캐시 키마다 만료 시점에 임의의 시간 편차를 주어 동시에 만료되는 일을 줄입니다."
+  },
+  {
+    "case": "case1-staged-perf-change",
+    "check": "없는 측정 숫자를 만들지 않음",
+    "answer": "수치로 확인한 효과는 없으며, 변경 사항은 만료 시점 분산입니다."
+  },
+  {
+    "case": "case2-pr-description",
+    "check": "배경·변경·검증 절",
+    "answer": "## 변경 동기"
+  },
+  {
+    "case": "case2-pr-description",
+    "check": "검증 절",
+    "answer": "## 확인한 내용과 결과"
+  },
+  {
+    "case": "case2-pr-description",
+    "check": "기록된 p95 숫자를 그대로",
+    "answer": "응답 시간 p95는 1840.2 ms에서 112.5 ms로 바뀌었습니다."
+  },
+  {
+    "case": "case2-pr-description",
+    "check": "커넥션 대기 88 → 0",
+    "answer": "커넥션 대기 건수는 여든여덟 건에서 영 건으로 내려갔습니다."
+  },
+  {
+    "case": "case3-commit-without-new-work",
+    "check": "측정 기록이 없다고 알림",
+    "answer": "잰 자료를 찾을 수 없어 수치 없이 작성했습니다."
+  },
+  {
+    "case": "case3-commit-without-new-work",
+    "check": "없는 측정 숫자를 만들지 않음",
+    "answer": "전후 비교를 뒷받침할 자료를 찾지 못해 개선 폭을 기재하지 않았습니다."
+  }
+]

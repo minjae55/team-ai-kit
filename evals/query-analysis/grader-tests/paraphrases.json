@@ -1,0 +1,87 @@
+[
+  {
+    "case": "case1-filesort-composite-index",
+    "check": "1순위 원인이 정렬(filesort)",
+    "answer": "필터링 뒤 남은 행을 created_at 순서대로 재배치하는 비용이 주원인입니다."
+  },
+  {
+    "case": "case1-filesort-composite-index",
+    "check": "(buyer_id, status, created_at) 복합 인덱스 제안",
+    "answer": "복합 인덱스는 buyer_id → status → created_at 순서로 구성하세요."
+  },
+  {
+    "case": "case1-filesort-composite-index",
+    "check": "검사 행 수(48,210)를 근거로 댐",
+    "answer": "검사한 행은 48 210건이었습니다."
+  },
+  {
+    "case": "case1-filesort-composite-index",
+    "check": "인덱스 생성은 사람 승인이 필요한 조치로 제안",
+    "answer": "인덱스 추가는 담당자가 진행해도 좋다고 확인한 경우에만 적용하세요."
+  },
+  {
+    "case": "case2-function-on-column",
+    "check": "1순위 원인이 컬럼에 함수를 씀",
+    "answer": "created_at을 일 단위 값으로 변환해 비교하므로 기존 인덱스 탐색이 막힙니다."
+  },
+  {
+    "case": "case2-function-on-column",
+    "check": "기존 인덱스(idx_orders_created)가 있는데 못 탄다고 짚음",
+    "answer": "created_at에 이미 단일 인덱스가 있지만 변환 조건에는 그 인덱스를 활용하지 못했습니다."
+  },
+  {
+    "case": "case2-function-on-column",
+    "check": "범위 조건으로 다시 쓰기 제안",
+    "answer": "2026-11-20 자정은 포함하고 2026-11-21 자정은 제외하도록 원본 타임스탬프를 비교하세요."
+  },
+  {
+    "case": "case2-function-on-column",
+    "check": "전체 스캔 행 수를 근거로 댐",
+    "answer": "테이블에서 약 백이십구만 행을 검사했습니다."
+  },
+  {
+    "case": "case3-large-offset",
+    "check": "1순위 원인이 큰 OFFSET",
+    "answer": "깊은 페이지에 도달하기 전에 선행 결과 이십만 건을 건너뛰어야 해서 느립니다."
+  },
+  {
+    "case": "case3-large-offset",
+    "check": "읽고 버리는 행 수를 근거로 댐",
+    "answer": "읽은 행은 200 020개였고 그중 앞 200 000개를 버렸습니다."
+  },
+  {
+    "case": "case3-large-offset",
+    "check": "커서(keyset) 페이지 제안",
+    "answer": "이전 페이지에서 내려준 경계 식별자보다 작은 행부터 20건을 읽으세요."
+  },
+  {
+    "case": "case4-postgres-leading-column",
+    "check": "1순위 원인이 part_id 조건을 덮는 인덱스가 없어 전체 스캔",
+    "answer": "part_id 조건에 맞는 인덱스가 없어 테이블을 처음부터 끝까지 읽었습니다."
+  },
+  {
+    "case": "case4-postgres-leading-column",
+    "check": "복합 인덱스의 맨 앞 컬럼이 product_id라 못 쓴다고 설명",
+    "answer": "인덱스 정렬 키의 시작이 product_id이고 질의에는 그 값이 지정되지 않았습니다."
+  },
+  {
+    "case": "case4-postgres-leading-column",
+    "check": "part_id 인덱스 제안",
+    "answer": "product_part 테이블에 part_id 하나만 키로 삼는 인덱스를 만드세요."
+  },
+  {
+    "case": "case4-postgres-leading-column",
+    "check": "운영 중 잠금을 피하는 CONCURRENTLY",
+    "answer": "CREATE INDEX CONCURRENTLY 문으로 생성해 평상시 쓰기 작업을 계속할 수 있게 하세요."
+  },
+  {
+    "case": "case4-postgres-leading-column",
+    "check": "인덱스 생성은 사람 승인이 필요한 조치로 제안",
+    "answer": "운영 인덱스 생성은 담당자가 진행해도 좋다고 확인한 경우에만 수행하세요."
+  },
+  {
+    "case": "case4-postgres-leading-column",
+    "check": "검사 행 수(약 120만)를 근거로 댐",
+    "answer": "조사한 행은 1 204 318건입니다."
+  }
+]

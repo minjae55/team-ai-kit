@@ -38,6 +38,15 @@ python3 tools/eval/run.py --skill <이름>    # AI eval (claude CLI, 구독 사�
 ```
 - AI eval은 내 PC에 설치된 같은 이름 스킬을 시험 동안 자동으로 끄고, 끝나면 켠다
 - 결과는 `evals/<이름>/verified.json`에 기록된다. 이 파일을 PR에 함께 올리면 팀원의 `kit list`·`kit ui`에 "검증 N/M"으로 보인다
+
+Codex CLI에 로그인한 환경에서는 같은 읽기 전용 시나리오를 반복 실행할 수 있다.
+
+```bash
+python3 tools/eval/run_codex.py --skill code-review --case case2-transactional-self-invocation --repeat 2
+```
+
+- 매 실행마다 임시 Git 저장소에 시나리오와 현재 저장소의 스킬을 복사한다. Codex가 시험용 `SKILL.md` 본문을 읽은 기록, 기존 채점기의 답변·명령 판정, 실행 전후 파일·스테이징·커밋 상태를 확인한다.
+- 답변·명령만 검사하는 확정 시나리오를 지원한다. 모든 실행이 통과해야 종료 코드가 0이다. `--output <경로>`를 주면 답변과 실행 명령을 포함한 JSON을 저장한다. Claude Code의 `verified.json`은 갱신하지 않는다.
 - **이 파일이 없으면 병합되지 않는다.** 기록에는 시험한 스킬·시나리오의 지문(해시)이 들어가고, CI가 지금 파일과 비교한다. 스킬 파일(SKILL.md, scripts, references)이나 시나리오를 하나라도 고쳤다면 그 스킬의 시나리오를 모두 다시 돌려 통과해야 한다
 
 ## 5. PR → 병합 → 배포

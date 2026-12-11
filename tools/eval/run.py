@@ -106,8 +106,8 @@ class InstalledSkillOff:
     def __init__(self, skill: str, enabled: bool):
         self.skill = skill
         self.kit = os.path.expanduser("~/.kit/bin/kit")
-        link = os.path.expanduser(f"~/.claude/skills/{skill}")
-        self.active = enabled and os.path.lexists(link) and os.path.exists(self.kit)
+        links = [os.path.expanduser(f"~/{d}/skills/{skill}") for d in (".claude", ".agents")]  # Claude Code, Codex
+        self.active = enabled and any(os.path.lexists(l) for l in links) and os.path.exists(self.kit)
 
     def __enter__(self):
         if self.active:

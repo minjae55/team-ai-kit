@@ -12,6 +12,8 @@
      (단어만 맞고 분석은 틀린 답을 채점기가 걸러 내는지 스킬마다 증명). 분류별 확인 항목 수도 보여 준다
   6. 로컬 검증 확인: 스킬마다 지금 버전의 스킬·시나리오로 모든 시나리오를 통과한 기록(verified.json)이 있는지
      (AI를 부르지 않고 run.py가 남긴 지문만 비교한다. 스킬이나 시나리오를 고쳤으면 run.py로 다시 돌려야 통과)
+  7. 표현 감사: grader-tests/paraphrases.json의 정답 표현을 확인 항목별로 채점한다.
+     맞는 표현을 놓치면 보고만 하고, 기존 채점기 검증의 통과 여부에는 반영하지 않는다.
 
 사용: python3 tools/eval/test_grader.py
 """
@@ -25,7 +27,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fingerprint import case_hash, skill_hash  # noqa: E402
-from grade import CATEGORIES, SCOPES, category_of, grade  # noqa: E402
+from grade import CATEGORIES, SCOPES, category_of, grade, invented_perf_numbers  # noqa: E402
 from run import build_workdir  # noqa: E402
 
 
@@ -125,7 +127,31 @@ def objectivity(skill_dir):
 
 
 def self_test():
-    """files·script 검사가 통과·불통과를 제대로 가르는지 임시 폴더로 확인"""
+    """파일·명령 및 성능 숫자 검사가 통과와 불통과를 가르는지 확인"""
+    number_cases = [
+        ("측정 날짜는 2026-12-12입니다.", "", []),
+        ("v1.2에서 확인했습니다.", "", []),
+        ("100 VU로 테스트했습니다.", "", []),
+        ("p95를 확인했습니다.", "", []),
+        ("OrderService.java:112 및 1840행을 확인했습니다.", "", []),
+        ("p95 112 ms", "", ["112 ms"]),
+        ("100 VU에서 1.2k rps", "", ["1.2k rps"]),
+        ("1.2k rps", "기준 1.2 rps", ["1.2k rps"]),
+        ("1.2k rps", "실측 1,200 rps", []),
+        ("1,200 rps", "실측 1.2k rps", []),
+        ("1.2k rps", "실측 1,234 rps", []),
+        ("1.3k rps", "실측 1,234 rps", ["1.3k rps"]),
+        ("1,840 → 112", "실측 1840과 112", []),
+        ("1,840 → 112", "실측 1840과 113", ["1,840 → 112"]),
+        ("2026-12-12 v1.2, 100 VU, OrderService.java:112, p95 1,840 → 112 ms",
+         "실측 1840과 113", ["112 ms", "1,840 → 112"]),
+    ]
+    number_problems = []
+    for answer, prompt, expected in number_cases:
+        actual = invented_perf_numbers(answer, {"prompt": prompt})
+        if actual != expected:
+            number_problems.append(f"성능 숫자 {answer!r}: 기대 {expected}, 실제 {actual}")
+
     work = tempfile.mkdtemp(prefix="kit-grader-test-")
     try:
         os.makedirs(os.path.join(work, "src", "test"))
@@ -141,7 +167,7 @@ def self_test():
         got = [c["ok"] for c in grade(case, "", [], workdir=work)["checks"]]
         want = [True, False, True, False, False, False]
         no_dir = [c["ok"] for c in grade(case, "")["checks"]]  # 작업 폴더 없으면 확인 불가로 통과
-        return [f"{c['name']}: 기대 {w}, 실제 {g}" for c, g, w in zip(case["checks"], got, want) if g != w] + \
+        return number_problems + [f"{c['name']}: 기대 {w}, 실제 {g}" for c, g, w in zip(case["checks"], got, want) if g != w] + \
                ([] if all(no_dir) else ["작업 폴더 없을 때 확인 불가 처리 실패"])
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -162,6 +188,42 @@ def grade_test(skill_dir, t):
         return grade(case, answer, t.get("commands", []), workdir=work)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def audit_paraphrases():
+    total = missed = invalid = skipped = 0
+    for path in sorted(glob.glob(os.path.join(ROOT, "evals", "*", "grader-tests", "paraphrases.json"))):
+        skill_dir = os.path.dirname(os.path.dirname(path))
+        skill = os.path.basename(skill_dir)
+        with open(path, encoding="utf-8") as source:
+            examples = json.load(source)
+        for example in examples:
+            case_id, name = example["case"], example["check"]
+            case_path = os.path.join(skill_dir, "scenarios", case_id, "case.json")
+            label = f"{skill}/{case_id}: {name}"
+            if not os.path.isfile(case_path):
+                print(f"FAIL 표현 시험: {label} (시나리오 없음)")
+                invalid += 1
+                continue
+            with open(case_path, encoding="utf-8") as source:
+                case = json.load(source)
+            checks = [check for check in case["checks"] if check["name"] == name]
+            if (len(checks) != 1 or checks[0].get("scope", "answer") not in {"answer", "first_cause", "output"}
+                    or not example["answer"].strip()):
+                print(f"FAIL 표현 시험: {label} (대상 검사 또는 답변 확인 필요)")
+                invalid += 1
+                continue
+            if not any(k in checks[0] for k in ("any", "count")):  # 금지어만 보는 검사는 금지어가 없으면 늘 통과라 표현 감사에서 뺀다
+                skipped += 1
+                continue
+            total += 1
+            result = grade(dict(case, checks=checks), example["answer"])["checks"][0]
+            if not result["ok"]:
+                missed += 1
+                print(f"표현 누락 {label} — {example['answer']}")
+    print(f"표현 감사: {total}건 중 {total - missed}건 통과 · 올바른 표현 누락 {missed}건 · 시험 자료 오류 {invalid}건"
+          + (f" · 금지어만 보는 검사라 뺌 {skipped}건" if skipped else ""))
+    return invalid
 
 
 def main():
@@ -201,6 +263,8 @@ def main():
                 for c in r["checks"]:
                     if not c["ok"]:
                         print(f"       - {c['name']}: {c['detail']}")
+    print()
+    failed += audit_paraphrases()
     print(f"\n채점기 검증: 답변 {total}개 채점 · 실패 {failed}건")
     sys.exit(1 if failed else 0)
 

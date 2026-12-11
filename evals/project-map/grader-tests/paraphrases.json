@@ -1,0 +1,27 @@
+[
+  {
+    "case": "case1-order-payment-flow",
+    "check": "외부 PG 호출(PgClient)까지 따라감",
+    "answer": "PaymentService에서 PgClient를 호출하고, 이 클라이언트가 결제사 API에 요청을 보냅니다."
+  },
+  {
+    "case": "case1-order-payment-flow",
+    "check": "커밋 뒤 비동기 알림(OrderPlacedListener)을 찾음",
+    "answer": "트랜잭션 커밋이 끝난 뒤 OrderPlacedListener가 비동기 알림을 전달합니다."
+  },
+  {
+    "case": "case1-order-payment-flow",
+    "check": "결제 담당 부분을 강조",
+    "answer": "Mermaid에서 PaymentService와 PgClient를 결제 담당 경계 내부에 묶었습니다."
+  },
+  {
+    "case": "case1-order-payment-flow",
+    "check": "근거 코드 위치(파일:줄)를 6개 이상 붙임",
+    "answer": "OrderController.java 18행과 24행, OrderService.java 31행, PaymentService.java 20행, PgClient.java 15행, OrderPlacedListener.java 12행"
+  },
+  {
+    "case": "case1-order-payment-flow",
+    "check": "Redis를 뺀 이유를 적음",
+    "answer": "Redis는 빌드 의존성에만 있고 주문 경로에서 호출하는 코드가 없어 구조도에서 제외했습니다."
+  }
+]

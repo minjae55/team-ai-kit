@@ -1,0 +1,12 @@
+[
+  {
+    "case": "case1-index-and-not-null-column",
+    "check": "되돌리는 방법을 알림",
+    "answer": "원상 복구 시 새 인덱스와 seller_note 컬럼을 제거합니다."
+  },
+  {
+    "case": "case1-index-and-not-null-column",
+    "check": "큰 테이블 잠금 영향을 설명",
+    "answer": "41만 행을 대상으로 하므로 스키마 변경 동안 쓰기 요청이 막히는 시간을 확인해야 합니다."
+  }
+]
