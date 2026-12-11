@@ -106,8 +106,12 @@
       "expect": "perf-report"
     },
     {
-      "prompt": "캐시 적용한 성능 개선 PR 본문을 숫자 넣어서 써줘",
+      "prompt": "커넥션 풀 늘리고 다시 쟀어. 문제랑 원인, 전후 숫자, 한계까지 성능 개선 보고서로 써줘",
       "expect": "perf-report"
+    },
+    {
+      "prompt": "캐시 적용한 성능 개선 PR 본문을 숫자 넣어서 써줘",
+      "expect": "commit-pr-writer"
     },
     {
       "prompt": "이번에 이 프로젝트 들어왔는데 전체가 어떻게 돌아가는지 그림으로 보여줘",

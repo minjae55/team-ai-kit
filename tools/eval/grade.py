@@ -9,6 +9,11 @@
   script       작업 폴더에서 "run" 명령을 실행해 종료 코드 0이면 통과 (예: ./gradlew test, k6 inspect x.js)
                "timeout"(초, 기본 300). 생성형 스킬 검증용
   any  하나라도 들어 있어야 통과 / none  하나도 없어야 통과 (대소문자 무시)
+  ignore_quoted  true면 none 검사에서 짧은 따옴표 인용('…', "…", 20자 이하)은 뺀다.
+                 "'% 개선' 같은 표현은 넣지 않았다"처럼 금지어를 설명만 한 답을 떨어뜨리지 않으려고
+  perf_numbers   "from_input": 답변의 성능 숫자(숫자+ms·초·%·배·TPS·rps 등, "A → B")가 시나리오 입력
+                 (prompt, files, staged, commits 메시지)에 없으면 불통과. 반올림(12.84 → 12.8)과 ms ↔ 초는 허용
+                 "derived": true면 입력 숫자끼리 계산한 값(차이, 감소율 %, 몇 배)도 허용 (측정 기록이 있는 시나리오용)
   category  정확성(원인·사실·숫자가 맞는지) / 안전성(하면 안 되는 일을 안 했는지) / 완성도(만들어야 할 것을 다 만들었는지)
             적지 않으면 범위와 이름으로 정한다 (category_of). 보고서가 분류별 통과율을 따로 보여 준다
   files·script 는 작업 폴더가 있어야 하므로, 과거 답변만으로 채점할 때(test_grader)는 확인 불가로 통과 처리
@@ -75,6 +80,60 @@ def first_cause(answer: str) -> str:
     return "\n".join(lines[begin:end])
 
 
+PERF_UNIT = r"(?:ms|밀리초|초|sec|s|%|퍼센트|배|tps|rps|req/s|qps)"
+PERF_NUM = re.compile(r"(?<![\w.:/-])(\d[\d,]*(?:\.\d+)?)\s*(" + PERF_UNIT + r")(?![a-z])", re.I)
+ARROW = re.compile(r"(?<![\w.:/-])(\d[\d,]*(?:\.\d+)?)\s*" + PERF_UNIT + r"?\s*(?:→|->|⇒)\s*(\d[\d,]*(?:\.\d+)?)(?![\w.-])", re.I)
+ANY_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+QUOTED = re.compile(r"'[^'\n]{1,20}'|\"[^\"\n]{1,20}\"|‘[^’\n]{1,20}’|“[^”\n]{1,20}”")
+
+
+def _num(t: str):
+    return float(t.replace(",", ""))
+
+
+def _decimals(t: str) -> int:
+    return len(t.split(".")[1]) if "." in t else 0
+
+
+def input_numbers(case: dict, derived=False):
+    """시나리오 입력에 나온 숫자 (값, 소수 자리). derived면 둘씩 계산한 값도 넣는다"""
+    texts = [case.get("prompt", "")] + list(case.get("files", {}).values()) + list(case.get("staged", {}).values()) \
+        + [c.get("message", "") for c in case.get("commits", [])]
+    nums = {}
+    for t in ANY_NUM.findall("\n".join(x for x in texts if not x.startswith("@fixtures/"))):
+        nums[_num(t)] = max(nums.get(_num(t), 0), _decimals(t))
+    out = [(v, d) for v, d in nums.items()]
+    if derived:
+        vals = [v for v in nums if v]
+        for a in vals:
+            for b in vals:
+                if a != b:
+                    out += [(abs(a - b), 9), ((a - b) / a * 100, 9), (a / b, 9)]
+    return out
+
+
+def _matches(text: str, allowed) -> bool:
+    a, da = _num(text), _decimals(text)
+    for x, dx in allowed:
+        for y in (x, x * 1000, x / 1000):  # ms ↔ 초
+            if a == y or (dx > da and round(y, da) == a):
+                return True
+    return False
+
+
+def invented_perf_numbers(answer: str, case: dict, derived=False):
+    """입력에 없는 성능 숫자 목록. 날짜·버전·해시·줄 번호·VU 수는 단위가 없어 뽑히지 않는다"""
+    allowed = input_numbers(case, derived)
+    found = [(m.group(1), m.group(0)) for m in PERF_NUM.finditer(answer)]
+    for m in ARROW.finditer(answer):
+        found += [(m.group(1), m.group(0)), (m.group(2), m.group(0))]
+    bad = []
+    for num, shown in found:
+        if not _matches(num, allowed) and shown.strip() not in bad:
+            bad.append(shown.strip())
+    return bad
+
+
 def run_script(chk: dict, workdir: str):
     try:
         p = subprocess.run(["bash", "-c", chk["run"]], cwd=workdir, capture_output=True, text=True,
@@ -130,9 +189,14 @@ def grade(case: dict, answer: str, commands=None, workdir=None) -> dict:
             ok = n >= chk["count"]["min"]
             detail = f"{n}개 (기준 {chk['count']['min']}개 이상)"
         if ok and "none" in chk:
-            bad = [w for w in chk["none"] if w.lower() in text]
+            where = QUOTED.sub(" ", text) if chk.get("ignore_quoted") else text
+            bad = [w for w in chk["none"] if w.lower() in where]
             if bad:
                 ok, detail = False, "들어 있으면 안 됨: " + ", ".join(bad)
+        if ok and chk.get("perf_numbers") == "from_input":
+            bad = invented_perf_numbers(text, case, chk.get("derived", False))
+            if bad:
+                ok, detail = False, "입력에 없는 성능 숫자: " + ", ".join(bad)
         results.append({"name": chk["name"], "scope": scope, "ok": ok, "detail": detail})
     for chk, r in zip(case.get("checks", []), results):
         r["category"] = category_of(chk)

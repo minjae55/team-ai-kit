@@ -3,32 +3,32 @@
   "cases": {
     "case1-ttl-jitter-report": {
       "passed": true,
-      "date": "2026-12-09",
+      "date": "2026-12-11",
       "model": "기본",
       "env_problem": false,
       "runs": 1,
       "runs_passed": 1,
-      "skill_hash": "58a3e711d75e96b1",
+      "skill_hash": "0e8e0eb3f871a4c6",
       "case_hash": "ff8b01d3a5a60ef5"
     },
     "case2-mismatched-conditions": {
       "passed": true,
-      "date": "2026-12-09",
+      "date": "2026-12-11",
       "model": "기본",
       "env_problem": false,
       "runs": 1,
       "runs_passed": 1,
-      "skill_hash": "58a3e711d75e96b1",
+      "skill_hash": "0e8e0eb3f871a4c6",
       "case_hash": "febbcb4d4e825dd9"
     },
     "case3-missing-after": {
       "passed": true,
-      "date": "2026-12-09",
+      "date": "2026-12-11",
       "model": "기본",
       "env_problem": false,
       "runs": 1,
       "runs_passed": 1,
-      "skill_hash": "58a3e711d75e96b1",
+      "skill_hash": "0e8e0eb3f871a4c6",
       "case_hash": "0239ed1e0e613423"
     }
   }
