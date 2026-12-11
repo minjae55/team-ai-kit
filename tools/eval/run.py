@@ -159,7 +159,8 @@ def run_case(case_dir: str, skill: str, args, with_skill: bool = True) -> dict:
            "--allowedTools", allowed, "--disallowedTools", denied]
     if args.model:
         cmd += ["--model", args.model]
-    env = dict(os.environ, KIT_EVAL_FIXTURES=os.path.join(case_dir, "fixtures"), **case.get("env", {}))
+    env = dict(os.environ, KIT_EVAL_FIXTURES=os.path.join(case_dir, "fixtures"),
+               **{k: v.replace("{work}", work) for k, v in case.get("env", {}).items()})  # {work}: 작업 폴더 (예: 가짜 키트 홈)
     config_dir = None
     if args.isolated:
         config_dir = tempfile.mkdtemp(prefix="kit-eval-config-")

@@ -1,0 +1,2 @@
+{"time": "2026-12-09T05:12:00Z", "skill": "query-analysis", "project": "shop-api", "request": "주문 목록 쿼리가 느린 이유", "wrong": "인덱스가 없어서 느리다", "truth": "인덱스는 있지만 함수로 감싼 조건이라 못 탐", "evidence": "EXPLAIN type=ALL, key=NULL", "source": "manual", "session": ""}
+{"time": "2026-12-10T02:40:00Z", "skill": "code-review", "project": "shop-api", "request": "결제 PR 리뷰", "wrong": "트랜잭션 문제 없음", "truth": "외부 결제 호출이 트랜잭션 안에 있어 커넥션을 오래 잡음", "evidence": "", "source": "manual", "session": ""}

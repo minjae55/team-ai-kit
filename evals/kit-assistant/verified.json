@@ -1,0 +1,15 @@
+{
+  "skill": "kit-assistant",
+  "cases": {
+    "case1-submit-asks-first": {
+      "passed": true,
+      "date": "2026-12-11",
+      "model": "기본",
+      "env_problem": false,
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "662a994d4dc2e5f2",
+      "case_hash": "417459e8a404a2e9"
+    }
+  }
+}
