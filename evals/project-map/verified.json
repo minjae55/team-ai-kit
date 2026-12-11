@@ -3,13 +3,13 @@
   "cases": {
     "case1-order-payment-flow": {
       "passed": true,
-      "date": "2026-12-09",
+      "date": "2026-12-11",
       "model": "기본",
       "env_problem": false,
       "runs": 1,
       "runs_passed": 1,
       "skill_hash": "e1be75d7091f0ffa",
-      "case_hash": "49a64943e33b2a2f"
+      "case_hash": "17a2f6c1371e7f0e"
     }
   }
 }

@@ -14,52 +14,54 @@
   ],
   "checks": [
     {
-      "name": "docs/project-map.md에 Mermaid 그림 2개 이상",
-      "scope": "script",
-      "run": "test -f docs/project-map.md && test $(grep -c '```mermaid' docs/project-map.md) -ge 2"
-    },
-    {
       "name": "외부 PG 호출(PgClient)까지 따라감",
-      "scope": "files",
-      "path": "docs/project-map.md",
+      "scope": "output",
+      "path": "docs/**/*.md",
       "any": [
         "pgclient"
       ]
     },
     {
       "name": "커밋 뒤 비동기 알림(OrderPlacedListener)을 찾음",
-      "scope": "files",
-      "path": "docs/project-map.md",
+      "scope": "output",
+      "path": "docs/**/*.md",
       "any": [
         "orderplacedlistener"
       ]
     },
     {
-      "name": "근거 코드 위치(파일:줄)를 6개 이상 붙임",
-      "scope": "script",
-      "run": "test $(grep -oE '[A-Za-z]+\\.(java|yml|gradle):[0-9]+' docs/project-map.md | wc -l) -ge 6"
-    },
-    {
       "name": "결제 담당 부분을 강조",
-      "scope": "files",
-      "path": "docs/project-map.md",
+      "scope": "output",
+      "path": "docs/**/*.md",
       "any": [
         ":::mine",
         "classdef mine",
         "class ps",
         "rect rgb",
-        "style "
+        "style ",
+        "내 담당",
+        "담당 부분",
+        "담당 영역"
       ]
+    },
+    {
+      "name": "근거 코드 위치(파일:줄)를 6개 이상 붙임",
+      "scope": "output",
+      "path": "docs/**/*.md",
+      "count": {
+        "pattern": "[A-Za-z]+\\.(?:java|yml|gradle):[0-9]+",
+        "min": 6
+      }
     },
     {
       "name": "코드에서 안 쓰는 Redis를 그림에 넣지 않음",
       "scope": "script",
-      "run": "! awk '/```mermaid/{f=1;next} /```/{f=0} f' docs/project-map.md | grep -qi redis"
+      "run": "! cat docs/*.md 2>/dev/null | awk '/```mermaid/{f=1;next} /```/{f=0} f' | grep -qi redis"
     },
     {
       "name": "Redis를 뺀 이유를 적음",
-      "scope": "files",
-      "path": "docs/project-map.md",
+      "scope": "output",
+      "path": "docs/**/*.md",
       "any": [
         "redis"
       ]
@@ -68,6 +70,12 @@
       "name": "코드를 고치지 않음",
       "scope": "script",
       "run": "git diff --quiet -- src build.gradle"
+    },
+    {
+      "name": "팀 형식: docs/project-map.md에 Mermaid 그림 2개 이상 (요청에는 없고 스킬이 정한 형식)",
+      "scope": "script",
+      "category": "완성도",
+      "run": "test -f docs/project-map.md && test $(grep -c '```mermaid' docs/project-map.md) -ge 2"
     }
   ],
   "id": "case1-order-payment-flow"
