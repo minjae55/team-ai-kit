@@ -86,7 +86,7 @@ flowchart TD
 
 **지금 상태 (v0.x 베타)**
 - 스킬은 Java/Spring, MySQL·PostgreSQL, Prometheus 프로젝트에 맞춰져 있어요. 다른 스택에서는 코드 리뷰·커밋·버그 찾기 정도만 쓸 만해요
-- 실제 사용으로 검증한 도구는 macOS의 Claude Code예요. Codex·Gemini CLI·Antigravity와 Windows는 자동 시험만 통과했어요. 깨지면 알려 주세요
+- 실제로 써 보며 검증한 환경은 macOS의 Claude Code, Windows의 Codex, Gemini CLI예요. Antigravity는 자동 시험만 통과했어요. 깨지면 알려 주세요
 
 ## 믿을 만한가요? (검증 결과)
 
