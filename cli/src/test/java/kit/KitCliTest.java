@@ -101,8 +101,9 @@ class KitCliTest {
         }) {
             captured.reset();
             assertEquals(0, kit(group[0]));
+            String plain = output().replaceAll("\u001B\\[[;\\d]*m", "");  // Windows에서는 picocli가 도움말에 색상 코드를 넣는다
             for (int i = 1; i < group.length; i++) {
-                assertTrue(output().matches("(?s).*\\R\\s+" + group[i] + "\\s+[^\\r\\n]+.*"), output());
+                assertTrue(plain.matches("(?s).*\\R\\s+" + group[i] + "\\s+[^\\r\\n]+.*"), output());
             }
         }
     }
