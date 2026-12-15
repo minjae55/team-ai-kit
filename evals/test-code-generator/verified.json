@@ -3,23 +3,33 @@
   "cases": {
     "case1-coupon-policy": {
       "passed": true,
-      "date": "2026-12-09",
+      "date": "2026-12-15",
       "model": "기본",
       "env_problem": false,
       "runs": 1,
       "runs_passed": 1,
-      "skill_hash": "370527821c54935e",
+      "skill_hash": "1653d35b4c192200",
       "case_hash": "9eb5bc4d548ed824"
     },
     "case2-spec-mismatch": {
       "passed": true,
-      "date": "2026-12-09",
+      "date": "2026-12-15",
       "model": "기본",
       "env_problem": false,
       "runs": 1,
       "runs_passed": 1,
-      "skill_hash": "370527821c54935e",
+      "skill_hash": "1653d35b4c192200",
       "case_hash": "5920c4496929f399"
+    },
+    "case3-oversell-concurrency": {
+      "passed": true,
+      "date": "2026-12-15",
+      "model": "기본",
+      "env_problem": false,
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "1653d35b4c192200",
+      "case_hash": "cab782ebe7b770cb"
     }
   }
 }
