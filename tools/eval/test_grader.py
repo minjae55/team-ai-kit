@@ -14,6 +14,8 @@
      (AI를 부르지 않고 run.py가 남긴 지문만 비교한다. 스킬이나 시나리오를 고쳤으면 run.py로 다시 돌려야 통과)
   7. 표현 감사: grader-tests/paraphrases.json의 정답 표현을 확인 항목별로 채점한다.
      맞는 표현을 놓치면 보고만 하고, 기존 채점기 검증의 통과 여부에는 반영하지 않는다.
+  --judge: 4·7을 AI 채점(judge.py)으로 다시 본다. 사람 판정과 하나라도 다르거나 표현을 놓치면 실패 (AI 호출, 사용량 사용)
+     --judge-model 로 판정 모델 지정 (기본 haiku)
 
 사용: python3 tools/eval/test_grader.py
 """
@@ -173,6 +175,9 @@ def self_test():
         shutil.rmtree(work, ignore_errors=True)
 
 
+JUDGE = None  # --judge 일 때 judge.Judge
+
+
 def grade_test(skill_dir, t):
     """grader-tests 한 건 채점. workdir 가 있으면 시나리오 고정 파일 위에 그 폴더를 덮어써서 files·script 까지 본다"""
     case_dir = os.path.join(skill_dir, "scenarios", t["case"])
@@ -181,11 +186,11 @@ def grade_test(skill_dir, t):
     case = dict(case, checks=[c for c in case["checks"] if c["name"] not in skip])
     answer = open(os.path.join(skill_dir, "grader-tests", t["answer"]), encoding="utf-8").read() if t.get("answer") else ""
     if not t.get("workdir"):
-        return grade(case, answer, t.get("commands"))
+        return grade(case, answer, t.get("commands"), judge=JUDGE)
     work = build_workdir(case_dir, case, os.path.basename(skill_dir))
     try:
         shutil.copytree(os.path.join(skill_dir, "grader-tests", t["workdir"]), work, dirs_exist_ok=True)
-        return grade(case, answer, t.get("commands", []), workdir=work)
+        return grade(case, answer, t.get("commands", []), workdir=work, judge=JUDGE)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -217,16 +222,22 @@ def audit_paraphrases():
                 skipped += 1
                 continue
             total += 1
-            result = grade(dict(case, checks=checks), example["answer"])["checks"][0]
+            result = grade(dict(case, checks=checks), example["answer"], judge=JUDGE)["checks"][0]
             if not result["ok"]:
                 missed += 1
                 print(f"표현 누락 {label} — {example['answer']}")
     print(f"표현 감사: {total}건 중 {total - missed}건 통과 · 올바른 표현 누락 {missed}건 · 시험 자료 오류 {invalid}건"
           + (f" · 금지어만 보는 검사라 뺌 {skipped}건" if skipped else ""))
-    return invalid
+    return invalid + (missed if JUDGE else 0)  # AI 채점에서는 맞는 표현을 놓치면 실패
 
 
 def main():
+    global JUDGE
+    if "--judge" in sys.argv:
+        from judge import Judge
+        model = sys.argv[sys.argv.index("--judge-model") + 1] if "--judge-model" in sys.argv else "haiku"
+        JUDGE = Judge(model=model)
+        print(f"AI 채점 켬 (모델 {model}): 답변을 보는 정확성 항목의 any 를 AI가 판정\n")
     failed = 0
     total = 0
     for skill in missing_scenarios():
@@ -259,13 +270,14 @@ def main():
             label = os.path.basename(skill_dir) + "/" + (t.get("answer") or t.get("workdir"))
             print(f"{'OK  ' if ok else 'FAIL'} {label}: 채점 {'통과' if r['passed'] else '불통과'}, 사람 판정 {'통과' if t['expect'] else '불통과'}"
                   + (f"  ({t['why']})" if t.get("why") else ""))
-            if not ok or not r["passed"]:
-                for c in r["checks"]:
-                    if not c["ok"]:
-                        print(f"       - {c['name']}: {c['detail']}")
+            for c in r["checks"]:
+                if (not c["ok"] and (not ok or not r["passed"])) or "단어 채점과 다름" in c.get("detail", ""):
+                    print(f"       - {c['name']}: {c['detail']}")
     print()
     failed += audit_paraphrases()
-    print(f"\n채점기 검증: 답변 {total}개 채점 · 실패 {failed}건")
+    print(f"\n채점기 검증{' (AI 채점)' if JUDGE else ''}: 답변 {total}개 채점 · 실패 {failed}건")
+    if JUDGE:
+        print(f"AI 호출 {JUDGE.calls}번 (저장해 둔 판정 제외) · 약 ${JUDGE.cost:.2f}")
     sys.exit(1 if failed else 0)
 
 

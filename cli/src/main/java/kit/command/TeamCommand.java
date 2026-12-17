@@ -65,7 +65,7 @@ public class TeamCommand extends Common implements Callable<Integer> {
         }
         stdout.println("  팀원 " + team.members.size() + "명: " + String.join(", ", all));
         if (me == null) {
-            stdout.println("  내 닉네임이 없어 목록에서 나를 찾지 못했어요. kit ui 에서 프로필을 정하세요");
+            stdout.println("  내 닉네임이 없어 목록에서 나를 찾지 못했어요. 가입을 요청하려면: kit team join --name <닉네임>");
         } else if (team.find(me) == null) {
             stdout.println("  나(" + me + ")는 아직 팀원 목록에 없어요. 가입을 요청하려면: kit team join");
         }
@@ -145,7 +145,7 @@ public class TeamCommand extends Common implements Callable<Integer> {
             }
             String a = admin != null ? admin : myName(env());
             if (a == null) {
-                error("관리자 닉네임을 --admin 으로 알려 주세요 (또는 kit ui 에서 프로필을 먼저 정하세요)");
+                error("관리자 닉네임을 --admin 으로 알려 주세요");
                 return 1;
             }
             Team t = new Team();
@@ -273,7 +273,7 @@ public class TeamCommand extends Common implements Callable<Integer> {
                 n = Team.cleanName(nick != null ? nick : myName(env));
                 g = Team.cleanGithub(github);
             } catch (IllegalArgumentException | NullPointerException e) {
-                error("닉네임을 --name 으로 알려 주세요 (또는 kit ui 에서 프로필을 먼저 정하세요)");
+                error("닉네임을 --name 으로 알려 주세요");
                 return 1;
             }
             if (t.find(n) != null) {

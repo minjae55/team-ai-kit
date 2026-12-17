@@ -21,7 +21,7 @@
    - 사람 없이 실행되므로 PATH와 자동 업데이트 질문은 건너뛴다. 끝나면 결과의 점검 줄(오류·경고 수)을 알린다
 4. PATH 등록 (동의 후): 셸 설정 파일(zsh는 `~/.zshrc`, bash는 `~/.bashrc`)에 `export PATH="$HOME/.kit/bin:$PATH"  # team-ai-kit` 한 줄 추가
 5. 자동 업데이트·사용 기록 (동의 후): `~/.kit/bin/kit auto on` (6시간마다 업데이트하는 운영체제 예약 작업(launchd·crontab)을 등록하고, Claude Code가 있으면 `~/.claude/settings.json`에 키트 훅 추가, 백업함)
-6. 마무리: `~/.kit/bin/kit list`로 설치된 스킬을 보여 준다. 키트 화면은 자동으로 열지 않는다 (사람이 원하면 `~/.kit/bin/kit ui --background`)
+6. 마무리: `~/.kit/bin/kit list`로 설치된 스킬을 보여 준다. 키트 화면(`kit ui`)은 잠시 쉬는 중이라 열지 않는다
 
 ## Windows
 설치 스크립트가 bash 용이라 `get.ps1`이 Git Bash를 찾아 대신 실행한다.
@@ -33,11 +33,11 @@
 4. PATH 등록 (동의 후, PowerShell): `[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";$env:USERPROFILE\.kit\bin", "User")`
    - 새 터미널부터 PowerShell·CMD에서 `kit` 명령을 쓸 수 있다 (`kit.cmd`)
 5. 자동 업데이트·사용 기록 (동의 후): `& "$env:USERPROFILE\.kit\bin\kit.cmd" auto on` (6시간마다 업데이트하는 작업 스케줄러 작업을 등록하고, Claude Code가 있으면 키트 훅 추가)
-6. 마무리: `& "$env:USERPROFILE\.kit\bin\kit.cmd" list`로 설치된 스킬을 보여 준다. 키트 화면은 자동으로 열지 않는다 (사람이 원하면 `& "$env:USERPROFILE\.kit\bin\kit.cmd" ui --background`)
+6. 마무리: `& "$env:USERPROFILE\.kit\bin\kit.cmd" list`로 설치된 스킬을 보여 준다. 키트 화면(`kit ui`)은 잠시 쉬는 중이라 열지 않는다
 
 ## 공통
 - 새 AI 세션부터 스킬이 적용된다고 안내한다
 - 끝나면 `~/.kit/bin/kit team`으로 팀(팀 이름·관리자·팀원) 또는 "개인으로 쓰는 중"을 보여 준다. 팀 저장소인데 사용자가 팀원 목록에 없으면 "팀 가입을 요청할까요? (팀 저장소에 이슈로 올라가요)"라고 한 번 묻고, "응"이면 `kit team join`
-- 이후 업데이트는 설치한 저장소에서 받는다 (`kit sync`, 자동 업데이트). 키트 화면 설정에 "키트 저장소"로 보인다
+- 이후 업데이트는 설치한 저장소에서 받는다 (`kit sync`, 자동 업데이트). `kit doctor`에 "키트 저장소"로 보인다
 - 설치 중 오류가 나면 오류 줄을 그대로 보여 주고, 추측으로 다른 저장소나 다른 도구를 설치하지 않는다
 - 그다음 "키트 오류를 제출할까요? (키트 저장소에 공개 이슈로 올라가요)"라고 한 번 묻는다. "응"이면 kit 실행 파일이 이미 있으면 `~/.kit/bin/kit bug --what "설치 중" --error "(오류 줄)"`, 아직 없으면 `<저장소 웹 주소>/issues/new?template=bug.yml` 링크와 붙여 넣을 내용(OS, 하던 단계, 오류 줄. 개인 경로는 ~로)을 알려 준다

@@ -35,8 +35,12 @@ fi
 "$kit" doctor | tee /tmp/kit-doctor.txt || true
 grep -q "화면에서 실행할 AI 도구: Claude Code" /tmp/kit-doctor.txt || fail "doctor 가 가짜 claude 를 찾지 못했습니다"
 
-step "화면 서버 (kit ui --background: 설치 직후 화면 열기와 같은 방식)"
-"$kit" ui --background --no-open | tee /tmp/kit-ui.txt
+step "화면 잠시 중지 (kit ui 는 안내만 하고 끝남)"
+if "$kit" ui --background --no-open > /tmp/kit-ui-paused.txt 2>&1; then fail "kit ui 가 쉬는 중인데 성공으로 끝났습니다"; fi
+grep -q "잠시 쉬고" /tmp/kit-ui-paused.txt || fail "kit ui 가 쉬는 중이라는 안내를 보여 주지 않았습니다"
+
+step "화면 서버 (KIT_UI_ENABLE=1 kit ui --background: 다시 켤 때를 위한 시험)"
+KIT_UI_ENABLE=1 "$kit" ui --background --no-open | tee /tmp/kit-ui.txt
 url="$(grep -o 'http://127.0.0.1:[0-9]*/?t=[0-9a-f]*' /tmp/kit-ui.txt | head -1)"
 [ -n "$url" ] || fail "kit ui --background 가 주소를 알려 주지 않았습니다"
 port="$(printf '%s' "$url" | sed -E 's|.*:([0-9]+)/.*|\1|')"

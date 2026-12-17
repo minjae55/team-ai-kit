@@ -17,6 +17,7 @@
   python3 tools/eval/run.py --skill incident-analysis --compare       # 같은 시나리오를 스킬 없이도 돌려 확인 항목 통과 수 비교
       스킬이 만드는 차이를 숫자로 본다 (예: 스킬 있음 8/8 · 없음 5/8). 비용은 두 배. 스킬 없는 쪽은 verified.json 에 남기지 않는다
   python3 tools/eval/run.py --skill incident-analysis --repeat 3      # 시나리오마다 3번 돌려 일관성 확인 (모두 통과해야 통과)
+  python3 tools/eval/run.py --skill incident-analysis --judge         # 답변을 보는 정확성 항목을 단어 대신 AI가 뜻으로 판정 (judge.py)
 """
 import argparse
 import json
@@ -149,6 +150,9 @@ def pct(a, b):
     return f"{round(100 * a / b)}%" if b else "-"
 
 
+JUDGE = None  # --judge 일 때 judge.Judge
+
+
 def run_case(case_dir: str, skill: str, args, with_skill: bool = True) -> dict:
     case = json.load(open(os.path.join(case_dir, "case.json"), encoding="utf-8"))
     work = build_workdir(case_dir, case, skill, with_skill)
@@ -191,7 +195,7 @@ def run_case(case_dir: str, skill: str, args, with_skill: bool = True) -> dict:
             answer = ev.get("result") or ""
             meta = {k: ev.get(k) for k in ("subtype", "is_error", "num_turns", "total_cost_usd", "duration_ms")}
             denials = ev.get("permission_denials") or []
-    result = grade(case, answer, commands, workdir=work)  # files·script 검사는 AI가 작업한 폴더에서
+    result = grade(case, answer, commands, workdir=work, judge=JUDGE)  # files·script 검사는 AI가 작업한 폴더에서
     # 환경 검사: 실패하면 스킬이 틀린 게 아니라 시험 환경 문제다 (결과를 믿을 수 없으므로 불통과 처리)
     outside = outside_skill_paths(commands, skill, work)
     call_failed = bool(meta.get("is_error")) or bool(re.search(r"hit your .*limit|usage limit|rate limit|overloaded", answer, re.I))
@@ -260,8 +264,14 @@ def main():
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--compare", action="store_true", help="스킬 없이도 돌려 확인 항목 통과 수를 비교 (비용 두 배)")
     p.add_argument("--models", help="쉼표로 여러 모델 (예: sonnet,opus). 같은 시나리오를 모델마다 돌려 통과율·분류별·비용을 비교한다 (검증 기록은 바꾸지 않음)")
+    p.add_argument("--judge", action="store_true", help="답변을 보는 정확성 항목(any)을 AI가 뜻으로 판정 (근거 인용 필수, 안전성·파일·스크립트는 기계 채점 그대로)")
+    p.add_argument("--judge-model", default="haiku", help="AI 채점 모델 (기본 haiku)")
     p.add_argument("--repeat", type=int, default=1, help="시나리오마다 N번 돌려 매번 같은 결과가 나오는지 본다 (모두 통과해야 통과, 비용 N배)")
     args = p.parse_args()
+    if args.judge:
+        global JUDGE
+        from judge import Judge
+        JUDGE = Judge(model=args.judge_model, claude=args.claude)
 
     base = os.path.join(ROOT, "evals", args.skill, "scenarios")
     cases = sorted(d for d in os.listdir(base) if os.path.isfile(os.path.join(base, d, "case.json")))

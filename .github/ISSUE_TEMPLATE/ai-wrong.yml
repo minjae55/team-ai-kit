@@ -18,7 +18,7 @@ body:
     id: version
     attributes:
       label: 키트 버전
-      description: kit list 또는 kit ui에서 보이는 버전 (예 v0.13.0)
+      description: kit list에서 보이는 버전 (예 v0.13.0)
   - type: textarea
     id: request
     attributes:

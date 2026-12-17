@@ -108,6 +108,4 @@ if [ "${KIT_OPEN_UI:-}" = "1" ]; then
   # 원할 때만 설치 끝에 화면을 연다. 뒤에서 띄우므로 이 창(또는 AI 도구)이 끝나도 화면은 켜져 있다
   say "kit 화면을 엽니다 (다시 열려면 kit ui)"
   KIT_HOME_DIR="$kit_home" "$bin/kit" ui --background || say "  화면을 열지 못했습니다. 나중에 kit ui 로 여세요"
-else
-  say "화면이 필요하면: kit ui"
 fi

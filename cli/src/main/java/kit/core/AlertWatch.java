@@ -326,7 +326,7 @@ public final class AlertWatch {
                 Map<String, String> body = new HashMap<String, String>();
                 String cause = firstCause(result);
                 body.put("text", "🔎 *자동 분석: " + a.name + "*" + (cause.isEmpty() ? "" : "\n*가장 유력한 원인*: " + cause)
-                        + "\n" + sum + "\n_전체 분석은 kit ui 화면의 '자동 분석'에서_");
+                        + "\n" + sum + "\n_전체 분석은 ~/.kit/alerts/ 에서_");
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 c.setRequestMethod("POST");
                 c.setDoOutput(true);

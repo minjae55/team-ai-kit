@@ -8,8 +8,11 @@ import picocli.CommandLine.Option;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 
-@Command(name = "ui", description = "브라우저에서 kit 화면을 연다 (내 PC에서만 열림, 끝내려면 Ctrl+C)")
+@Command(name = "ui", hidden = true, description = "브라우저에서 kit 화면을 연다 (내 PC에서만 열림, 끝내려면 Ctrl+C)")
 public class UiCommand extends Common implements Callable<Integer> {
+
+    static final String PAUSED = "키트 화면은 잠시 쉬고 있어요. AI에게 말하거나 명령으로 하세요: "
+            + "업데이트 kit sync · 스킬 목록 kit list · 사용 요약 kit recap · 오류 제출 kit archive send · 상태 kit doctor";
 
     @Option(names = "--port", description = "포트 (기본: 비어 있는 포트 자동 선택)")
     int port;
@@ -22,6 +25,17 @@ public class UiCommand extends Common implements Callable<Integer> {
 
     @Override
     public Integer call() throws Exception {
+        if (!"1".equals(System.getenv("KIT_UI_ENABLE"))) {
+            // 화면은 잠시 쉬는 중: 명령·코드는 두고 열지만 않는다 (개발·시험용으로는 KIT_UI_ENABLE=1)
+            stdout.println(PAUSED);
+            if (System.getProperty("os.name", "").toLowerCase().contains("win") && System.console() != null) {
+                // 시작 메뉴 바로가기로 열면 창이 바로 닫혀 안내를 못 읽는다
+                stdout.println("엔터를 누르면 닫혀요");
+                stdout.flush();
+                System.console().readLine();
+            }
+            return 1;
+        }
         KitEnv env = env();
         // AI 도구가 실행하면(터미널 창 없음) 명령이 끝날 때 화면도 같이 꺼져 링크가 안 열린다 → 알아서 뒤에서 띄운다.
         // 사람이 터미널·시작 메뉴에서 열면 지금처럼 창에 붙어 있다. 다시 켜기·뒤에서 띄운 서버 자신(KIT_UI_TOKEN)은 그대로
