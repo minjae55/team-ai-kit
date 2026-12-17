@@ -27,7 +27,7 @@
 python3 tools/validate_skills.py                       # 형식 검사
 python3 tools/check_security.py                        # 보안 검사 (비밀값, 스킬 스크립트 위험 명령, 저장소 밖 링크, 실행 권한)
 python3 tools/eval/test_grader.py                      # 채점기 검증 (과거 실제 답변, AI 호출 없음)
-python3 tools/eval/test_grader.py --judge              # AI 채점(judge.py)으로 같은 검증 + 표현 감사 (haiku, 약 $0.1, 표현 80% 미만이면 실패. CI도 API 키 있으면 돌림)
+python3 tools/eval/test_grader.py --judge              # AI 채점(judge.py)으로 같은 검증 + 표현 감사 (haiku, 구독 사용량, 표현 80% 미만이면 실패). 통과하면 evals/judge-verified.json 을 커밋
 python3 tools/eval/run.py --skill <이름> --judge        # 답변을 보는 정확성 항목을 단어 대신 AI가 뜻으로 판정
 python3 tools/eval/run.py --skill <이름> --isolated    # AI eval (claude CLI + CLAUDE_CODE_OAUTH_TOKEN 필요, 구독 사용량 사용)
 python3 tools/eval/run.py --skill <이름> --compare     # 같은 시나리오를 스킬 없이도 돌려 효과 비교 (비용 두 배)
@@ -37,6 +37,7 @@ python3 tools/eval/trigger.py [--skill <이름>]         # 평소 말투 요청(
 ```
 - 스킬을 새로 만들거나 description을 고치면 `evals/triggers.json`에 그 스킬을 불러야 하는 요청 3개를 넣고 `trigger.py`로 확인한다
 - PR마다 CI가 형식 검사(`skills-validate.yml`)와 eval(`evals.yml`)을 돌린다. AI eval은 저장소 비밀값 `ANTHROPIC_API_KEY`가 있을 때만 돈다
+- AI 채점도 로컬에서 돌린다. 채점 코드(`grade.py`, `judge.py`), `grader-tests`, 시나리오 `case.json`을 바꾸면 `test_grader.py --judge`를 다시 돌려 `evals/judge-verified.json`을 함께 올린다. CI는 API 비용 없이 그 지문만 비교한다
 - AI eval은 로컬에서 돌리고 `verified.json`을 PR에 함께 올린다. `run.py`가 시험한 스킬·시나리오의 지문(해시)을 남기고, CI(`test_grader.py`)가 지금 파일과 비교한다. 스킬이나 시나리오를 고친 뒤 그 스킬의 시나리오를 모두 다시 돌려 통과하지 않으면 병합이 막힌다
 - 스킬을 바꾸면 eval 시나리오(`evals/<스킬>/scenarios/`)가 모두 통과해야 병합한다
 - `kit/skills/`의 스킬마다 `evals/<스킬>/scenarios/<시나리오>/case.json`이 하나 이상 있어야 한다. 없으면 CI가 실패한다

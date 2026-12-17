@@ -33,3 +33,25 @@ def skill_hash(skill: str) -> str:
 
 def case_hash(skill: str, case: str) -> str:
     return _dir_hash(os.path.join(ROOT, "evals", skill, "scenarios", case))
+
+
+def judge_hash() -> str:
+    """AI 채점 지문: 채점 코드(judge.py, grade.py) + 시험 자료(evals/*/grader-tests) + 확인 항목(evals/*/scenarios/*/case.json).
+    이 중 하나라도 바뀌면 로컬에서 test_grader.py --judge 를 다시 돌려 기록을 새로 남겨야 CI가 통과한다."""
+    h = hashlib.sha256()
+    parts = [os.path.join(ROOT, "tools", "eval", f) for f in ("judge.py", "grade.py")]
+    evals = os.path.join(ROOT, "evals")
+    for skill in sorted(os.listdir(evals)):
+        parts.append(os.path.join(evals, skill, "grader-tests"))
+        scen = os.path.join(evals, skill, "scenarios")
+        if os.path.isdir(scen):
+            parts += [os.path.join(scen, c, "case.json") for c in sorted(os.listdir(scen))]
+    for p in parts:
+        if os.path.isdir(p):
+            digest = _dir_hash(p).encode()
+        elif os.path.isfile(p):
+            digest = hashlib.sha256(open(p, "rb").read().replace(b"\r\n", b"\n")).digest()
+        else:
+            continue
+        h.update(os.path.relpath(p, ROOT).replace(os.sep, "/").encode("utf-8") + b"\0" + digest)
+    return h.hexdigest()[:16]

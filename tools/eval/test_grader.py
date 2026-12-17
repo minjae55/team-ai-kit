@@ -17,6 +17,9 @@
   --judge: 4·7을 AI 채점(judge.py)으로 다시 본다. 사람 판정과 하나라도 다르거나 표현을 놓치면 실패 (AI 호출, 사용량 사용)
      --judge-model 로 판정 모델 지정 (기본 haiku)
      표현 감사는 통과율이 --judge-min(기본 0.8) 아래로 떨어질 때만 실패 (AI 판정이 조금씩 흔들리므로)
+     모두 통과하면 evals/judge-verified.json 에 지문을 남긴다. 구독 사용량으로 로컬에서 돌리고 이 파일을 커밋한다
+  8. AI 채점 기록 확인 (--judge 없이, CI): 지금 채점 코드·시험 자료·확인 항목의 지문이 judge-verified.json 과 같은지.
+     다르면 로컬에서 --judge 를 다시 돌려야 통과 (AI를 부르지 않고 지문만 비교)
 
 사용: python3 tools/eval/test_grader.py
 """
@@ -29,7 +32,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fingerprint import case_hash, skill_hash  # noqa: E402
+from fingerprint import case_hash, judge_hash, skill_hash  # noqa: E402
 from grade import CATEGORIES, SCOPES, category_of, grade, invented_perf_numbers  # noqa: E402
 from run import build_workdir  # noqa: E402
 
@@ -178,6 +181,18 @@ def self_test():
 
 JUDGE = None  # --judge 일 때 judge.Judge
 JUDGE_MIN = 0.8  # AI 채점 표현 감사 최소 통과율
+JUDGE_RECORD = os.path.join(ROOT, "evals", "judge-verified.json")
+AUDIT = {}  # 마지막 표현 감사 결과 (통과·전체)
+
+
+def stale_judge():
+    """AI 채점 기록이 지금 채점 코드·시험 자료와 맞는지. 문제가 있으면 이유를 돌려준다"""
+    if not os.path.exists(JUDGE_RECORD):
+        return "AI 채점 기록 없음"
+    r = json.load(open(JUDGE_RECORD, encoding="utf-8"))
+    if r.get("hash") != judge_hash():
+        return "채점 코드나 시험 자료·확인 항목이 바뀐 뒤 AI 채점을 다시 돌리지 않음"
+    return None
 
 
 def grade_test(skill_dir, t):
@@ -230,6 +245,7 @@ def audit_paraphrases():
                 print(f"표현 누락 {label} — {example['answer']}")
     print(f"표현 감사: {total}건 중 {total - missed}건 통과 · 올바른 표현 누락 {missed}건 · 시험 자료 오류 {invalid}건"
           + (f" · 금지어만 보는 검사라 뺌 {skipped}건" if skipped else ""))
+    AUDIT.update(passed=total - missed, total=total)
     if JUDGE and total and (total - missed) / total < JUDGE_MIN:
         print(f"FAIL AI 채점 표현 감사: 통과율 {(total - missed) / total:.0%} < 기준 {JUDGE_MIN:.0%}")
         return invalid + 1
@@ -253,6 +269,11 @@ def main():
     for p in stale_verifications():
         print("FAIL 로컬 검증:", p)
         failed += 1
+    if not JUDGE:
+        why = stale_judge()
+        if why:
+            print(f"FAIL AI 채점 기록: {why} → python3 tools/eval/test_grader.py --judge (로컬, 구독 사용량)")
+            failed += 1
     for p in self_test():
         print("FAIL 채점기 자체 시험:", p)
         failed += 1
@@ -283,6 +304,13 @@ def main():
     print()
     failed += audit_paraphrases()
     print(f"\n채점기 검증{' (AI 채점)' if JUDGE else ''}: 답변 {total}개 채점 · 실패 {failed}건")
+    if JUDGE and not failed:
+        record = {"hash": judge_hash(), "model": JUDGE.model, "date": __import__("datetime").date.today().isoformat(),
+                  "grader_tests": total, "paraphrases": f"{AUDIT.get('passed')}/{AUDIT.get('total')}", "min": JUDGE_MIN}
+        with open(JUDGE_RECORD, "w", encoding="utf-8") as f:
+            json.dump(record, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        print(f"AI 채점 기록을 남겼어요: evals/judge-verified.json (표현 {record['paraphrases']}). 이 파일을 함께 커밋하세요")
     if JUDGE:
         print(f"AI 호출 {JUDGE.calls}번 (저장해 둔 판정 제외) · 약 ${JUDGE.cost:.2f}")
     sys.exit(1 if failed else 0)
