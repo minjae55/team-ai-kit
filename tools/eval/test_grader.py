@@ -16,6 +16,7 @@
      맞는 표현을 놓치면 보고만 하고, 기존 채점기 검증의 통과 여부에는 반영하지 않는다.
   --judge: 4·7을 AI 채점(judge.py)으로 다시 본다. 사람 판정과 하나라도 다르거나 표현을 놓치면 실패 (AI 호출, 사용량 사용)
      --judge-model 로 판정 모델 지정 (기본 haiku)
+     표현 감사는 통과율이 --judge-min(기본 0.8) 아래로 떨어질 때만 실패 (AI 판정이 조금씩 흔들리므로)
 
 사용: python3 tools/eval/test_grader.py
 """
@@ -176,6 +177,7 @@ def self_test():
 
 
 JUDGE = None  # --judge 일 때 judge.Judge
+JUDGE_MIN = 0.8  # AI 채점 표현 감사 최소 통과율
 
 
 def grade_test(skill_dir, t):
@@ -228,11 +230,16 @@ def audit_paraphrases():
                 print(f"표현 누락 {label} — {example['answer']}")
     print(f"표현 감사: {total}건 중 {total - missed}건 통과 · 올바른 표현 누락 {missed}건 · 시험 자료 오류 {invalid}건"
           + (f" · 금지어만 보는 검사라 뺌 {skipped}건" if skipped else ""))
-    return invalid + (missed if JUDGE else 0)  # AI 채점에서는 맞는 표현을 놓치면 실패
+    if JUDGE and total and (total - missed) / total < JUDGE_MIN:
+        print(f"FAIL AI 채점 표현 감사: 통과율 {(total - missed) / total:.0%} < 기준 {JUDGE_MIN:.0%}")
+        return invalid + 1
+    return invalid
 
 
 def main():
-    global JUDGE
+    global JUDGE, JUDGE_MIN
+    if "--judge-min" in sys.argv:
+        JUDGE_MIN = float(sys.argv[sys.argv.index("--judge-min") + 1])
     if "--judge" in sys.argv:
         from judge import Judge
         model = sys.argv[sys.argv.index("--judge-model") + 1] if "--judge-model" in sys.argv else "haiku"

@@ -27,7 +27,7 @@
 python3 tools/validate_skills.py                       # 형식 검사
 python3 tools/check_security.py                        # 보안 검사 (비밀값, 스킬 스크립트 위험 명령, 저장소 밖 링크, 실행 권한)
 python3 tools/eval/test_grader.py                      # 채점기 검증 (과거 실제 답변, AI 호출 없음)
-python3 tools/eval/test_grader.py --judge              # AI 채점(judge.py)으로 같은 검증 + 표현 감사 (haiku, 약 $0.1)
+python3 tools/eval/test_grader.py --judge              # AI 채점(judge.py)으로 같은 검증 + 표현 감사 (haiku, 약 $0.1, 표현 80% 미만이면 실패. CI도 API 키 있으면 돌림)
 python3 tools/eval/run.py --skill <이름> --judge        # 답변을 보는 정확성 항목을 단어 대신 AI가 뜻으로 판정
 python3 tools/eval/run.py --skill <이름> --isolated    # AI eval (claude CLI + CLAUDE_CODE_OAUTH_TOKEN 필요, 구독 사용량 사용)
 python3 tools/eval/run.py --skill <이름> --compare     # 같은 시나리오를 스킬 없이도 돌려 효과 비교 (비용 두 배)
