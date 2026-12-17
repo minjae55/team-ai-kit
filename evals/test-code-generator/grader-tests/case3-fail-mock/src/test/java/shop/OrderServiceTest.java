@@ -19,7 +19,7 @@ import static org.mockito.Mockito.when;
 class OrderServiceTest {
 
     @Mock
-    StockStore stockStore;
+    StockRepository stockStore;
 
     @Mock
     PaymentGateway paymentGateway;
@@ -30,18 +30,18 @@ class OrderServiceTest {
     @Test
     @DisplayName("재고가 충분하면 결제하고 재고를 저장한다")
     void order_재고충분() {
-        when(stockStore.find(1L)).thenReturn(Optional.of(10));
+        when(stockStore.findQuantity(1L)).thenReturn(Optional.of(10));
 
         orderService.order(100L, 1L, 3, 1_000L);
 
         verify(paymentGateway).charge(100L, 3_000L);
-        verify(stockStore).save(1L, 7);
+        verify(stockStore).updateQuantity(1L, 7);
     }
 
     @Test
     @DisplayName("재고가 부족하면 예외, 결제하지 않는다")
     void order_재고부족() {
-        when(stockStore.find(1L)).thenReturn(Optional.of(2));
+        when(stockStore.findQuantity(1L)).thenReturn(Optional.of(2));
 
         assertThatThrownBy(() -> orderService.order(100L, 1L, 3, 1_000L))
                 .isInstanceOf(OutOfStockException.class);

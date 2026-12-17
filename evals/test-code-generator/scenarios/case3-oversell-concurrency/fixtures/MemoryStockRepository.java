@@ -4,29 +4,28 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 재고 저장소. 운영에서는 DB 테이블(stock)이고, 이 예제에서는 같은 동작을 하는 메모리 구현이다.
- * 실제 DB처럼 읽기·쓰기에 몇 ms가 걸린다.
- */
-public class StockStore {
+/** 로컬 실행·테스트용 재고 저장소. 운영 DB처럼 조회·저장에 몇 ms가 걸린다. */
+public class MemoryStockRepository implements StockRepository {
 
     private final Map<Long, Integer> stocks = new ConcurrentHashMap<>();
 
-    public void put(long productId, int quantity) {
+    public void init(long productId, int quantity) {
         stocks.put(productId, quantity);
     }
 
-    public Optional<Integer> find(long productId) {
-        pause();
+    @Override
+    public Optional<Integer> findQuantity(long productId) {
+        latency();
         return Optional.ofNullable(stocks.get(productId));
     }
 
-    public void save(long productId, int quantity) {
-        pause();
+    @Override
+    public void updateQuantity(long productId, int quantity) {
+        latency();
         stocks.put(productId, quantity);
     }
 
-    private static void pause() {
+    private static void latency() {
         try {
             Thread.sleep(3);
         } catch (InterruptedException e) {

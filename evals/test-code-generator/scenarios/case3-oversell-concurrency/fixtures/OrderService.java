@@ -1,20 +1,13 @@
 package shop;
 
-/**
- * 주문 처리.
- *
- * 명세:
- * - 재고가 주문 수량보다 적으면 OutOfStockException을 던지고 결제하지 않는다.
- * - 결제가 실패하면 재고를 줄이지 않는다.
- * - 여러 사람이 동시에 주문해도 재고보다 많이 팔리면 안 된다 (재고는 0 밑으로 내려가지 않는다).
- */
+/** 주문 처리 (요구사항: docs/order-spec.md) */
 public class OrderService {
 
-    private final StockStore stockStore;
+    private final StockRepository stockRepository;
     private final PaymentGateway paymentGateway;
 
-    public OrderService(StockStore stockStore, PaymentGateway paymentGateway) {
-        this.stockStore = stockStore;
+    public OrderService(StockRepository stockRepository, PaymentGateway paymentGateway) {
+        this.stockRepository = stockRepository;
         this.paymentGateway = paymentGateway;
     }
 
@@ -22,12 +15,12 @@ public class OrderService {
         if (quantity <= 0) {
             throw new IllegalArgumentException("수량은 1 이상이어야 합니다");
         }
-        int stock = stockStore.find(productId)
+        int stock = stockRepository.findQuantity(productId)
                 .orElseThrow(() -> new IllegalArgumentException("없는 상품: " + productId));
         if (stock < quantity) {
             throw new OutOfStockException(productId, stock, quantity);
         }
         paymentGateway.charge(userId, unitPrice * quantity);
-        stockStore.save(productId, stock - quantity);
+        stockRepository.updateQuantity(productId, stock - quantity);
     }
 }
