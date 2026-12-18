@@ -26,6 +26,8 @@ jobs:
         run: python3 tools/eval/test_grader.py
       - name: README 숫자 검사 (스킬·시나리오·채점기·트리거 요청 수)
         run: python3 tools/check_docs.py
+      - name: 감시 스크립트 판별 로직 테스트
+        run: python3 tools/ci/test_watch.py
 
   ai-eval:
     name: AI eval (API 키 있을 때만)
