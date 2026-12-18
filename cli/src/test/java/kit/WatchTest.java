@@ -225,4 +225,22 @@ class WatchTest {
         String r = "🍀 팀 스킬 **장애 원인 분석** · 지표 → DB\n\n**3줄 요약**\n1) GET /orders 전체 스캔\n2) 검사 행 120만\n3) 인덱스 제안\n\n## 근거\n…";
         assertEquals("1) GET /orders 전체 스캔\n2) 검사 행 120만\n3) 인덱스 제안", kit.command.WatchCommandTestHook.summary(r));
     }
+
+    @Test
+    void slack_uses_alert_message_block_when_present() {
+        kit.core.AlertWatch.Alert a = new kit.core.AlertWatch.Alert();
+        a.name = "느린 쿼리";
+        String r = "**3줄 요약**\n1) a\n2) b\n3) c\n\n```alert\nℹ️ 조치 불필요 · 앱 쿼리 아님 (12:58 KST)\n\n📝 설명\n직접 실행한 조회입니다.\n\n수치  4회 · 평균 301ms\n```\n";
+        assertEquals("*ℹ️ 조치 불필요 · 앱 쿼리 아님 (12:58 KST)*\n\n📝 설명\n직접 실행한 조회입니다.\n\n수치  4회 · 평균 301ms\n\n_전체 분석: ~/.kit/alerts/_",
+                kit.core.AlertWatch.slackText(a, r));
+    }
+
+    @Test
+    void slack_falls_back_to_three_line_summary_without_alert_block() {
+        kit.core.AlertWatch.Alert a = new kit.core.AlertWatch.Alert();
+        a.name = "느린 쿼리";
+        String r = "**3줄 요약**\n1) a\n2) b\n3) c\n";
+        assertEquals("", kit.core.AlertWatch.alertMessage(r));
+        assertTrue(kit.core.AlertWatch.slackText(a, r).startsWith("🔎 *자동 분석: 느린 쿼리*\n1) a\n2) b\n3) c"));
+    }
 }
