@@ -209,7 +209,41 @@ public final class AlertWatch {
         String now = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX").format(new Date());
         return "(현재 시각: " + now + ")\n\n아래 알림이 방금 왔다. incident-analysis 스킬로 원인을 분석해줘. "
                 + "사람이 없는 자동 실행이라 읽기만 하고, 재시작·설정 변경·DB 쓰기는 제안만 해. "
-                + "DB·지표 접속 환경 변수(INCIDENT_DB_*, PROM_URL)는 이미 설정돼 있으니 명령 앞에 붙이지 말고 스크립트를 전체 경로로 바로 실행해.\n\n" + a.text;
+                + "DB·지표 접속 환경 변수(INCIDENT_DB_*, PROM_URL)는 이미 설정돼 있으니 명령 앞에 붙이지 말고 스크립트를 전체 경로로 바로 실행해.\n\n"
+                + ALERT_FORMAT + "\n\n" + a.text;
+    }
+
+    static final String ALERT_FENCE = "```alert";
+
+    static final String ALERT_FORMAT = "분석을 마치면 답변 맨 끝에 사람에게 보낼 알림 메시지를 " + ALERT_FENCE + " 코드 블록으로 붙여. 형식:\n"
+            + "- 첫 줄: `ℹ️ 조치 불필요` / `⚠️ 확인 필요` / `🚨 조치 필요` 중 하나 · 한 줄 결론 (시각 KST)\n"
+            + "- 빈 줄 뒤 `📝 설명`, 다음 줄부터 2~3문장: 무슨 일이었는지, 왜 그런지, 서비스 영향과 할 일. 낯선 용어는 괄호로 뜻을 붙인다\n"
+            + "- 빈 줄 뒤 라벨 줄(라벨과 내용 사이 공백 두 칸, 줄마다 한 줄): 무엇, 원인, 수치, 근거, 조치, 누가(확인 못 한 것). 해당 없는 라벨은 뺀다\n"
+            + "- 전체 분석 경로 줄은 넣지 않는다";
+
+    /** AI가 붙인 알림 메시지 블록 (없으면 빈 문자열) */
+    public static String alertMessage(String result) {
+        int start = result.lastIndexOf(ALERT_FENCE);
+        if (start < 0) {
+            return "";
+        }
+        String body = result.substring(start + ALERT_FENCE.length());
+        int end = body.indexOf("```");
+        return (end >= 0 ? body.substring(0, end) : body).trim();
+    }
+
+    /** Slack 본문: 알림 메시지 블록이 있으면 그대로, 없으면 원인·3줄 요약 */
+    public static String slackText(Alert a, String result) {
+        String msg = alertMessage(result);
+        if (!msg.isEmpty()) {
+            int nl = msg.indexOf('\n');
+            String head = nl < 0 ? msg : msg.substring(0, nl);
+            String rest = nl < 0 ? "" : msg.substring(nl);
+            return "*" + head + "*" + rest + "\n\n_전체 분석: ~/.kit/alerts/_";
+        }
+        String cause = firstCause(result);
+        return "🔎 *자동 분석: " + a.name + "*" + (cause.isEmpty() ? "" : "\n*가장 유력한 원인*: " + cause)
+                + "\n" + summary(result) + "\n_전체 분석은 ~/.kit/alerts/ 에서_";
     }
 
     /** 분석 하나를 돌리고 결과 파일 경로를 돌려준다 */
@@ -344,15 +378,13 @@ public final class AlertWatch {
     }
 
     private void notifyAll(Alert a, String result, Path file) {
-        String sum = summary(result);
-        desktop("kit 자동 분석: " + a.name, sum);
+        String msg = alertMessage(result);
+        desktop("kit 자동 분석: " + a.name, msg.isEmpty() ? summary(result) : msg);
         if (o.slackWebhookFile != null) {
             try {
                 String url = new String(Files.readAllBytes(o.slackWebhookFile), StandardCharsets.UTF_8).trim();
                 Map<String, String> body = new HashMap<String, String>();
-                String cause = firstCause(result);
-                body.put("text", "🔎 *자동 분석: " + a.name + "*" + (cause.isEmpty() ? "" : "\n*가장 유력한 원인*: " + cause)
-                        + "\n" + sum + "\n_전체 분석은 ~/.kit/alerts/ 에서_");
+                body.put("text", slackText(a, result));
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 c.setRequestMethod("POST");
                 c.setDoOutput(true);
