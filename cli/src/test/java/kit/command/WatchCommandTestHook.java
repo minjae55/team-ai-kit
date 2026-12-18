@@ -17,4 +17,16 @@ public final class WatchCommandTestHook {
         WatchCommand.startedForTest = null;
         WatchCommand.serverForTest = null;
     }
+
+    public static boolean watchable(java.nio.file.Path p) throws java.io.IOException {
+        return WatchCommand.watchable(p);
+    }
+
+    public static java.nio.channels.FileLock lock(kit.core.KitEnv env, java.nio.file.Path p) throws java.io.IOException {
+        return WatchCommand.lock(env, p);
+    }
+
+    public static String summary(String r) {
+        return kit.core.AlertWatch.summary(r);
+    }
 }

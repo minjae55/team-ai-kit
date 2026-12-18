@@ -160,4 +160,69 @@ class WatchTest {
         }
         return c.getResponseCode();
     }
+
+    /** 가짜 watch.py: 시작 줄 → 알림 덩어리 2개(같은 쿼리) → 다른 줄. python 대신 sh 로 실행한다 */
+    private kit.core.SlowQueryPoller fakePoller(String scriptBody, java.util.List<String> logs) throws Exception {
+        Path proj = Files.createDirectories(tmp.resolve("shop"));
+        Path script = tmp.resolve("watch.sh");
+        Files.write(script, scriptBody.getBytes(StandardCharsets.UTF_8));
+        kit.core.SlowQueryPoller.Options o = new kit.core.SlowQueryPoller.Options();
+        o.project = proj;
+        o.script = script;
+        o.outDir = tmp.resolve("out");
+        o.python = "sh";
+        return new kit.core.SlowQueryPoller(o, new java.util.HashMap<String, String>(), logs::add);
+    }
+
+    @Test
+    void poller_turns_watch_py_alert_blocks_into_alerts() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(kit.core.WindowsShortcut.isWindows(), "가짜 감시 스크립트가 sh 라 Windows에서는 못 돌린다");
+        String block = "printf '[10:00:15] ⚠ 느린 쿼리 1종 (평균 200ms 이상)\\n  10:00:00~10:00:15 사이 느린 쿼리:\\n"
+                + "  1. 평균 850ms × 12회, 합계 10.2초, 검사 행 1,200,000\\n     SELECT * FROM orders WHERE created_at > ?\\n"
+                + "     실행 계획: type=ALL → 전체 스캔\\n'\n";
+        java.util.List<String> logs = new java.util.ArrayList<String>();
+        java.util.List<AlertWatch.Alert> got = new java.util.ArrayList<AlertWatch.Alert>();
+        int code = fakePoller("echo '[10:00:00] 감시 시작: 쿼리 10종'\n" + block + "sleep 1\n"
+                + block.replace("850ms × 12회", "910ms × 30회") + "sleep 1\necho '[10:00:45] 감시 끝'\n", logs).run(got::add);
+        assertEquals(0, code);
+        assertEquals(2, got.size(), "알림 덩어리마다 하나: " + got.size());
+        AlertWatch.Alert a = got.get(0);
+        assertEquals("느린 쿼리", a.name);
+        assertTrue(a.text.contains("전체 스캔") && a.text.contains("SELECT * FROM orders"), a.text);
+        assertEquals(a.key, got.get(1).key, "같은 쿼리는 숫자가 달라도 같은 알림 (쿨다운 단위)");
+        assertTrue(logs.get(0).contains("감시 시작"), "알림이 아닌 줄은 기록만: " + logs);
+    }
+
+    @Test
+    void poller_stops_after_many_db_failures() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(kit.core.WindowsShortcut.isWindows(), "가짜 감시 스크립트가 sh 라 Windows에서는 못 돌린다");
+        java.util.List<String> logs = new java.util.ArrayList<String>();
+        long t = System.currentTimeMillis();
+        fakePoller("i=0; while [ $i -lt 100 ]; do echo \"[10:00:00] DB 조회 실패: connection refused\"; i=$((i+1)); sleep 0.05; done\n", logs)
+                .run(x -> { });
+        assertTrue(logs.stream().anyMatch(l -> l.contains("연속 실패해 감시를 끝냄")), logs.toString());
+        assertTrue(System.currentTimeMillis() - t < 4000, "100번 다 기다리지 않고 끝냄");
+    }
+
+    @Test
+    void auto_watch_only_for_projects_with_db_or_metrics_settings_and_one_per_project() throws Exception {
+        Path plain = Files.createDirectories(tmp.resolve("plain"));
+        Files.write(plain.resolve("AGENTS.md"), "# 규칙\nexport INCIDENT_DB_HOST=(확인 필요)\n".getBytes(StandardCharsets.UTF_8));
+        Path shop = Files.createDirectories(tmp.resolve("shop"));
+        Files.write(shop.resolve("AGENTS.md"), "export INCIDENT_DB_CONTAINER=shop-mysql\n".getBytes(StandardCharsets.UTF_8));
+        assertTrue(!kit.command.WatchCommandTestHook.watchable(plain), "자리 표시만 있으면 감시 안 함");
+        assertTrue(kit.command.WatchCommandTestHook.watchable(shop));
+        KitEnv env = new KitEnv(tmp.resolve("home"), "x");
+        java.nio.channels.FileLock first = kit.command.WatchCommandTestHook.lock(env, shop);
+        assertNotNull(first);
+        assertNull(kit.command.WatchCommandTestHook.lock(env, shop), "프로젝트마다 감시는 하나");
+        first.release();
+        first.channel().close();
+    }
+
+    @Test
+    void notification_uses_three_line_summary() {
+        String r = "🍀 팀 스킬 **장애 원인 분석** · 지표 → DB\n\n**3줄 요약**\n1) GET /orders 전체 스캔\n2) 검사 행 120만\n3) 인덱스 제안\n\n## 근거\n…";
+        assertEquals("1) GET /orders 전체 스캔\n2) 검사 행 120만\n3) 인덱스 제안", kit.command.WatchCommandTestHook.summary(r));
+    }
 }

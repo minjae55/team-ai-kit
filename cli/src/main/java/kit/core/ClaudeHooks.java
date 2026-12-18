@@ -14,6 +14,8 @@ import java.util.Iterator;
 /**
  * ~/.claude/settings.json 에 키트 훅을 넣고 뺀다. 키트 훅은 명령에 ".kit/bin/kit" 이 들어 있는 것으로 구별한다.
  * - SessionStart(startup): kit sync --quiet --if-older-than 6h  → 세션을 열 때 자동 업데이트 (바뀌면 한 줄이 AI 맥락에 들어감)
+ * - SessionStart(startup): kit watch --auto  → 프로젝트 AGENTS.md에 DB·지표 설정이 있으면 느린 쿼리 자동 감시를 뒤에서 켬.
+ *   설정이 없는 프로젝트에서는 java 를 띄우지 않게 셸(grep)에서 바로 끝낸다
  * - PostToolUse(Skill): kit track  → AI가 스킬을 쓰면 사용 기록
  * - UserPromptExpansion: kit track  → 사람이 /스킬이름 으로 직접 부르면 사용 기록 (Skill 도구를 거치지 않아서 따로 받음)
  * - UserPromptSubmit: kit recap --hook  → 대화가 길게 이어져도 몇 시간에 한 번 지난 7일 사용 요약을 AI 맥락에 넣음.
@@ -47,7 +49,14 @@ public final class ClaudeHooks {
 
     /** 켜져 있는데 이 버전이 넣는 훅 일부가 빠져 있으면 false (옛 버전에서 켠 경우) */
     public boolean upToDate() throws IOException {
-        return containsKit(read().path("hooks").path("UserPromptSubmit"));
+        JsonNode hooks = read().path("hooks");
+        return containsKit(hooks.path("UserPromptSubmit")) && hooks.path("SessionStart").toString().contains("watch --auto");
+    }
+
+    String watchCommand() {
+        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
+        return "grep -qsE 'PROM_URL=|INCIDENT_DB_' " + dir + "/AGENTS.md " + dir + "/CLAUDE.md && '" + kit() + "' watch --auto --project "
+                + dir + " 2>/dev/null || true";
     }
 
     String recapCommand() {
@@ -62,6 +71,7 @@ public final class ClaudeHooks {
         ObjectNode hooks = root.has("hooks") && root.get("hooks").isObject() ? (ObjectNode) root.get("hooks") : root.putObject("hooks");
         // 키트가 없거나 실패해도 세션을 방해하지 않도록: 오류는 버리고 항상 0으로 끝낸다
         add(hooks, "SessionStart", "startup", "'" + kit() + "' sync --quiet --if-older-than 6h 2>/dev/null || true", 60);
+        add(hooks, "SessionStart", "startup", watchCommand(), 15);
         add(hooks, "PostToolUse", "Skill", "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptExpansion", null, "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptSubmit", null, recapCommand(), 15);

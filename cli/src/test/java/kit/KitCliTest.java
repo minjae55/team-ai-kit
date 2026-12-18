@@ -666,6 +666,7 @@ class KitCliTest {
         assertEquals(0, kit("sync"));
         String after = ManagedBlock.read(settings);
         assertTrue(after.contains("\"UserPromptSubmit\"") && after.contains("recap --hook"), after);
+        assertTrue(after.contains("watch --auto") && after.contains("grep -qsE"), "느린 쿼리 자동 감시 훅도 더해짐 (설정 없는 프로젝트는 셸에서 바로 끝냄): " + after);
         assertEquals(after.indexOf("sync --quiet"), after.lastIndexOf("sync --quiet"), "옛 훅은 바뀌고 겹치지 않음");
 
         write(settings, "{\"theme\":\"dark\"}");

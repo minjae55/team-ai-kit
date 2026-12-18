@@ -300,7 +300,23 @@ public final class AlertWatch {
         return "";
     }
 
-    static String summary(String result) {
+    public static String summary(String result) {
+        int k = result.indexOf("3줄 요약");   // 팀 스킬 답변 형식: "**3줄 요약**" 아래 번호 3줄
+        if (k >= 0) {
+            List<String> lines = new ArrayList<String>();
+            for (String l : result.substring(k).split("\n")) {
+                if (l.trim().matches("^\\d[.)].*")) {
+                    lines.add(l.trim());
+                    if (lines.size() == 3) {
+                        break;
+                    }
+                }
+            }
+            if (!lines.isEmpty()) {
+                String s = String.join("\n", lines);
+                return s.length() > 600 ? s.substring(0, 600) + "…" : s;
+            }
+        }
         int i = result.indexOf("## 요약");
         String s = i >= 0 ? result.substring(i + 5) : result;
         int j = s.indexOf("\n## ");
@@ -308,18 +324,28 @@ public final class AlertWatch {
         return s.length() > 600 ? s.substring(0, 600) + "…" : s;
     }
 
+    /** 감지 즉시 알림 (분석은 1~2분 걸리므로 먼저 알린다) */
+    public void notifyDetected(Alert a, Path project) {
+        desktop("kit 감지: " + a.name + " · " + project.getFileName(), "원인을 분석하고 있어요. 1~2분 뒤 결과를 알려 드려요");
+    }
+
+    private void desktop(String title, String msg) {
+        if (!o.desktopNotify || !System.getProperty("os.name", "").toLowerCase().contains("mac")) {
+            return;
+        }
+        String m = msg.replace("\"", "'").replace("\\", "/").replace("\n", " ");
+        try {
+            new ProcessBuilder("osascript", "-e", "display notification \"" + (m.length() > 180 ? m.substring(0, 180) + "…" : m)
+                    + "\" with title \"" + title.replace("\"", "'") + "\"")
+                    .redirectErrorStream(true).redirectOutput(new File("/dev/null")).start();
+        } catch (IOException ignored) {
+            // 알림 실패는 분석 결과에 영향 없음
+        }
+    }
+
     private void notifyAll(Alert a, String result, Path file) {
         String sum = summary(result);
-        if (o.desktopNotify && System.getProperty("os.name", "").toLowerCase().contains("mac")) {
-            String msg = sum.replace("\"", "'").replace("\n", " ");
-            try {
-                new ProcessBuilder("osascript", "-e", "display notification \"" + (msg.length() > 180 ? msg.substring(0, 180) + "…" : msg)
-                        + "\" with title \"kit 자동 분석: " + a.name.replace("\"", "'") + "\"")
-                        .redirectErrorStream(true).redirectOutput(new File("/dev/null")).start();
-            } catch (IOException ignored) {
-                // 알림 실패는 분석 결과에 영향 없음
-            }
-        }
+        desktop("kit 자동 분석: " + a.name, sum);
         if (o.slackWebhookFile != null) {
             try {
                 String url = new String(Files.readAllBytes(o.slackWebhookFile), StandardCharsets.UTF_8).trim();

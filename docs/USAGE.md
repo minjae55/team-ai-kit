@@ -35,7 +35,7 @@ kit auto on             # 자동 업데이트(6시간마다, 운영체제 예약
 kit rollback            # 업데이트 후 문제가 생기면 직전 버전으로 (해제: kit unpin)
 kit init                # 지금 프로젝트의 AI 작업 지침(AGENTS.md) 초안 만들기
 kit export              # 웹 AI에 올릴 스킬 묶음 만들기
-kit watch --project <폴더>   # 알림을 받아 자동으로 원인 분석 (아래 참고)
+kit watch --project <폴더>   # 알림을 받아 자동으로 원인 분석 (아래 참고). 느린 쿼리 자동 감시는 세션을 열 때 저절로 켜짐
 kit uninstall           # 키트가 설치한 것만 제거
 kit uninstall --purge   # 흔적 없이 완전 삭제 (~/.kit 폴더, 셸 설정의 PATH 줄까지)
 ```
@@ -56,6 +56,21 @@ gh(GitHub CLI)에 로그인돼 있으면 제출·제안·가입 요청이 바로
 - 프로젝트마다 다른 값은 각 폴더의 `AGENTS.md`에 적어요 (`INCIDENT_DB_TYPE=mysql|postgres`, `INCIDENT_DB_*`, `PROM_URL`, 테스트 명령 등)
 - `kit ui`의 **내 프로젝트**: 최근 30일 AI로 작업한 폴더를 모아 사용 현황과 작업 지침 상태를 보여 주고 고칠 점을 알려 줘요
 - 홈의 시스템 현황: `PROM_URL`이 있는 프로젝트는 Spring Boot 기본 지표(p95, 처리량, 5xx 비율, DB 커넥션)를 보여 줘요. 바꾸려면 `~/.kit/ui.json`의 `"projects"`
+
+### 느린 쿼리 자동 감시 (설정 없이)
+
+프로젝트 `AGENTS.md`에 DB·지표 설정(`INCIDENT_DB_*`, `PROM_URL`)이 있으면, 그 프로젝트에서 Claude Code 세션을 열 때 감시가 뒤에서 켜져요.
+- 15초마다 DB 쿼리 통계(MySQL performance_schema, PostgreSQL pg_stat_statements)와 Prometheus를 봐요. 평균 200ms 이상인 쿼리가 생기면 바로 "감지" 알림을 띄워요
+- 이어서 장애 원인 분석 스킬로 원인을 분석하고, 3줄 요약을 데스크톱 알림으로 보내요. 전체 분석은 `~/.kit/alerts/`에 남아요
+- 같은 쿼리는 30분에 한 번, 분석은 하루 최대 10번만 해요(구독 사용량). DB는 읽기만 하고, 조치는 제안만 해요
+- 12시간 뒤나 DB가 계속 응답하지 않으면 스스로 꺼지고, 다음 세션을 열 때 다시 켜져요
+- 자원: 감시 프로세스 메모리 약 90MB(Java 약 76MB + 감시 스크립트 약 15MB), CPU는 15초에 0.01초 안팎 (가짜 DB로 잰 값, 실제 DB는 조회 비용이 더해짐)
+```bash
+kit watch --stop                                 # 켜진 자동 감시 끄기
+touch ~/.kit/watch-off                           # 다시는 자동으로 켜지 않기 (지우면 다시 켜짐)
+kit watch --poll --no-webhook --project <폴더> --slow-ms 100 --interval 30   # 직접 켜기 (기준·간격 바꾸기)
+```
+- 감시 기록: `~/.kit/watch/<프로젝트>.log`, 감시 스크립트 기록: `~/.kit/watch/<프로젝트>/alerts.md`
 
 ### 알림 자동 분석 (kit watch)
 
