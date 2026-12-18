@@ -141,7 +141,7 @@ public final class AlertWatch {
     }
 
     /**
-     * 프로젝트 AGENTS.md 의 "export INCIDENT_DB_…=값", "PROM_URL=값" 줄을 읽어 환경 변수로 넘긴다.
+     * 프로젝트 AGENTS.md 의 "export INCIDENT_DB_…=값", "WATCH_…=값", "PROM_URL=값" 줄을 읽어 환경 변수로 넘긴다.
      * 값은 경로·이름뿐이고(접속 정보 파일 내용은 읽지 않음), 상대 경로는 프로젝트 기준으로 바꾼다.
      */
     public static Map<String, String> projectEnv(Path project) throws IOException {
@@ -152,7 +152,7 @@ public final class AlertWatch {
                 continue;
             }
             java.util.regex.Matcher m = java.util.regex.Pattern
-                    .compile("(?m)(?:^\\s*(?:export\\s+)?|`)(INCIDENT_DB_[A-Z_]+|PROM_URL)=([^\\s`#]+)")
+                    .compile("(?m)(?:^\\s*(?:export\\s+)?|`)(INCIDENT_DB_[A-Z_]+|WATCH_[A-Z_]+|PROM_URL)=([^\\s`#]+)")
                     .matcher(new String(Files.readAllBytes(f), StandardCharsets.UTF_8));
             while (m.find()) {
                 String v = m.group(2).replaceAll("^[\"']|[\"']$", "");

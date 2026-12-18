@@ -10,6 +10,9 @@ SELECT·SHOW·EXPLAIN만 허용)로만 조회한다. 표준 라이브러리만 �
   2. 분석: 그 간격에 시간을 가장 많이 쓴 쿼리, 평균 시간(감시 시작 전 평균과 비교), 실행 횟수,
      검사한 행 수, 인덱스 미사용 횟수를 뽑고, 실제 값이 든 예시 쿼리가 있으면 EXPLAIN으로 실행 계획을 본다.
   3. 알림: 한 덩어리로 표준 출력에 쓴다 (AI 도구가 이 출력을 읽고 대화에 알린다).
+     그 간격에 앱 계정 실행이 0이면(직접 접속해 돌린 조회) "ℹ 직접 조회"로 기록만 하고, 앱 p95·커넥션 대기·5xx,
+     행 락 대기, --long-sec 넘게 실행 중인 쿼리가 함께 있으면 "⚠"로 알린다.
+     --targets(WATCH_TARGETS)를 주면 API별 p95와 에러율(--error-rate, WATCH_ERROR_RATE)도 본다.
   4. 기록: --out 폴더에 alerts.md(알림 전체)와 summary.md(감시 전체 구간 상위 쿼리)를 남긴다.
 
 예:
@@ -54,6 +57,20 @@ MYSQL_PREPARED = (
     "ROUND(SUM(SUM_TIMER_EXECUTE)/1e9, 3), SUM(SUM_ROWS_EXAMINED), SUM(SUM_NO_INDEX_USED), '') AS r "
     "FROM performance_schema.prepared_statements_instances GROUP BY SQL_TEXT "
     "ORDER BY SUM(SUM_TIMER_EXECUTE) DESC LIMIT 200"
+)
+# 계정별 누적 실행 수: 그 간격에 앱 계정이 쿼리를 했는지 보려고 (Ping·Quit은 연결 유지라 뺀다)
+MYSQL_ACCOUNTS = (
+    "SELECT CONCAT_WS('" + SEP + "', IFNULL(USER, ''), IFNULL(HOST, ''), SUM(COUNT_STAR)) AS r "
+    "FROM performance_schema.events_statements_summary_by_account_by_event_name "
+    "WHERE EVENT_NAME NOT IN ('statement/com/Ping', 'statement/com/Quit') GROUP BY USER, HOST"
+)
+MYSQL_WATCHER = "SELECT SUBSTRING_INDEX(CURRENT_USER(), '@', 1) AS r"
+MYSQL_LOCK_WAITS = ("SELECT VARIABLE_VALUE AS r FROM performance_schema.global_status "
+                    "WHERE VARIABLE_NAME = 'Innodb_row_lock_waits'")
+MYSQL_LONG_RUNNING = (
+    "SELECT CONCAT_WS('" + SEP + "', ID, IFNULL(USER, ''), TIME, "
+    "REPLACE(REPLACE(LEFT(IFNULL(INFO, ''), 200), CHAR(10), ' '), CHAR(13), ' ')) AS r "
+    "FROM information_schema.PROCESSLIST WHERE COMMAND = 'Query' AND TIME >= {sec} AND ID <> CONNECTION_ID()"
 )
 PG_STATS = (
     "SELECT CONCAT_WS('" + SEP + "', queryid::text, "
@@ -150,6 +167,70 @@ def delta(before, after):
     return sorted(out, key=lambda d: d["ms"], reverse=True)
 
 
+# ---------- 직접 조회 판별 ----------
+# 앱을 거치지 않고 DB에 바로 접속해 돌린 조회(분석·확인용)는 실행한 사람이 이미 알고 고칠 코드도 없다.
+# 그 간격에 앱 계정 실행이 0이면 직접 조회로 보고 분석을 건너뛴다. 모르면 앱 쿼리로 본다 (알림을 놓치지 않게).
+
+def account_counts(db_type):
+    """{(user, host): 누적 실행 수}. MySQL이 아니거나 조회 실패면 None."""
+    if db_type != "mysql":
+        return None
+    ok, lines = run_db(MYSQL_ACCOUNTS)
+    if not ok:
+        return None
+    out = {}
+    for row in table_rows(lines):
+        parts = row.split(SEP)
+        if len(parts) == 3:
+            try:
+                out[(parts[0].strip(), parts[1].strip())] = float(parts[2] or 0)
+            except ValueError:
+                continue
+    return out
+
+
+def single_value(sql):
+    ok, lines = run_db(sql)
+    rows = table_rows(lines) if ok else []
+    return rows[0].strip() if rows else None
+
+
+def is_app_account(user, app_users, watcher):
+    if not user:
+        return False  # 이벤트 스케줄러 같은 내부 스레드
+    if app_users:
+        return user in app_users
+    return user != watcher
+
+
+def app_statements(before, after, app_users, watcher):
+    """두 시점 사이 앱 계정의 실행 수. 계산할 수 없으면 None (앱 쿼리로 본다)."""
+    if before is None or after is None:
+        return None
+    total = 0.0
+    for key, n in after.items():
+        if is_app_account(key[0], app_users, watcher):
+            d = n - before.get(key, 0)
+            total += d if d >= 0 else n
+    return total
+
+
+def is_direct_only(app_n, impact):
+    """앱 계정 실행이 확실히 0이고, 앱 영향 신호가 없으면 직접 조회로 본다."""
+    return app_n == 0 and not impact
+
+
+def long_running(sec):
+    ok, lines = run_db(MYSQL_LONG_RUNNING.format(sec=int(sec)))
+    out = []
+    for row in table_rows(lines) if ok else []:
+        parts = row.split(SEP)
+        if len(parts) == 4:
+            out.append({"id": parts[0].strip(), "user": parts[1].strip(), "time": parts[2].strip(),
+                        "info": parts[3].strip()})
+    return out
+
+
 _PLANS = {}
 
 
@@ -217,12 +298,48 @@ def prom_value(url, query):
     return None if v != v else v
 
 
+SLOW_QUERY_CHECK = PROM_CHECKS[0][0]   # 직접 조회 자체로도 오르므로 앱 영향 신호로 치지 않는다
+
+
+def parse_targets(text):
+    """'GET:/api/a=300,POST:/api/b=800' → [(메서드, URI, ms)]. 형식이 틀린 항목은 건너뛴다."""
+    out = []
+    for item in (text or "").split(","):
+        item = item.strip()
+        if "=" not in item or ":" not in item:
+            continue
+        left, ms = item.rsplit("=", 1)
+        method, uri = left.split(":", 1)
+        try:
+            out.append((method.strip().upper(), uri.strip(), float(ms)))
+        except ValueError:
+            continue
+    return out
+
+
+def target_checks(targets, error_rate):
+    """API별 p95·에러율(%) 확인 항목"""
+    checks = []
+    for method, uri, ms in targets:
+        sel = 'uri="%s",method="%s"' % (uri, method)
+        checks.append((f"{method} {uri} p95 (목표 {ms:.0f}ms)",
+                       "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{%s}[30s])))" % sel,
+                       ms / 1000))
+        if error_rate is not None:
+            checks.append((f"{method} {uri} 에러율 (목표 {error_rate:g}% 미만)",
+                           'sum(rate(http_server_requests_seconds_count{%s,status=~"5.."}[1m])) '
+                           '/ sum(rate(http_server_requests_seconds_count{%s}[1m])) * 100' % (sel, sel),
+                           error_rate))
+    return checks
+
+
 def prom_alerts(url, args, state):
     checks = list(PROM_CHECKS)
     if args.uri and args.p95_ms:
         q = ('histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{uri="%s"}[30s])))'
              % args.uri)
         checks.append((f"{args.uri} p95 (기준 {args.p95_ms:.0f}ms)", q, args.p95_ms / 1000))
+    checks += target_checks(parse_targets(args.targets), args.error_rate)
     found = []
     for name, q, limit in checks:
         try:
@@ -236,7 +353,8 @@ def prom_alerts(url, args, state):
             if time.time() - state.get("metric_" + name, 0) < args.cooldown:
                 continue  # 같은 지표를 간격마다 반복해서 알리지 않는다
             state["metric_" + name] = time.time()
-            shown = fmt_ms(v * 1000) if "p95" in name else (f"{v:.2f}/초" if "5xx" in name else f"{v:.0f}")
+            shown = (fmt_ms(v * 1000) if "p95" in name else f"{v:.1f}%" if "에러율" in name
+                     else f"{v:.2f}/초" if "5xx" in name else f"{v:.0f}")
             found.append(f"{name} {shown}")
     return found
 
@@ -275,8 +393,17 @@ def main():
     p.add_argument("--p95-ms", type=float, help="--uri의 p95가 이 값을 넘으면 알림")
     p.add_argument("--prom", default=os.environ.get("PROM_URL", "http://localhost:9090"),
                    help="Prometheus 주소, off면 지표를 보지 않음")
+    p.add_argument("--targets", default=os.environ.get("WATCH_TARGETS"),
+                   help="API별 p95 목표 (예: GET:/api/a=300,POST:/api/b=800). 없으면 WATCH_TARGETS")
+    p.add_argument("--error-rate", type=float,
+                   default=float(os.environ["WATCH_ERROR_RATE"]) if os.environ.get("WATCH_ERROR_RATE") else None,
+                   help="--targets API의 5xx 비율(%%)이 이 값을 넘으면 알림. 없으면 WATCH_ERROR_RATE")
+    p.add_argument("--app-users", default=os.environ.get("WATCH_APP_DB_USER", ""),
+                   help="앱이 쓰는 DB 계정 (쉼표로 여러 개). 없으면 감시 계정이 아닌 계정을 모두 앱으로 봄")
+    p.add_argument("--long-sec", type=float, default=30, help="이 시간(초) 넘게 실행 중인 쿼리가 있으면 알림 (기본 30)")
     p.add_argument("--once", action="store_true", help="한 간격만 보고 끝냄 (설정 확인용)")
     args = p.parse_args()
+    app_users = {u.strip() for u in args.app_users.split(",") if u.strip()}
 
     db_type = "postgres" if os.environ.get("INCIDENT_DB_TYPE", "mysql").lower() in ("postgres", "postgresql", "pg") else "mysql"
     os.makedirs(args.out, exist_ok=True)
@@ -300,6 +427,10 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
 
     prev, state, last_alert, alert_count = base, {}, {}, 0
+    watcher = single_value(MYSQL_WATCHER) if db_type == "mysql" else None
+    prev_acc = account_counts(db_type)
+    prev_locks = single_value(MYSQL_LOCK_WAITS) if db_type == "mysql" else None
+    long_seen = set()
     deadline = started + args.minutes * 60
     while not stop["now"] and time.time() < deadline:
         tick_start = time.time()
@@ -316,10 +447,45 @@ def main():
         slow = [d for d in window if d["avg"] >= args.slow_ms
                 and time.time() - last_alert.get(d["key"], 0) >= args.cooldown]
         metrics = [] if args.prom == "off" else prom_alerts(args.prom, args, state)
-        if slow or metrics:
+
+        cur_acc = account_counts(db_type)
+        app_n = app_statements(prev_acc, cur_acc, app_users, watcher)
+        prev_acc = cur_acc
+        impact = [m for m in metrics if not m.startswith(SLOW_QUERY_CHECK)]
+        if db_type == "mysql":
+            locks = single_value(MYSQL_LOCK_WAITS)
+            try:
+                lock_d = float(locks) - float(prev_locks)
+            except (TypeError, ValueError):
+                lock_d = 0
+            prev_locks = locks
+            if lock_d > 0:
+                impact.append(f"행 락 대기 {lock_d:.0f}건")
+            longs = [q for q in long_running(args.long_sec) if q["id"] not in long_seen]
+            if longs:
+                long_seen.update(q["id"] for q in longs)
+                impact.append(f"{args.long_sec:.0f}초 넘게 실행 중인 쿼리 {len(longs)}개 ("
+                              + "; ".join(f"{q['user']} {q['time']}초 {q['info'][:80]}" for q in longs[:2]) + ")")
+
+        if (slow or metrics) and is_direct_only(app_n, impact):
+            head = (f"[{now_str()}] ℹ 직접 조회: "
+                    + ", ".join(([f"느린 쿼리 {len(slow)}종"] if slow else []) + metrics)
+                    + " (이 간격에 앱 계정 실행 0, 앱 영향 없음 → 분석 생략)")
+            body = report_block("  " + now_str(tick_start) + "~" + now_str() + " 사이:", slow or window,
+                                base, db_type, args.top, with_explain=False)
+            text = "\n".join([head] + body)
+            print(text, flush=True)
+            with open(alerts_path, "a", encoding="utf-8") as f:
+                f.write("```\n" + text + "\n```\n\n")
+            for d in slow:
+                last_alert[d["key"]] = time.time()
+        elif slow or metrics or impact:
             alert_count += 1
+            signals = metrics + [m for m in impact if m not in metrics]
             head = f"[{now_str()}] ⚠ " + ", ".join(
-                ([f"느린 쿼리 {len(slow)}종 (평균 {args.slow_ms:.0f}ms 이상)"] if slow else []) + metrics)
+                ([f"느린 쿼리 {len(slow)}종 (평균 {args.slow_ms:.0f}ms 이상)"] if slow else []) + signals)
+            if app_n == 0:
+                head += " (직접 조회지만 앱 영향 신호 있음)"
             rows = slow or window
             body = report_block(f"  {now_str(tick_start)}~{now_str()} 사이 "
                                 + ("느린 쿼리:" if slow else "시간을 가장 많이 쓴 쿼리:"),

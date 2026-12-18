@@ -44,12 +44,15 @@ class WatchTest {
         Path p = Files.createDirectories(tmp.resolve("proj"));
         Files.write(p.resolve("AGENTS.md"), ("```bash\nexport INCIDENT_DB_CONTAINER=stylehub-perf-mysql\n"
                 + "export INCIDENT_DB_CNF=monitoring/.my.cnf   # 읽기 전용\nexport INCIDENT_DB_NAME=stylehub\n```\n"
-                + "지표: `PROM_URL=http://localhost:9090`\nexport INCIDENT_DB_HOST=(확인 필요)\n").getBytes(StandardCharsets.UTF_8));
+                + "지표: `PROM_URL=http://localhost:9090`\nexport INCIDENT_DB_HOST=(확인 필요)\n"
+                + "export WATCH_TARGETS=GET:/api/a=300,POST:/api/b=800\nexport WATCH_ERROR_RATE=1\n").getBytes(StandardCharsets.UTF_8));
         java.util.Map<String, String> env = AlertWatch.projectEnv(p);
         assertEquals("stylehub-perf-mysql", env.get("INCIDENT_DB_CONTAINER"));
         assertEquals(p.resolve("monitoring/.my.cnf").toString(), env.get("INCIDENT_DB_CNF"), "상대 경로는 프로젝트 기준");
         assertEquals("http://localhost:9090", env.get("PROM_URL"));
         assertNull(env.get("INCIDENT_DB_HOST"), "자리 표시는 건너뜀");
+        assertEquals("GET:/api/a=300,POST:/api/b=800", env.get("WATCH_TARGETS"));
+        assertEquals("1", env.get("WATCH_ERROR_RATE"));
     }
 
     @Test
