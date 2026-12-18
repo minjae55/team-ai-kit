@@ -77,6 +77,8 @@ public class WatchCommand extends Common implements Callable<Integer> {
     boolean noNotify;
 
     private static java.nio.channels.FileLock heldLock;
+    /** 분석이 끝난 뒤에도 감지를 건너뛸 시간: 분석의 마지막 쿼리가 다음 감시 간격 통계에 잡힐 수 있어서 */
+    static final long QUIET_AFTER_ANALYSIS_MS = 30_000;
 
     /** 테스트용: 서버가 뜨면 내려가는 래치 */
     static CountDownLatch startedForTest;
@@ -155,9 +157,15 @@ public class WatchCommand extends Common implements Callable<Integer> {
                 po.hours = hours;
                 po.python = python(env);
                 kit.core.SlowQueryPoller poller = new kit.core.SlowQueryPoller(po, AlertWatch.projectEnv(dir), line -> log(dir.getFileName() + " " + line));
+                // AI가 분석하며 DB에 낸 확인 쿼리가 다시 느린 쿼리로 감지되지 않게: 분석 중과 끝난 뒤 잠깐은 이 프로젝트 감지를 건너뛴다
+                java.util.concurrent.atomic.AtomicLong busyUntil = new java.util.concurrent.atomic.AtomicLong(0);
                 Thread t = new Thread(() -> {
                     try {
                         int code = poller.run(a -> {
+                            if (System.currentTimeMillis() < busyUntil.get()) {
+                                log("건너뜀 " + a.name + ": 분석 중이거나 방금 끝남 (AI가 분석하며 실행한 쿼리일 수 있음)");
+                                return;
+                            }
                             String skip = watch.admit(a, System.currentTimeMillis());
                             if (skip != null) {
                                 log("건너뜀 " + a.name + ": " + skip);
@@ -165,11 +173,14 @@ public class WatchCommand extends Common implements Callable<Integer> {
                             }
                             log("감지 → 분석 시작 " + a.name + " · " + dir.getFileName() + (dryRun ? " (연습 실행)" : ""));
                             watch.notifyDetected(a, dir);
+                            busyUntil.set(Long.MAX_VALUE);
                             worker.submit(() -> {
                                 try {
                                     log("분석 끝 " + a.name + " → " + watch.analyze(a, dir));
                                 } catch (Exception e) {
                                     log("분석 실패 " + a.name + ": " + e.getMessage());
+                                } finally {
+                                    busyUntil.set(System.currentTimeMillis() + QUIET_AFTER_ANALYSIS_MS);
                                 }
                             });
                         });

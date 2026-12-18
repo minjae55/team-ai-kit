@@ -269,7 +269,15 @@ public final class AlertWatch {
             pb.environment().putAll(projectEnv(project));   // 스킬 스크립트 접속 설정 (명령 앞에 붙이면 허용 목록에 안 맞음)
             pb.environment().put("PATH", withToolPaths(pb.environment().get("PATH"), env.home()));
             Process pr = pb.start();
-            if (!pr.waitFor(o.timeoutMinutes, TimeUnit.MINUTES)) {
+            Thread kill = new Thread(pr::destroy);   // kit watch --stop 으로 꺼지면 진행 중인 분석(claude)도 같이 끈다
+            Runtime.getRuntime().addShutdownHook(kill);
+            boolean finished = pr.waitFor(o.timeoutMinutes, TimeUnit.MINUTES);
+            try {
+                Runtime.getRuntime().removeShutdownHook(kill);
+            } catch (IllegalStateException shuttingDown) {
+                // 이미 끄는 중
+            }
+            if (!finished) {
                 pr.destroyForcibly();
                 result = "분석 시간 초과 (" + o.timeoutMinutes + "분)";
             } else {
@@ -392,9 +400,10 @@ public final class AlertWatch {
                 try (OutputStream os = c.getOutputStream()) {
                     os.write(JSON.writeValueAsBytes(body));
                 }
-                c.getResponseCode();
-            } catch (IOException ignored) {
-                // 웹훅 주소는 출력하지 않는다
+                int code = c.getResponseCode();
+                System.out.println("Slack 전송: " + (code == 200 ? "성공" : "실패 (HTTP " + code + ")"));   // 감시 기록에 남김
+            } catch (IOException e) {
+                System.out.println("Slack 전송 실패: " + e.getClass().getSimpleName());   // 웹훅 주소는 출력하지 않는다
             }
         }
     }
