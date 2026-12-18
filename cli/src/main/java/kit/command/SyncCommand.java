@@ -27,6 +27,9 @@ public class SyncCommand extends Common implements Callable<Integer> {
     @Option(names = "--if-older-than", description = "마지막 확인 후 이 시간이 지났을 때만 확인 (예: 6h, 30m)")
     String ifOlderThan;
 
+    @Option(names = "--after-update", hidden = true, description = "업데이트로 바뀐 새 kit이 마무리만 한다: 키트 훅 갱신, 세션 시작이면 느린 쿼리 자동 감시 켜기")
+    boolean afterUpdate;
+
     @Override
     public Integer call() throws Exception {
         // eval·트리거 시험이 띄운 AI 세션: 내 키트를 바꾸거나 요약을 섞지 않는다
@@ -35,6 +38,9 @@ public class SyncCommand extends Common implements Callable<Integer> {
         }
         if (quiet && System.getenv("KIT_EVAL_FIXTURES") != null) {
             return 0;
+        }
+        if (afterUpdate) {
+            return afterUpdate();
         }
         // 여러 AI 세션이 동시에 열리면 sync 가 겹쳐 돌아 설치 기록을 서로 덮어쓴다 → 하나만 돌게 잠근다
         FileChannel ch = null;
@@ -67,6 +73,64 @@ public class SyncCommand extends Common implements Callable<Integer> {
         }
     }
 
+    /** 새 kit으로 실행됐을 때: 이 버전이 넣는 훅을 마저 넣고, 세션 시작 훅에서 불렸으면 지금 프로젝트의 자동 감시도 켠다 */
+    private Integer afterUpdate() {
+        try {
+            kit.core.ClaudeHooks hooks = new kit.core.ClaudeHooks(env());
+            if (hooks.enabled() && !hooks.upToDate()) {
+                hooks.enable();
+            }
+            String dir = System.getenv("CLAUDE_PROJECT_DIR");
+            if (quiet && !background && hooks.enabled() && dir != null && !dir.isEmpty()
+                    && WatchCommand.watchable(java.nio.file.Paths.get(dir))) {
+                return new picocli.CommandLine(new kit.KitCommand()).execute("--home", env().home().toString(), "--repo", env().repoUrl(),
+                        "watch", "--auto", "--project", dir);
+            }
+        } catch (Exception ignored) {
+            // 마무리 실패는 세션을 방해하지 않는다 (다음 sync 때 다시)
+        }
+        return 0;
+    }
+
+    /** sync 가 kit.jar 를 새 버전으로 바꿨으면, 새 kit으로 마무리를 한 번 더 돌린다 (지금 돌고 있는 옛 kit은 새 훅·기능을 모른다) */
+    private void runNewKit() {
+        java.nio.file.Path jar = env().kitDir().resolve("bin").resolve("kit.jar");
+        String running = kit.KitCommand.class.getPackage().getImplementationVersion();
+        String installed = kit.core.SelfUpdate.jarVersion(jar);
+        if (running == null || installed == null || running.equals(installed)) {
+            return;
+        }
+        try {
+            java.util.List<String> cmd = new java.util.ArrayList<String>(java.util.Arrays.asList(
+                    java.nio.file.Paths.get(System.getProperty("java.home"), "bin", "java").toString(), "-jar", jar.toString(),
+                    "--home", env().home().toString(), "--repo", env().repoUrl(), "sync", "--after-update"));
+            if (quiet) {
+                cmd.add("--quiet");
+            }
+            if (background) {
+                cmd.add("--background");
+            }
+            Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+            p.getOutputStream().close();
+            String out = new String(readAll(p.getInputStream()), java.nio.charset.StandardCharsets.UTF_8).trim();
+            if (p.waitFor(30, java.util.concurrent.TimeUnit.SECONDS) && !out.isEmpty() && !background) {
+                stdout.println(out);   // 예: "[팀 AI 키트] 느린 쿼리 자동 감시를 켰어요"
+            }
+        } catch (Exception ignored) {
+            // 다음 sync 때 새 kit이 마저 한다
+        }
+    }
+
+    private static byte[] readAll(java.io.InputStream in) throws IOException {
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            b.write(buf, 0, n);
+        }
+        return b.toByteArray();
+    }
+
     private Integer sync() throws Exception {
         SyncService.Options o = new SyncService.Options();
         o.dryRun = dryRun;
@@ -91,6 +155,7 @@ public class SyncCommand extends Common implements Callable<Integer> {
                 } catch (Exception ignored) {
                     // 훅 갱신 실패는 sync 를 막지 않는다
                 }
+                runNewKit();
             }
             if (quiet && !background && !dryRun) {
                 // 예약 작업이 먼저 받아 둔 업데이트 알림을 이 세션에 전한다

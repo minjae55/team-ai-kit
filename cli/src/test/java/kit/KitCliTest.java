@@ -675,6 +675,22 @@ class KitCliTest {
     }
 
     @Test
+    void 업데이트로_바뀐_새_kit은_after_update로_훅을_바로_갱신한다() throws IOException {
+        assertEquals(0, kit("install"));
+        Path settings = home.resolve(".claude/settings.json");
+        String kitBin = home.resolve(".kit/bin/kit").toString().replace('\\', '/');
+        write(settings, "{\"hooks\":{"
+                + "\"SessionStart\":[{\"matcher\":\"startup\",\"hooks\":[{\"type\":\"command\",\"command\":\"'" + kitBin + "' sync --quiet\"}]}],"
+                + "\"PostToolUse\":[{\"matcher\":\"Skill\",\"hooks\":[{\"type\":\"command\",\"command\":\"'" + kitBin + "' track\"}]}]}}");
+        assertEquals(0, kit("sync", "--after-update", "--quiet"));
+        assertTrue(ManagedBlock.read(settings).contains("watch --auto"), "업데이트 직후 새 kit이 감시 훅을 넣음");
+
+        write(settings, "{\"theme\":\"dark\"}");
+        assertEquals(0, kit("sync", "--after-update", "--quiet"));
+        assertFalse(ManagedBlock.read(settings).contains("watch --auto"), "auto 를 안 켠 사람은 건드리지 않음");
+    }
+
+    @Test
     void track_records_skill_use_silently_and_ignores_non_team_commands() throws IOException {
         assertEquals(0, kit("install"));
         java.io.InputStream realIn = System.in;
