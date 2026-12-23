@@ -66,7 +66,7 @@ public final class SessionLog {
                             continue;
                         }
                         Session s = parse(f);
-                        if (s.start != null && s.prompts > 0) {
+                        if (s.start != null && s.prompts > 0 && !byKit(s.firstPrompt)) {
                             out.add(s);
                         }
                     }
@@ -75,6 +75,12 @@ public final class SessionLog {
         }
         out.sort((a, b) -> b.start.compareTo(a.start));
         return out;
+    }
+
+    /** 키트가 뒤에서 띄운 AI 대화(푸시 자동 리뷰, 자동 감시 분석)는 사람의 활동이 아니다: 사용 통계·스킬 후보에서 뺀다 */
+    static boolean byKit(String firstPrompt) {
+        return firstPrompt.startsWith("이번 푸시의 커밋들을 리뷰해 줘")
+                || (firstPrompt.startsWith("(현재 시각:") && firstPrompt.contains("아래 알림이 방금 왔다"));
     }
 
     static Session parse(Path file) throws IOException {
