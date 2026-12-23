@@ -34,6 +34,7 @@ kit propose             # 스킬 제안 이슈 올리기
 kit auto on             # 자동 업데이트(6시간마다, 운영체제 예약 작업) + 사용 기록(Claude Code 훅) 켜기
 kit rollback            # 업데이트 후 문제가 생기면 직전 버전으로 (해제: kit unpin)
 kit init                # 지금 프로젝트의 AI 작업 지침(AGENTS.md) 초안 만들기
+kit init --team         # 팀 프로젝트 시작용: 푸시 자동 리뷰, 기능 폴더별 담당 표, 실행법, 팀 규칙, 커밋 규칙까지 (첫 회의에서 (이름)과 규칙을 채워 PR로)
 kit export              # 웹 AI에 올릴 스킬 묶음 만들기
 kit watch --project <폴더>   # 알림을 받아 자동으로 원인 분석 (아래 참고). 느린 쿼리 자동 감시는 세션을 열 때 저절로 켜짐
 kit uninstall           # 키트가 설치한 것만 제거

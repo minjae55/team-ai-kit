@@ -122,6 +122,29 @@ class KitCliTest {
     }
 
     @Test
+    void 팀_시작_초안은_자동_리뷰와_기능_폴더별_담당_표와_팀_규칙을_넣는다() throws IOException {
+        Path p = Files.createDirectories(tmp.resolve("teamproj"));
+        for (String m : new String[]{"order", "product", "user"}) {
+            Files.createDirectories(p.resolve("src/main/java/com/acme/shop/domain/" + m));
+        }
+        Files.createDirectories(p.resolve("src/main/java/com/acme/shop/global"));
+        write(p.resolve("gradlew"), "#!/bin/sh\n");
+        write(p.resolve("frontend/package.json"), "{\"scripts\":{\"dev\":\"vite\"}}\n");
+        assertEquals(0, kit("init", "--team", "--dir", p.toString()));
+        String a = new String(Files.readAllBytes(p.resolve("AGENTS.md")), StandardCharsets.UTF_8);
+        assertTrue(a.matches("(?s).*KIT_REVIEW\\s*=\\s*push.*"), "팀원 모두 자동 리뷰");
+        assertTrue(a.contains("기능 폴더: `src/main/java/com/acme/shop/domain/`"), a);
+        assertTrue(a.contains("| `order/` | (확인 필요) | (이름) |") && a.contains("| `frontend/` |"), a);
+        assertFalse(a.contains("`global/`"), "domain 아래 기능만");
+        assertTrue(a.contains("./gradlew test") && a.contains("npm run dev"), a);
+        assertTrue(a.contains("## 팀 규칙") && a.contains("@Transactional 안에서") && !a.contains("## 규칙\n"), a);
+
+        assertEquals(0, kit("rule", "--add", "Controller에 @Valid를 붙인다", "--why", "검증 누락", "--project", p.toString()));
+        a = new String(Files.readAllBytes(p.resolve("AGENTS.md")), StandardCharsets.UTF_8);
+        assertTrue(a.indexOf("@Valid") > a.indexOf("## 팀 규칙") && a.indexOf("@Valid") < a.indexOf("## 커밋과 PR"), "교정 규칙은 팀 규칙 절에 들어감");
+    }
+
+    @Test
     void init_creates_guides_and_keeps_existing_guides_on_a_second_run() throws IOException {
         Path project = Files.createDirectory(tmp.resolve("project"));
         Path agents = project.resolve("AGENTS.md");

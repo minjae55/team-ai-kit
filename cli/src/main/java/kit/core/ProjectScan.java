@@ -192,6 +192,114 @@ public final class ProjectScan {
         return new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
     }
 
+    /** 팀 프로젝트 시작용 초안: 기본 초안 + 자동 리뷰, 담당 표, 실행, 팀 규칙, 커밋 (kit init --team) */
+    public String teamDraft(Path dir) throws IOException {
+        String base = draft();
+        StringBuilder head = new StringBuilder();
+        head.append("KIT_REVIEW=push   <!-- 팀원 모두 푸시할 때 자동 코드 리뷰 (끄려면 이 줄을 지움) -->\n\n");
+        head.append("## 담당\n| 경로 | 내용 | 담당 |\n|---|---|---|\n");
+        List<String> mods = modules(dir);
+        String common = "";
+        List<String> backendMods = new ArrayList<String>();
+        for (String m : mods) {
+            if (m.contains("src/main/java/")) {
+                backendMods.add(m);
+            }
+        }
+        if (backendMods.size() >= 2) {
+            String first = backendMods.get(0);
+            common = first.substring(0, first.substring(0, first.length() - 1).lastIndexOf('/') + 1);
+            head.insert(head.indexOf("| 경로 |"), "기능 폴더: `" + common + "`\n\n");
+        }
+        if (mods.isEmpty()) {
+            head.append("| (확인 필요: 기능 폴더) | | (이름) |\n");
+        }
+        for (String m : mods) {
+            head.append("| `").append(!common.isEmpty() && m.startsWith(common) ? m.substring(common.length()) : m).append("` | (확인 필요) | (이름) |\n");
+        }
+        head.append("\nAI는 이 표로 \"누가 맡은 코드인지\" 안다. 남의 담당 코드를 크게 바꿀 때는 먼저 알린다\n\n");
+        head.append("## 실행\n");
+        Path backend = Files.isDirectory(dir.resolve("backend")) ? dir.resolve("backend") : dir;
+        String pre = backend.equals(dir) ? "" : "cd backend && ";
+        if (Files.exists(backend.resolve("gradlew"))) {
+            head.append("- 백엔드: `").append(pre).append("./gradlew bootRun` · 테스트: `").append(pre).append("./gradlew test`\n");
+        } else if (Files.exists(backend.resolve("mvnw"))) {
+            head.append("- 백엔드: `").append(pre).append("./mvnw spring-boot:run` · 테스트: `").append(pre).append("./mvnw test`\n");
+        } else {
+            head.append("- 백엔드: (확인 필요) · 테스트: (확인 필요)\n");
+        }
+        for (String f : new String[]{"frontend", "web", "client"}) {
+            String pkg = read(dir.resolve(f).resolve("package.json"));
+            if (!pkg.isEmpty()) {
+                head.append("- 프론트: `cd ").append(f).append(" && npm run ").append(pkg.contains("\"dev\"") ? "dev" : "start").append("`\n");
+            }
+        }
+        head.append("- 바꾼 뒤에는 관련 테스트를 돌리고 결과(통과·실패 수)를 남긴다\n\n");
+
+        String rules = "## 팀 규칙\n"
+                + "- 분석할 때는 읽기만 한다. 재시작, 배포, 설정 변경, DB 쓰기·DDL은 사람이 승인한 뒤에만 한다\n"
+                + "- 비밀값 파일(.env, 접속 정보 파일, *-local 설정)은 열지 않는다\n"
+                + "- 컨트롤러는 DTO만 받고 돌려준다. 엔티티를 응답으로 내보내지 않는다\n"
+                + "- 예외는 공통 예외(에러 코드)로 던지고 전역 예외 처리기에서 응답한다 (확인 필요: 클래스 이름)\n"
+                + "- 외부 API 호출(결제·메일 등)을 @Transactional 안에서 하지 않는다\n"
+                + "- 로그는 @Slf4j 로거만 쓴다. System.out 금지\n"
+                + "<!-- 팀이 합의한 것만 남기고 3~5개로 줄인다. AI 교정에서 나온 규칙은 kit rule 이 여기에 한 줄씩 더한다(PR로 팀 검토) -->\n\n"
+                + "## 커밋과 PR\n"
+                + "- 한글 Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`), 본문은 불릿\n"
+                + "- PR은 팀원 1명 이상 리뷰 후 병합. 자동 리뷰 지적은 PR 설명에 고쳤는지 적는다\n\n";
+        String oldRules = "## 규칙\n- 분석할 때는 읽기만 한다. 재시작, 배포, 설정 변경, DB 쓰기·DDL은 사람이 승인한 뒤에만 한다\n- 비밀값 파일(.env, 접속 정보 파일, *-local 설정)은 열지 않는다\n\n";
+        String out = base.contains(oldRules) ? base.replace(oldRules, rules) : base + "\n" + rules;
+        int at = out.indexOf("## 구성");
+        return at < 0 ? head + out : out.substring(0, at) + head + out.substring(at);
+    }
+
+    /** 기능 폴더: src/main/java 아래에서 처음으로 갈라지는(하위 폴더가 2개 이상인) 패키지의 하위 폴더 */
+    static List<String> modules(Path dir) throws IOException {
+        List<String> out = new ArrayList<String>();
+        Path backend = Files.isDirectory(dir.resolve("backend")) ? dir.resolve("backend") : dir;
+        Path p = backend.resolve("src/main/java");
+        for (int depth = 0; depth < 8 && Files.isDirectory(p); depth++) {
+            List<Path> subs = new ArrayList<Path>();
+            try (DirectoryStream<Path> ds = Files.newDirectoryStream(p)) {
+                for (Path c : ds) {
+                    if (Files.isDirectory(c)) {
+                        subs.add(c);
+                    }
+                }
+            }
+            java.util.Collections.sort(subs);
+            Path domain = null;
+            for (Path c : subs) {
+                if (c.getFileName().toString().equals("domain")) {
+                    domain = c;
+                }
+            }
+            if (domain != null && depth > 0) {
+                p = domain;   // com.x.domain.order 처럼 domain 아래에 기능이 있는 구조
+                continue;
+            }
+            if (subs.size() >= 2) {
+                for (Path c : subs) {
+                    out.add(dir.relativize(c).toString().replace('\\', '/') + "/");
+                    if (out.size() >= 30) {
+                        break;
+                    }
+                }
+                break;
+            }
+            if (subs.isEmpty()) {
+                break;
+            }
+            p = subs.get(0);
+        }
+        for (String f : new String[]{"frontend", "web", "client"}) {
+            if (Files.isRegularFile(dir.resolve(f).resolve("package.json"))) {
+                out.add(f + "/");
+            }
+        }
+        return out;
+    }
+
     /** AGENTS.md 초안 */
     public String draft() {
         Map<String, String> todo = new LinkedHashMap<String, String>();
