@@ -18,6 +18,8 @@ import java.util.Iterator;
  *   설정이 없는 프로젝트에서는 java 를 띄우지 않게 셸(grep)에서 바로 끝낸다
  * - PostToolUse(Skill): kit track  → AI가 스킬을 쓰면 사용 기록
  * - UserPromptExpansion: kit track  → 사람이 /스킬이름 으로 직접 부르면 사용 기록 (Skill 도구를 거치지 않아서 따로 받음)
+ * - SessionStart(startup): kit review --auto  → 프로젝트 AGENTS.md에 KIT_REVIEW=push 가 있으면 그 저장소에 푸시 때 자동 리뷰 훅을 넣음.
+ * - UserPromptSubmit: kit review --notes  → 뒤에서 끝난 푸시 리뷰에 문제가 있으면 다음 대화 맨 앞에 알림 (결과 파일이 있을 때만 kit 실행).
  * - UserPromptSubmit: kit recap --hook  → 대화가 길게 이어져도 몇 시간에 한 번 지난 7일 사용 요약을 AI 맥락에 넣음.
  *   매 요청마다 java 를 띄우지 않게, 표시 파일이 최근이면 셸에서 바로 끝낸다
  * 다른 설정과 사람이 만든 훅은 건드리지 않고, 처음 바꾸기 전에 settings.json.kit-backup 으로 백업한다.
@@ -50,13 +52,25 @@ public final class ClaudeHooks {
     /** 켜져 있는데 이 버전이 넣는 훅 일부가 빠져 있으면 false (옛 버전에서 켠 경우) */
     public boolean upToDate() throws IOException {
         JsonNode hooks = read().path("hooks");
-        return containsKit(hooks.path("UserPromptSubmit")) && hooks.path("SessionStart").toString().contains("watch --auto");
+        return containsKit(hooks.path("UserPromptSubmit")) && hooks.path("SessionStart").toString().contains("watch --auto")
+                && hooks.path("SessionStart").toString().contains("review --auto") && hooks.path("UserPromptSubmit").toString().contains("review --notes");
     }
 
     String watchCommand() {
         String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
         return "grep -qsE 'PROM_URL=|INCIDENT_DB_' " + dir + "/AGENTS.md " + dir + "/CLAUDE.md && '" + kit() + "' watch --auto --project "
                 + dir + " 2>/dev/null || true";
+    }
+
+    String reviewCommand() {
+        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
+        return "grep -qsE 'KIT_REVIEW *= *push' " + dir + "/AGENTS.md " + dir + "/CLAUDE.md && '" + kit() + "' review --auto --project "
+                + dir + " 2>/dev/null || true";
+    }
+
+    String reviewNotesCommand() {
+        String pending = env.kitDir().resolve("reviews").resolve("pending").toString().replace('\\', '/');
+        return "[ ! -s '" + pending + "' ] || '" + kit() + "' review --notes 2>/dev/null || true";
     }
 
     String recapCommand() {
@@ -72,9 +86,11 @@ public final class ClaudeHooks {
         // 키트가 없거나 실패해도 세션을 방해하지 않도록: 오류는 버리고 항상 0으로 끝낸다
         add(hooks, "SessionStart", "startup", "'" + kit() + "' sync --quiet --if-older-than 6h 2>/dev/null || true", 60);
         add(hooks, "SessionStart", "startup", watchCommand(), 15);
+        add(hooks, "SessionStart", "startup", reviewCommand(), 15);
         add(hooks, "PostToolUse", "Skill", "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptExpansion", null, "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptSubmit", null, recapCommand(), 15);
+        add(hooks, "UserPromptSubmit", null, reviewNotesCommand(), 15);
         write(root);
     }
 

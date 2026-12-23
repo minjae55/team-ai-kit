@@ -690,6 +690,87 @@ class KitCliTest {
         assertFalse(ManagedBlock.read(settings).contains("watch --auto"), "auto 를 안 켠 사람은 건드리지 않음");
     }
 
+    static String gitRun(Path dir, String... args) throws Exception {
+        java.util.List<String> cmd = new java.util.ArrayList<String>(java.util.Arrays.asList("git", "-c", "user.name=t", "-c", "user.email=t@t"));
+        cmd.addAll(java.util.Arrays.asList(args));
+        Process p = new ProcessBuilder(cmd).directory(dir.toFile()).redirectErrorStream(true).start();
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = p.getInputStream().read(buf)) > 0) {
+            b.write(buf, 0, n);
+        }
+        String out = new String(b.toByteArray(), java.nio.charset.StandardCharsets.UTF_8).trim();
+        assertEquals(0, p.waitFor(), out);
+        return out;
+    }
+
+    @Test
+    void 팀_AGENTS에_KIT_REVIEW가_있으면_푸시_자동_리뷰_훅을_넣고_다른_훅은_건드리지_않는다() throws Exception {
+        Path repo = Files.createDirectories(home.resolve("proj"));
+        gitRun(repo, "init", "-q");
+        assertEquals(0, kit("review", "--auto", "--project", repo.toString()));
+        assertFalse(Files.exists(repo.resolve(".git/hooks/pre-push")), "KIT_REVIEW 없으면 안 넣음");
+
+        write(repo.resolve("AGENTS.md"), "# 팀 규칙\nKIT_REVIEW=push\n");
+        assertEquals(0, kit("review", "--auto", "--project", repo.toString()));
+        assertTrue(output().contains("자동 코드 리뷰가 켜졌어요"), output());
+        String hook = new String(Files.readAllBytes(repo.resolve(".git/hooks/pre-push")), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(hook.contains("review --from-hook") && hook.contains("exit 0"), "푸시를 막지 않는 훅");
+
+        assertEquals(0, kit("review", "--uninstall", "--project", repo.toString()));
+        assertFalse(Files.exists(repo.resolve(".git/hooks/pre-push")));
+        assertEquals(0, kit("review", "--auto", "--project", repo.toString()));
+        assertFalse(Files.exists(repo.resolve(".git/hooks/pre-push")), "사람이 끈 저장소는 세션을 열어도 다시 안 켬");
+
+        write(repo.resolve(".git/hooks/pre-push"), "#!/bin/sh\nnpm test\n");
+        assertEquals(1, kit("review", "--install", "--project", repo.toString()));
+        assertTrue(output().contains("다른 pre-push 훅"), output());
+        assertTrue(new String(Files.readAllBytes(repo.resolve(".git/hooks/pre-push")), java.nio.charset.StandardCharsets.UTF_8).contains("npm test"), "기존 훅 보존");
+    }
+
+    @Test
+    void 푸시_리뷰는_바뀐_커밋만_뒤에서_리뷰하고_문제는_다음_대화에_한_번만_알린다() throws Exception {
+        Path repo = Files.createDirectories(home.resolve("app"));
+        gitRun(repo, "init", "-q", "-b", "main");
+        write(repo.resolve("A.java"), "class A {}\n");
+        gitRun(repo, "add", "-A");
+        gitRun(repo, "commit", "-qm", "init");
+        String base = gitRun(repo, "rev-parse", "HEAD");
+        write(repo.resolve("B.java"), "class B {}\n");
+        gitRun(repo, "add", "-A");
+        gitRun(repo, "commit", "-qm", "b");
+        String head = gitRun(repo, "rev-parse", "HEAD");
+
+        assertEquals(0, kit("review", "--dry-run", "--run", base + ".." + head, "--project", repo.toString()));
+        Path reviews = home.resolve(".kit/reviews");
+        String log = new String(Files.readAllBytes(reviews.resolve("review.log")), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(log.contains("리뷰 끝: 문제 0건"), log);
+        try (java.util.stream.Stream<Path> s = Files.list(reviews)) {
+            String doc = new String(Files.readAllBytes(s.filter(f -> f.toString().endsWith(".md")).findFirst().get()), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(doc.contains("범위 " + base + ".." + head) && doc.contains("+class B {}") && doc.contains("1줄"), "diff를 직접 넣어 AI가 다시 뽑지 않게: " + doc);
+        }
+        assertEquals(0, kit("review", "--dry-run", "--run", base + ".." + head, "--project", repo.toString()));
+        assertEquals(1, Files.readAllLines(reviews.resolve("seen")).size(), "같은 커밋은 다시 리뷰 안 함");
+
+        write(repo.resolve("README.md"), "# 문서만\n");
+        gitRun(repo, "add", "-A");
+        gitRun(repo, "commit", "-qm", "docs");
+        assertEquals(0, kit("review", "--dry-run", "--run", head + ".." + gitRun(repo, "rev-parse", "HEAD"), "--project", repo.toString()));
+        assertEquals(1, Files.readAllLines(reviews.resolve("seen")).size(), "문서만 바뀐 푸시는 AI를 부르지 않음");
+
+        write(reviews.resolve("pending"), "[팀 AI 키트] 푸시 자동 리뷰(app, main): 확인된 문제 2건.\n");
+        assertEquals(0, kit("review", "--notes"));
+        assertTrue(output().contains("확인된 문제 2건"), output());
+        captured.reset();
+        assertEquals(0, kit("review", "--notes"));
+        assertFalse(output().contains("확인된 문제 2건"), "한 번만 알림");
+
+        assertEquals(4, kit.command.ReviewCommandTestHook.issues("…\nKIT_REVIEW_ISSUES=4"));
+        assertEquals(-1, kit.command.ReviewCommandTestHook.issues("형식 없는 답"));
+        assertEquals(12, kit.command.ReviewCommandTestHook.changedLines(" 2 files changed, 10 insertions(+), 2 deletions(-)"));
+    }
+
     @Test
     void track_records_skill_use_silently_and_ignores_non_team_commands() throws IOException {
         assertEquals(0, kit("install"));

@@ -298,7 +298,7 @@ public final class AlertWatch {
         return outFile;
     }
 
-    static JsonNode lastJson(String raw) {
+    public static JsonNode lastJson(String raw) {
         try {
             JsonNode whole = JSON.readTree(raw.trim());   // --output-format json 은 보통 한 덩어리
             if (whole != null && whole.has("result")) {
