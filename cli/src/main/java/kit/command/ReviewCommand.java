@@ -460,8 +460,8 @@ public class ReviewCommand extends Common implements Callable<Integer> {
         return 0;
     }
 
-    private static void desktop(String title, String msg) {
-        if (!System.getProperty("os.name", "").toLowerCase().contains("mac")) {
+    private void desktop(String title, String msg) {
+        if (dryRun || !System.getProperty("os.name", "").toLowerCase().contains("mac")) {   // 연습 실행(테스트)은 알림을 띄우지 않는다
             return;
         }
         String m = msg.replace("\"", "'").replace("\\", "/").replace("\n", " ");

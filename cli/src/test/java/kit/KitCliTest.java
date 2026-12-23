@@ -772,6 +772,31 @@ class KitCliTest {
     }
 
     @Test
+    void 승인한_팀_규칙은_AGENTS의_규칙_절_끝에_한_번만_들어간다() throws Exception {
+        Path repo = Files.createDirectories(home.resolve("team"));
+        gitRun(repo, "init", "-q");
+        write(repo.resolve("AGENTS.md"), "# 주문\n\n## 팀 규칙\n- 응답은 ApiResponse로 감싼다\n\n## 구성\n- MySQL\n");
+        assertEquals(0, kit("rule", "--add", "예외를 catch해서 삼키지 않는다", "--why", "실패가 성공으로 응답됨", "--project", repo.toString()));
+        java.util.List<String> lines = Files.readAllLines(repo.resolve("AGENTS.md"));
+        assertEquals("- 예외를 catch해서 삼키지 않는다 (이유: 실패가 성공으로 응답됨)", lines.get(4), "규칙 절 마지막 줄 다음");
+        assertEquals("## 구성", lines.get(6), "다른 절은 그대로");
+        assertTrue(output().contains("AGENTS.md:5"), output());
+
+        captured.reset();
+        assertEquals(0, kit("rule", "--add", "- 예외를 catch 해서 삼키지 않는다.", "--project", repo.toString()));
+        assertTrue(output().contains("이미 있는 규칙"), "띄어쓰기·마침표만 다른 같은 규칙은 다시 안 넣음");
+        assertEquals(lines.size(), Files.readAllLines(repo.resolve("AGENTS.md")).size());
+
+        Path bare = Files.createDirectories(home.resolve("bare"));
+        gitRun(bare, "init", "-q");
+        write(bare.resolve("CLAUDE.md"), "# 프로젝트\n설명\n");
+        assertEquals(0, kit("rule", "--add", "DTO는 record로 만든다", "--project", bare.toString()));
+        String c = new String(Files.readAllBytes(bare.resolve("CLAUDE.md")), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(c.endsWith("## 팀 규칙\n- DTO는 record로 만든다\n"), "AGENTS.md 없고 규칙 절도 없으면 CLAUDE.md 끝에 절을 만듦: " + c);
+        assertFalse(Files.exists(bare.resolve("AGENTS.md")));
+    }
+
+    @Test
     void track_records_skill_use_silently_and_ignores_non_team_commands() throws IOException {
         assertEquals(0, kit("install"));
         java.io.InputStream realIn = System.in;
