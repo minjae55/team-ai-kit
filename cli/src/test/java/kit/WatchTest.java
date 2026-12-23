@@ -239,6 +239,22 @@ class WatchTest {
     }
 
     @Test
+    void 항목_형식_알림은_키트가_짧고_일정한_모양으로_그린다() {
+        kit.core.AlertWatch.Alert a = new kit.core.AlertWatch.Alert();
+        a.name = "느린 쿼리";
+        a.project = "stylehub";
+        String r = "분석…\n\n```alert\n등급: ⚠️ 확인 필요\n제목: 주문 조회가 인덱스를 못 탐\n무슨 일: 주문 수 조회가 평균 0.5초 걸렸어요\n"
+                + "원인: 날짜 칼럼을 함수로 감싸 인덱스를 못 써요\n영향: 없음\n할 일: 범위 조건으로 바꾸세요\n수치: 5회 · 평균 512ms · 690만 행 검사\n"
+                + "확인 못 함: 없음\n```\n";
+        assertEquals("⚠️ *확인 필요* · 주문 조회가 인덱스를 못 탐  _12:00 · stylehub_\n\n"
+                + "• *무슨 일*  주문 수 조회가 평균 0.5초 걸렸어요\n• *원인*  날짜 칼럼을 함수로 감싸 인덱스를 못 써요\n"
+                + "• *영향*  없음\n• *할 일*  범위 조건으로 바꾸세요\n\n📊 5회 · 평균 512ms · 690만 행 검사\n\n_전체 분석: ~/.kit/alerts/_",
+                kit.core.AlertWatch.slackText(a, r, "12:00"), "확인 못 함이 없음이면 줄을 뺌");
+        assertEquals("🚨", kit.core.AlertWatch.slackText(a, r.replace("⚠️ 확인 필요", "조치 필요"), "12:00").substring(0, 2));
+        assertTrue(kit.core.AlertWatch.slackText(a, r.replace("⚠️ 확인 필요", "조치 불필요"), "12:00").startsWith("ℹ️ *조치 불필요*"));
+    }
+
+    @Test
     void slack_falls_back_to_three_line_summary_without_alert_block() {
         kit.core.AlertWatch.Alert a = new kit.core.AlertWatch.Alert();
         a.name = "느린 쿼리";

@@ -215,11 +215,46 @@ public final class AlertWatch {
 
     static final String ALERT_FENCE = "```alert";
 
-    static final String ALERT_FORMAT = "분석을 마치면 답변 맨 끝에 사람에게 보낼 알림 메시지를 " + ALERT_FENCE + " 코드 블록으로 붙여. 형식:\n"
-            + "- 첫 줄: `ℹ️ 조치 불필요` / `⚠️ 확인 필요` / `🚨 조치 필요` 중 하나 · 한 줄 결론 (시각 KST)\n"
-            + "- 빈 줄 뒤 `📝 설명`, 다음 줄부터 2~3문장: 무슨 일이었는지, 왜 그런지, 서비스 영향과 할 일. 낯선 용어는 괄호로 뜻을 붙인다\n"
-            + "- 빈 줄 뒤 라벨 줄(라벨과 내용 사이 공백 두 칸, 줄마다 한 줄): 무엇, 원인, 수치, 근거, 조치, 누가(확인 못 한 것). 해당 없는 라벨은 뺀다\n"
-            + "- 전체 분석 경로 줄은 넣지 않는다";
+    static final String ALERT_FORMAT = "분석을 마치면 답변 맨 끝에 사람에게 보낼 알림을 " + ALERT_FENCE + " 코드 블록으로 붙여. "
+            + "줄마다 `항목: 내용` 한 줄씩, 이 순서로 (해당 없는 선택 항목은 줄을 뺀다):\n"
+            + "등급: 조치 불필요 / 확인 필요 / 조치 필요 중 하나\n"
+            + "제목: 무슨 일인지 25자 이내 (예: 주문 조회가 인덱스를 못 탐)\n"
+            + "무슨 일: 언제 무엇이 느려졌는지\n"
+            + "원인: 왜 그런지\n"
+            + "영향: 사용자·서비스에 미친 영향 (없으면 없음)\n"
+            + "할 일: 사람이 할 일 (없으면 없음. DB 변경·재시작은 끝에 '승인 필요')\n"
+            + "수치: 핵심 숫자 2~3개를 ' · '로 이어서, 단위 포함 (선택)\n"
+            + "위치: API·메서드·파일:줄 (선택)\n"
+            + "확인 못 함: 확인하지 못한 것 (선택)\n"
+            + "쓰는 법: 해요체로, 한 줄에 한 가지만 60자 이내로, 처음 보는 팀원도 바로 이해할 쉬운 말로 쓴다. "
+            + "전문 용어는 꼭 필요할 때만 쓰고 괄호 풀이는 붙이지 않는다. 시각은 넣지 않는다 (키트가 붙인다)";
+
+    static final String[] ALERT_KEYS = {"등급", "제목", "무슨 일", "원인", "영향", "할 일", "수치", "위치", "확인 못 함"};
+
+    /** 알림 블록의 `항목: 내용` 줄을 읽는다 (등급·제목이 없으면 빈 맵: 옛 형식) */
+    public static Map<String, String> alertFields(String msg) {
+        Map<String, String> f = new java.util.LinkedHashMap<String, String>();
+        for (String line : msg.split("\n")) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\s*[-*•]?\\s*\\**([가-힣 ]+?)\\**\\s*[:：]\\s*(.+)$").matcher(line);
+            if (m.find()) {
+                String k = m.group(1).trim();
+                for (String want : ALERT_KEYS) {
+                    if (want.equals(k) && !f.containsKey(k)) {
+                        f.put(k, m.group(2).trim());
+                    }
+                }
+            }
+        }
+        return f.containsKey("등급") && f.containsKey("제목") ? f : new java.util.LinkedHashMap<String, String>();
+    }
+
+    static String gradeEmoji(String grade) {
+        return grade.contains("조치 필요") && !grade.contains("불필요") ? "🚨" : grade.contains("확인") ? "⚠️" : "ℹ️";
+    }
+
+    static boolean none(String v) {
+        return v == null || v.isEmpty() || v.matches("^(없음|없어요|해당 없음)[.]?$");
+    }
 
     /** AI가 붙인 알림 메시지 블록 (없으면 빈 문자열) */
     public static String alertMessage(String result) {
@@ -234,7 +269,33 @@ public final class AlertWatch {
 
     /** Slack 본문: 알림 메시지 블록이 있으면 그대로, 없으면 원인·3줄 요약 */
     public static String slackText(Alert a, String result) {
+        return slackText(a, result, new SimpleDateFormat("HH:mm").format(new Date()));
+    }
+
+    public static String slackText(Alert a, String result, String time) {
         String msg = alertMessage(result);
+        Map<String, String> f = alertFields(msg);
+        if (!f.isEmpty()) {   // 항목 형식: 모양은 키트가 일정하게 그린다
+            String g = f.get("등급");
+            StringBuilder b = new StringBuilder();
+            b.append(gradeEmoji(g)).append(" *").append(g.replaceAll("^[^가-힣]+", "")).append("* · ").append(f.get("제목"))
+                    .append("  _").append(time).append(a.project != null ? " · " + a.project : "").append("_\n\n");
+            for (String k : new String[]{"무슨 일", "원인", "영향", "할 일"}) {
+                if (f.containsKey(k)) {
+                    b.append("• *").append(k).append("*  ").append(f.get(k)).append('\n');
+                }
+            }
+            if (f.containsKey("수치")) {
+                b.append("\n📊 ").append(f.get("수치"));
+            }
+            if (f.containsKey("위치")) {
+                b.append("\n📍 ").append(f.get("위치"));
+            }
+            if (f.containsKey("확인 못 함") && !none(f.get("확인 못 함"))) {
+                b.append("\n❔ 확인 못 함: ").append(f.get("확인 못 함"));
+            }
+            return b.toString().trim() + "\n\n_전체 분석: ~/.kit/alerts/_";
+        }
         if (!msg.isEmpty()) {
             int nl = msg.indexOf('\n');
             String head = nl < 0 ? msg : msg.substring(0, nl);
@@ -387,7 +448,14 @@ public final class AlertWatch {
 
     private void notifyAll(Alert a, String result, Path file) {
         String msg = alertMessage(result);
-        desktop("kit 자동 분석: " + a.name, msg.isEmpty() ? summary(result) : msg);
+        Map<String, String> f = alertFields(msg);
+        if (!f.isEmpty()) {   // 맥 알림은 짧게: 제목 + 무슨 일 → 할 일
+            String todo = f.get("할 일");
+            desktop("kit " + gradeEmoji(f.get("등급")) + " " + f.get("제목"),
+                    (f.containsKey("무슨 일") ? f.get("무슨 일") : "") + (none(todo) ? "" : " → " + todo));
+        } else {
+            desktop("kit 자동 분석: " + a.name, msg.isEmpty() ? summary(result) : msg);
+        }
         if (o.slackWebhookFile != null) {
             try {
                 String url = new String(Files.readAllBytes(o.slackWebhookFile), StandardCharsets.UTF_8).trim();
