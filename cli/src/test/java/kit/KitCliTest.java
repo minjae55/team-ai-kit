@@ -122,6 +122,68 @@ class KitCliTest {
     }
 
     @Test
+    void 하루_마무리_메모는_저장되고_다음_날_세션을_열면_내일_시작점을_한_번만_알린다() throws Exception {
+        Path repo = Files.createDirectories(home.resolve("shop"));
+        gitRun(repo, "init", "-q");
+        java.io.InputStream in = System.in;
+        try {
+            System.setIn(new java.io.ByteArrayInputStream(("## 오늘 한 일\n- 결제 승인 분리\n\n## 남은 일\n- 테스트 1개 실패\n\n"
+                    + "## 내일 시작점\n1. PaymentService.java:42 — 실패 테스트부터\n2. PR 올리기\n").getBytes(StandardCharsets.UTF_8)));
+            assertEquals(0, kit("note", "--save", "--project", repo.toString(), "--today", "2026-12-23"));
+        } finally {
+            System.setIn(in);
+        }
+        assertTrue(Files.exists(home.resolve(".kit/notes/shop/2026-12-23.md")), "저장소 밖(~/.kit)에 저장");
+        captured.reset();
+        assertEquals(0, kit("note", "--morning", "--project", repo.toString(), "--today", "2026-12-23"));
+        assertEquals("", output().trim(), "같은 날에는 알리지 않음");
+        captured.reset();
+        assertEquals(0, kit("note", "--morning", "--project", repo.toString(), "--today", "2026-12-24"));
+        assertTrue(output().contains("내일 시작점: PaymentService.java:42 — 실패 테스트부터 / PR 올리기"), output());
+        captured.reset();
+        assertEquals(0, kit("note", "--morning", "--project", repo.toString(), "--today", "2026-12-24"));
+        assertEquals("", output().trim(), "한 번만");
+    }
+
+    @Test
+    void 작업_충돌_감지는_내가_바꾸는_파일을_팀원_원격_브랜치도_바꾸면_알린다() throws Exception {
+        Path remote = home.resolve("remote.git");
+        gitRun(home, "init", "-q", "--bare", "-b", "main", remote.toString());
+        Path a = home.resolve("a");
+        gitRun(home, "clone", "-q", remote.toString(), a.toString());
+        write(a.resolve("Order.java"), "class Order {}\n");
+        write(a.resolve("Cart.java"), "class Cart {}\n");
+        write(a.resolve("Pay.java"), "class Pay {}\n");
+        gitRun(a, "add", "-A");
+        gitRun(a, "commit", "-qm", "init");
+        gitRun(a, "push", "-q", "origin", "HEAD:main");
+        gitRun(a, "remote", "set-head", "origin", "main");
+
+        Path b = home.resolve("b");
+        gitRun(home, "clone", "-q", remote.toString(), b.toString());
+        gitRun(b, "checkout", "-qb", "feat/payment");
+        write(b.resolve("Order.java"), "class Order { int paid; }\n");
+        write(b.resolve("Pay.java"), "class Pay { int x; }\n");
+        gitRun(b, "-c", "user.name=민수", "-c", "user.email=minsu@example.com", "commit", "-qam", "결제");
+        gitRun(b, "push", "-q", "origin", "feat/payment");
+
+        gitRun(a, "config", "user.email", "me@example.com");
+        captured.reset();
+        assertEquals(0, kit("conflicts", "--project", a.toString()));
+        assertTrue(output().contains("아직 바꾼 파일이 없어요"), output());
+        write(a.resolve("Order.java"), "class Order { int status; }\n");
+        write(a.resolve("Cart.java"), "class Cart { int n; }\n");
+        captured.reset();
+        assertEquals(0, kit("conflicts", "--project", a.toString()));
+        assertTrue(output().contains("`Order.java` 민수(feat/payment,"), output());
+        assertFalse(output().contains("Cart.java") || output().contains("Pay.java"), "겹치는 파일만");
+
+        captured.reset();
+        assertEquals(0, kit("conflicts", "--auto", "--no-fetch", "--project", b.toString()));
+        assertEquals("", output().trim(), "내 커밋만 있는 브랜치는 알리지 않음 (민수 쪽에서는 겹치는 팀원 브랜치 없음)");
+    }
+
+    @Test
     void 팀_시작_초안은_자동_리뷰와_기능_폴더별_담당_표와_팀_규칙을_넣는다() throws IOException {
         Path p = Files.createDirectories(tmp.resolve("teamproj"));
         for (String m : new String[]{"order", "product", "user"}) {

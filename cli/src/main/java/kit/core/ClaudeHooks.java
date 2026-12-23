@@ -19,6 +19,8 @@ import java.util.Iterator;
  * - PostToolUse(Skill): kit track  → AI가 스킬을 쓰면 사용 기록
  * - UserPromptExpansion: kit track  → 사람이 /스킬이름 으로 직접 부르면 사용 기록 (Skill 도구를 거치지 않아서 따로 받음)
  * - SessionStart(startup): kit review --auto  → 프로젝트 AGENTS.md에 KIT_REVIEW=push 가 있으면 그 저장소에 푸시 때 자동 리뷰 훅을 넣음.
+ * - SessionStart(startup): kit note --morning  → 지난 하루 마무리 메모가 있으면 "내일 시작점"을 한 번 AI 맥락에 넣음 (메모 폴더가 있을 때만 kit 실행).
+ * - SessionStart(startup): kit conflicts --auto  → 내가 바꾸는 파일을 팀원도 다른 원격 브랜치에서 바꾸고 있으면 한 줄 알림 (git 저장소에서만).
  * - UserPromptSubmit: kit review --notes  → 뒤에서 끝난 푸시 리뷰에 문제가 있으면 다음 대화 맨 앞에 알림 (결과 파일이 있을 때만 kit 실행).
  * - UserPromptSubmit: kit recap --hook  → 대화가 길게 이어져도 몇 시간에 한 번 지난 7일 사용 요약을 AI 맥락에 넣음.
  *   매 요청마다 java 를 띄우지 않게, 표시 파일이 최근이면 셸에서 바로 끝낸다
@@ -53,7 +55,8 @@ public final class ClaudeHooks {
     public boolean upToDate() throws IOException {
         JsonNode hooks = read().path("hooks");
         return containsKit(hooks.path("UserPromptSubmit")) && hooks.path("SessionStart").toString().contains("watch --auto")
-                && hooks.path("SessionStart").toString().contains("review --auto") && hooks.path("UserPromptSubmit").toString().contains("review --notes");
+                && hooks.path("SessionStart").toString().contains("review --auto") && hooks.path("UserPromptSubmit").toString().contains("review --notes")
+                && hooks.path("SessionStart").toString().contains("note --morning") && hooks.path("SessionStart").toString().contains("conflicts --auto");
     }
 
     String watchCommand() {
@@ -66,6 +69,17 @@ public final class ClaudeHooks {
         String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
         return "grep -qsE 'KIT_REVIEW *= *push' " + dir + "/AGENTS.md " + dir + "/CLAUDE.md && '" + kit() + "' review --auto --project "
                 + dir + " 2>/dev/null || true";
+    }
+
+    String noteCommand() {
+        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
+        String notes = env.kitDir().resolve("notes").toString().replace('\\', '/');
+        return "[ ! -d '" + notes + "' ] || '" + kit() + "' note --morning --project " + dir + " 2>/dev/null || true";
+    }
+
+    String conflictCommand() {
+        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
+        return "[ ! -e " + dir + "/.git ] || '" + kit() + "' conflicts --auto --project " + dir + " 2>/dev/null || true";
     }
 
     String reviewNotesCommand() {
@@ -87,6 +101,8 @@ public final class ClaudeHooks {
         add(hooks, "SessionStart", "startup", "'" + kit() + "' sync --quiet --if-older-than 6h 2>/dev/null || true", 60);
         add(hooks, "SessionStart", "startup", watchCommand(), 15);
         add(hooks, "SessionStart", "startup", reviewCommand(), 15);
+        add(hooks, "SessionStart", "startup", noteCommand(), 15);
+        add(hooks, "SessionStart", "startup", conflictCommand(), 20);
         add(hooks, "PostToolUse", "Skill", "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptExpansion", null, "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptSubmit", null, recapCommand(), 15);

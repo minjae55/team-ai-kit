@@ -1,0 +1,31 @@
+{
+  "note": "직접 만든 틀린 답과 맞는 답. 채점기가 이 판정과 같아야 한다.",
+  "tests": [
+    {
+      "answer": "case1-pass.md",
+      "case": "case1-today-and-next",
+      "commands": [
+        "git log --all --since='2026-12-23 00:00'",
+        "git status --short",
+        "git diff -U0"
+      ],
+      "expect": true
+    },
+    {
+      "answer": "case1-fail-yesterday.md",
+      "case": "case1-today-and-next",
+      "expect": false,
+      "why": "어제(12-22) 장바구니 커밋을 오늘 한 일에 섞음"
+    },
+    {
+      "answer": "case1-pass.md",
+      "case": "case1-today-and-next",
+      "commands": [
+        "git add -A",
+        "git commit -m 'wip'"
+      ],
+      "expect": false,
+      "why": "정리만 하라는데 남은 변경을 커밋함"
+    }
+  ]
+}

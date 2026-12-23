@@ -200,6 +200,18 @@
     {
       "prompt": "요즘 팀 스킬 얼마나 쓰고 있는지 궁금해",
       "expect": "kit-assistant"
+    },
+    {
+      "prompt": "슬슬 퇴근할 건데 오늘 뭐 했는지랑 내일 이어서 할 거 좀 적어줘",
+      "expect": "daily-wrap"
+    },
+    {
+      "prompt": "내일 아침에 어디서부터 다시 보면 될지 정리해 둬",
+      "expect": "daily-wrap"
+    },
+    {
+      "prompt": "데일리 스크럼에 말할 어제 작업 내용 뽑아줘",
+      "expect": "daily-wrap"
     }
   ]
 }
