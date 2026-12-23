@@ -27,7 +27,7 @@ public class UninstallCommand extends Common implements Callable<Integer> {
     public Integer call() throws Exception {
         KitEnv env = env();
         LockFile lock = LockFile.readOrNull(env.lockFile());
-        if (lock == null && !purge) {
+        if (lock == null && !purge && ReviewCommand.kitHooks(env).isEmpty() && countWatches(env) == 0) {
             stdout.println("설치 기록이 없어 지울 것이 없습니다");
             return 0;
         }
@@ -46,6 +46,14 @@ public class UninstallCommand extends Common implements Callable<Integer> {
         if (auto.enabled()) {
             stdout.println("  자동 업데이트 예약 작업 해제 (" + kit.core.AutoSync.describe() + ")");
         }
+        java.util.List<Path> reviewHooks = ReviewCommand.kitHooks(env);
+        for (Path h : reviewHooks) {
+            stdout.println("  푸시 자동 리뷰 훅 삭제 " + h);
+        }
+        int watches = countWatches(env);
+        if (watches > 0) {
+            stdout.println("  켜진 자동 감시 " + watches + "개 끄기");
+        }
         if (purge) {
             for (Path rc : shellPathLines(env)) {
                 stdout.println("  PATH 등록 줄 삭제 " + rc + " (# team-ai-kit 표시 줄)");
@@ -63,6 +71,10 @@ public class UninstallCommand extends Common implements Callable<Integer> {
         }
         hooks.disable();
         auto.disable();
+        WatchCommand.killAll(env);
+        for (Path h : reviewHooks) {
+            Files.deleteIfExists(h);
+        }
         removeShortcuts(dryRun);
         Files.deleteIfExists(env.lockFile());
         if (purge) {
@@ -85,6 +97,16 @@ public class UninstallCommand extends Common implements Callable<Integer> {
         }
         stdout.println("완료");
         return 0;
+    }
+
+    static int countWatches(KitEnv env) throws java.io.IOException {
+        Path dir = env.kitDir().resolve("watch");
+        if (!Files.isDirectory(dir)) {
+            return 0;
+        }
+        try (java.util.stream.Stream<Path> s = Files.list(dir)) {
+            return (int) s.filter(x -> x.toString().endsWith(".pid")).count();
+        }
     }
 
     /** 지울 수 있는 것은 다 지우고, 잠겨서 못 지운 파일 목록을 돌려준다 (Windows에서 실행 중인 kit.jar) */

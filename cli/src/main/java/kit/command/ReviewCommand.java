@@ -65,6 +65,9 @@ public class ReviewCommand extends Common implements Callable<Integer> {
     @Option(names = "--dry-run", description = "AI를 부르지 않고 무엇을 리뷰할지만 기록")
     boolean dryRun;
 
+    @Option(names = "--no-notify", hidden = true, description = "맥 알림·대화 알림 없이 결과 파일만 (여러 커밋을 한꺼번에 시험할 때)")
+    boolean noNotify;
+
     @Override
     public Integer call() throws Exception {
         KitEnv env = env();
@@ -82,6 +85,9 @@ public class ReviewCommand extends Common implements Callable<Integer> {
             return auto || fromHook ? 0 : 1;
         }
         if (auto) {
+            if (installed(dir)) {
+                remember(env, hookFile(dir));   // 예전 버전이 넣은 훅도 제거 목록에 올린다
+            }
             if (enabledByProject(dir) && !installed(dir) && install(dir, true) == null) {
                 stdout.println("[팀 AI 키트] 이 저장소는 푸시할 때 자동 코드 리뷰가 켜졌어요 (팀 AGENTS.md의 KIT_REVIEW=push). 푸시는 막지 않고 1~2분 뒤 결과를 알려요. 끄기: kit review --uninstall");
             }
@@ -162,7 +168,38 @@ public class ReviewCommand extends Common implements Callable<Integer> {
         Files.write(hook, script.getBytes(StandardCharsets.UTF_8));
         hook.toFile().setExecutable(true);
         Files.deleteIfExists(dir.resolve(".git").resolve("kit-review-off"));
+        remember(env(), hook);
         return null;
+    }
+
+    /** 키트가 pre-push 훅을 넣은 곳 (kit uninstall 이 이 목록을 따라 지운다) */
+    static Path hookList(KitEnv env) {
+        return env.kitDir().resolve("reviews").resolve("hooks.txt");
+    }
+
+    static void remember(KitEnv env, Path hook) throws IOException {
+        Path f = hookList(env);
+        String line = hook.toAbsolutePath().normalize().toString();
+        if (Files.isRegularFile(f) && Files.readAllLines(f, StandardCharsets.UTF_8).contains(line)) {
+            return;
+        }
+        Files.createDirectories(f.getParent());
+        Files.write(f, (line + "\n").getBytes(StandardCharsets.UTF_8), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+    }
+
+    /** 키트가 넣은 pre-push 훅 목록 (표식이 있는 것만, 다른 훅은 건드리지 않는다) */
+    public static java.util.List<Path> kitHooks(KitEnv env) throws IOException {
+        java.util.List<Path> out = new java.util.ArrayList<Path>();
+        Path f = hookList(env);
+        if (Files.isRegularFile(f)) {
+            for (String l : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+                Path h = Paths.get(l.trim());
+                if (!l.trim().isEmpty() && Files.isRegularFile(h) && read(h).contains(MARK) && !out.contains(h)) {
+                    out.add(h);
+                }
+            }
+        }
+        return out;
     }
 
     String kitPath() {
@@ -354,7 +391,7 @@ public class ReviewCommand extends Common implements Callable<Integer> {
         }
         String branch = git(dir, "rev-parse", "--abbrev-ref", "HEAD");
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
-        Path out = reviews.resolve(stamp + "-" + name.replaceAll("[^\\w가-힣-]+", "_") + ".md");
+        Path out = reviews.resolve(stamp + "-" + name.replaceAll("[^\\w가-힣-]+", "_") + "-" + head.substring(0, Math.min(7, head.length())) + ".md");   // 커밋 번호: 동시에 끝난 리뷰끼리 덮어쓰지 않게
         long started = System.currentTimeMillis();
         List<String> diffArgs = new ArrayList<String>(Arrays.asList("diff", "--unified=3", base + ".." + head));
         diffArgs.addAll(pathspec());
@@ -409,7 +446,7 @@ public class ReviewCommand extends Common implements Callable<Integer> {
             } else {
                 desktop("kit 리뷰: " + name, "결과를 확인하세요: " + shown);
             }
-            log(reviews, name + " " + branch + " 리뷰 끝: 문제 " + (issues < 0 ? "?" : issues) + "건 → " + out);
+            log(reviews, name + " " + head.substring(0, Math.min(7, head.length())) + " 리뷰 끝: 문제 " + (issues < 0 ? "?" : issues) + "건 → " + out);
         }
         return out;
     }
@@ -438,7 +475,13 @@ public class ReviewCommand extends Common implements Callable<Integer> {
         return env.kitDir().resolve("reviews");
     }
 
-    static void note(KitEnv env, String line) throws IOException {
+    void note(KitEnv env, String line) throws IOException {
+        if (!noNotify) {
+            noteAlways(env, line);
+        }
+    }
+
+    static void noteAlways(KitEnv env, String line) throws IOException {
         Path f = reviewsDir(env).resolve("pending");
         Files.createDirectories(f.getParent());
         Files.write(f, (line + "\n").getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
@@ -461,7 +504,7 @@ public class ReviewCommand extends Common implements Callable<Integer> {
     }
 
     private void desktop(String title, String msg) {
-        if (dryRun || !System.getProperty("os.name", "").toLowerCase().contains("mac")) {   // 연습 실행(테스트)은 알림을 띄우지 않는다
+        if (dryRun || noNotify || !System.getProperty("os.name", "").toLowerCase().contains("mac")) {   // 연습 실행(테스트)은 알림을 띄우지 않는다
             return;
         }
         String m = msg.replace("\"", "'").replace("\\", "/").replace("\n", " ");

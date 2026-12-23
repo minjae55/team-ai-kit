@@ -37,7 +37,7 @@ kit init                # 지금 프로젝트의 AI 작업 지침(AGENTS.md) 초
 kit export              # 웹 AI에 올릴 스킬 묶음 만들기
 kit watch --project <폴더>   # 알림을 받아 자동으로 원인 분석 (아래 참고). 느린 쿼리 자동 감시는 세션을 열 때 저절로 켜짐
 kit uninstall           # 키트가 설치한 것만 제거
-kit uninstall --purge   # 흔적 없이 완전 삭제 (~/.kit 폴더, 셸 설정의 PATH 줄까지)
+kit uninstall --purge   # 흔적 없이 완전 삭제: 스킬·지침·Claude 훅, 저장소마다 넣은 푸시 리뷰 훅, 켜진 자동 감시, ~/.kit 폴더, 셸 설정의 PATH 줄까지. AI에게 "키트 완전히 지워줘"라고 해도 돼요
 ```
 gh(GitHub CLI)에 로그인돼 있으면 제출·제안·가입 요청이 바로 이슈로 올라가요. 아니면 내용이 채워진 이슈 링크를 줘요.
 

@@ -329,6 +329,13 @@ public class WatchCommand extends Common implements Callable<Integer> {
     }
 
     private int stopAll(KitEnv env) throws java.io.IOException {
+        int n = killAll(env);
+        stdout.println(n == 0 ? "켜진 자동 감시가 없어요" : "자동 감시 " + n + "개를 껐어요. 다시는 자동으로 켜지 않으려면: touch ~/.kit/watch-off");
+        return 0;
+    }
+
+    /** 켜진 자동 감시를 모두 끄고 끈 개수를 돌려준다 (kit uninstall 도 쓴다) */
+    public static int killAll(KitEnv env) throws java.io.IOException {
         Path dir = env.kitDir().resolve("watch");
         int n = 0;
         if (Files.isDirectory(dir)) {
@@ -348,8 +355,7 @@ public class WatchCommand extends Common implements Callable<Integer> {
                 }
             }
         }
-        stdout.println(n == 0 ? "켜진 자동 감시가 없어요" : "자동 감시 " + n + "개를 껐어요. 다시는 자동으로 켜지 않으려면: touch ~/.kit/watch-off");
-        return 0;
+        return n;
     }
 
     static Path lockFile(KitEnv env, Path project) {

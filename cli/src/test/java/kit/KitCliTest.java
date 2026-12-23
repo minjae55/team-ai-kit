@@ -1098,8 +1098,15 @@ class KitCliTest {
         Path rc = home.resolve(".zshrc");
         write(rc, "export EDITOR=vim\n\nexport PATH=\"$HOME/.kit/bin:$PATH\"  # team-ai-kit\nalias ll='ls -al'\n");
         Files.write(home.resolve(".kit/error-archive.jsonl"), "{}\n".getBytes(StandardCharsets.UTF_8));
+        Path repo = Files.createDirectories(home.resolve("proj"));
+        gitRun(repo, "init", "-q");
+        assertEquals(0, kit("review", "--install", "--project", repo.toString()));
+        Path other = Files.createDirectories(home.resolve("other"));
+        gitRun(other, "init", "-q");
+        write(other.resolve(".git/hooks/pre-push"), "#!/bin/sh\nnpm test\n");
 
         assertEquals(0, kit("uninstall", "--purge", "--dry-run"));
+        assertTrue(output().contains("푸시 자동 리뷰 훅 삭제"), output());
         assertTrue(output().contains("PATH 등록 줄 삭제"), output());
         assertTrue(output().contains("키트 폴더 삭제"), output());
         assertTrue(Files.exists(home.resolve(".kit")), "미리보기는 아무것도 안 지움");
@@ -1107,6 +1114,8 @@ class KitCliTest {
 
         assertEquals(0, kit("uninstall", "--purge"));
         assertFalse(Files.exists(home.resolve(".kit")));
+        assertFalse(Files.exists(repo.resolve(".git/hooks/pre-push")), "저장소에 넣은 리뷰 훅도 지움");
+        assertTrue(Files.exists(other.resolve(".git/hooks/pre-push")), "키트가 넣지 않은 훅은 그대로");
         assertFalse(Files.exists(home.resolve(".claude/skills/incident-analysis"), java.nio.file.LinkOption.NOFOLLOW_LINKS));
         assertEquals("export EDITOR=vim\nalias ll='ls -al'\n", new String(Files.readAllBytes(rc), StandardCharsets.UTF_8));
         assertFalse(ManagedBlock.has(home.resolve(".claude/CLAUDE.md")));
