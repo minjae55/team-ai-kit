@@ -296,7 +296,7 @@ public class ReviewCommand extends Common implements Callable<Integer> {
         StringBuilder b = new StringBuilder();
         b.append("이번 푸시의 커밋들을 리뷰해 줘 (범위 ").append(base).append("..").append(head).append(").\n")
                 .append("- 아래 diff와 팀 규칙을 먼저 봐. 이미 받은 diff를 git으로 다시 뽑지 마.\n")
-                .append("- 바뀐 코드가 새로 부르거나 바꾼 메서드(다른 파일)는 Read로 열어 확인해 (동시성·트랜잭션·검증 누락은 거기서 드러난다). 관련 없는 파일은 열지 마.\n")
+                .append("- 바뀐 코드가 새로 부르거나 바꾼 메서드(다른 파일)는 Read로 열어 확인해 (동시성·트랜잭션·검증 누락은 거기서 드러난다). 관련 없는 파일은 열지 마. diff 밖의 코드(어노테이션·필드·import)가 없다고 말하기 전에는 그 파일을 Read로 확인해.\n")
                 .append("- 팀 규칙을 어긴 곳은 규칙의 파일:줄(예: AGENTS.md:4)과 코드의 파일:줄을 함께 붙여.\n")
                 .append("- 코드는 고치지 마. 사람이 없어서 질문할 수 없으니 확인한 것만 써. 짧게 써.\n")
                 .append("- 답의 맨 마지막 줄에 확인된 문제 수를 `KIT_REVIEW_ISSUES=<숫자>` 형식으로 써 (없으면 0).\n\n")

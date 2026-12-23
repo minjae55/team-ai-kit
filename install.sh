@@ -88,14 +88,14 @@ if KIT_HOME_DIR="$kit_home" "$bin/kit" auto status 2>/dev/null | grep -q "켜짐
 else
   answer="n"
   if [ "$interactive" = 1 ]; then
-    printf '  6시간마다 자동으로 최신 버전을 받고(운영체제 예약 작업, 모든 AI 도구), 스킬 사용 횟수를 기록할까요? (Claude Code는 ~/.claude/settings.json 에 키트 훅 추가, 백업함) [Y/n]\n  > '
+    printf '  6시간마다 자동으로 최신 버전을 받고(운영체제 예약 작업, 모든 AI 도구), 팀 기능(푸시 자동 리뷰·작업 충돌 알림·아침 메모)과 스킬 사용 기록을 켤까요? (Claude Code는 ~/.claude/settings.json 에 키트 훅 추가, 백업함) [Y/n]\n  > '
     read -r answer < /dev/tty || answer="n"
     [ -z "$answer" ] && answer="y"
   fi
   if [ "$answer" = "y" ] || [ "$answer" = "Y" ]; then
     KIT_HOME_DIR="$kit_home" "$bin/kit" auto on | sed 's/^/  /'
   else
-    say "  건너뜀. 나중에 켜려면: kit auto on"
+    say "  건너뜀. 자동 업데이트와 팀 기능(푸시 자동 리뷰·충돌 알림·아침 메모)이 꺼져 있어요. 켜려면: kit auto on"
   fi
 fi
 

@@ -66,6 +66,7 @@ public class UninstallCommand extends Common implements Callable<Integer> {
             }
         }
         if (dryRun) {
+            removeShortcuts(true);
             stdout.println("미리보기 끝. 아무것도 바꾸지 않았습니다");
             return 0;
         }

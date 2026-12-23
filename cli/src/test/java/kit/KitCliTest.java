@@ -175,7 +175,7 @@ class KitCliTest {
         write(a.resolve("Cart.java"), "class Cart { int n; }\n");
         captured.reset();
         assertEquals(0, kit("conflicts", "--project", a.toString()));
-        assertTrue(output().contains("`Order.java` 민수(feat/payment,"), output());
+        assertTrue(output().contains("`Order.java` 민수(feat/payment,") && output().contains("전)도 수정 중"), output());
         assertFalse(output().contains("Cart.java") || output().contains("Pay.java"), "겹치는 파일만");
 
         captured.reset();

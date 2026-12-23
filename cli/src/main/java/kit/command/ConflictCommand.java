@@ -157,7 +157,7 @@ public class ConflictCommand extends Common implements Callable<Integer> {
                 break;
             }
             String file = e.getKey();
-            out.add("`" + file.substring(file.lastIndexOf('/') + 1) + "` " + String.join(", ", e.getValue()) + " 도 수정 중");
+            out.add("`" + file.substring(file.lastIndexOf('/') + 1) + "` " + String.join(", ", e.getValue()) + "도 수정 중");
         }
         return out;
     }
