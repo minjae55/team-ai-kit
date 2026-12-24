@@ -84,7 +84,18 @@ public class ShareCommand extends Common implements Callable<Integer> {
     }
 
     static String key(Path dir) {
-        return dir.toAbsolutePath().normalize().toString().replace('\\', '/');
+        return real(dir);
+    }
+
+    /** 같은 폴더를 같은 문자열로: 심볼릭 링크(macOS /var → /private/var)와 Windows 짧은 이름(RUNNER~1)을 실제 경로로 푼다 */
+    static String real(Path dir) {
+        Path p = dir.toAbsolutePath().normalize();
+        try {
+            p = p.toRealPath();
+        } catch (java.io.IOException | SecurityException e) {
+            // 없는 경로는 그대로 비교
+        }
+        return p.toString().replace('\\', '/');
     }
 
     /** 이 프로젝트에서 켠 항목 */
