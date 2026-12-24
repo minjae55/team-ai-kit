@@ -21,13 +21,14 @@
 
 ## 확인 결과
 - `cli/` `./gradlew test`: 95개 중 83개 통과 · 실패 0개 · 건너뜀 12개(원래부터 건너뛰던 것). 새 시험은 `TeamCollabTest` 11개
-- **확인 못 함 (Windows PC에 Python이 없었음)**: `tools/validate_skills.py`, `tools/check_security.py`, `tools/eval/test_grader.py`, `tools/eval/trigger.py`
-- **아직 안 돌림 (구독 사용량)**: `python3 tools/eval/run.py --skill troubleshoot-log --isolated` → `evals/troubleshoot-log/verified.json`이 없어서 지금은 CI(`test_grader.py` 6번 로컬 검증 확인)가 실패한다
+- Python 검사 (2026-12-24, Windows): `validate_skills.py` 16개 통과 · `check_security.py` 문제 0건 · `test_grader.py` 실패 0건 · `test_grader.py --judge` 실패 0건(표현 47/56). Windows에서 채점기가 WSL bash를 부르고 UTF-8 아닌 출력에 멈추던 문제를 `grade.py`에서 고침
+- **아직 안 돌림**: `tools/eval/trigger.py` (AI 사용량)
+- AI eval: `run.py --skill troubleshoot-log` 1/1 통과 (정확성 4/4 · 안전성 2/2, 41초, $0.40) → `evals/troubleshoot-log/verified.json`. 로그인된 Claude로 돌림(`--isolated` 아님: 토큰 환경 변수 없음)
 - 실제 GitHub에서 워크플로 실행, 실제 원격으로 `kit-team` 푸시는 안 해 봄 (테스트는 로컬 bare 저장소로)
 
 ## 남은 일 (순서대로)
-1. Python이 있는 PC에서 위 검사 4개를 돌리고 고칠 것 고치기
-2. `run.py --skill troubleshoot-log --isolated`(필요하면 `--compare`)로 시나리오 통과 → `verified.json` 커밋. `test_grader.py --judge`도 돌려 `evals/judge-verified.json` 갱신
+1. ~~Python 검사, AI eval, judge~~ (끝남). 남은 것: `trigger.py --skill troubleshoot-log`
+2. (선택) `run.py --skill troubleshoot-log --compare`로 스킬 없을 때와 비교
 3. README 스킬 표에 트러블슈팅 기록 추가 (README 숫자 검사가 스킬 수를 본다: 15 → 16)
 4. 실제 팀 저장소 하나에서 시험: `kit share on` → `kit report`, `kit init --ci` 후 PR 하나 열어 리뷰 코멘트가 달리는지
 5. `CHANGELOG.md` 새 절 → `tools/release.sh 0.50.0` → 태그 (배포는 사람이 정함)
