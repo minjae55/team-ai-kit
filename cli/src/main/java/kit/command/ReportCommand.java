@@ -241,11 +241,12 @@ public class ReportCommand extends Common implements Callable<Integer> {
 
         int skills = 0;
         ObjectNode by = JSON.createObjectNode();
-        String root = dir.toAbsolutePath().normalize().toString().replace('\\', '/').toLowerCase();
+        String root = ShareCommand.real(dir).toLowerCase();
         for (String l : lines(env.kitDir().resolve("usage.jsonl"))) {
             try {
                 JsonNode u = JSON.readTree(l);
-                String p = u.path("project").asText("").replace('\\', '/').toLowerCase();
+                String raw = u.path("project").asText("");
+                String p = raw.isEmpty() ? "" : ShareCommand.real(Paths.get(raw)).toLowerCase();
                 if (p.isEmpty() || !(p.equals(root) || p.startsWith(root + "/"))) {
                     continue;
                 }
