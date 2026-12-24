@@ -234,6 +234,9 @@ public class ReviewCommand extends Common implements Callable<Integer> {
             if (f.length < 4 || f[1].equals(ZERO)) {
                 continue;   // 브랜치 삭제는 리뷰할 것 없음
             }
+            if (f[2].equals("refs/heads/" + kit.core.TeamBranch.BRANCH)) {
+                continue;   // 팀 공유 숫자·스크럼 브랜치는 코드가 아님
+            }
             String base = f[3].equals(ZERO) ? base(dir, f[1]) : f[3];
             if (base != null && !base.equals(f[1])) {
                 ranges.add(new String[]{base, f[1]});
@@ -242,6 +245,7 @@ public class ReviewCommand extends Common implements Callable<Integer> {
         try {
             String warn = pushConflicts(dir, ranges);
             if (warn != null) {
+                ConflictCommand.record(env, dir, 1);
                 stdout.println(warn);   // git 이 푸시한 사람의 터미널에 그대로 보여 준다
                 note(env, warn);        // 다음 AI 대화 맨 앞에도 한 번
             }
@@ -460,10 +464,12 @@ public class ReviewCommand extends Common implements Callable<Integer> {
             Files.deleteIfExists(raw);
         }
         int issues = issues(result);
+        String owned = othersOwned(env, dir, base, head);
         long sec = (System.currentTimeMillis() - started) / 1000;
         String doc = "# 자동 코드 리뷰: " + name + " (" + branch + ")\n\n> " + stamp + " · " + base.substring(0, Math.min(7, base.length())) + ".."
                 + head.substring(0, Math.min(7, head.length())) + " · " + changed + "줄 · " + sec + "초" + meta + " · 모델 " + model + "\n\n"
-                + result.replaceAll("\\s*KIT_REVIEW_ISSUES\\s*=\\s*\\d+\\s*$", "") + "\n";
+                + result.replaceAll("\\s*KIT_REVIEW_ISSUES\\s*=\\s*\\d+\\s*$", "") + "\n"
+                + (owned == null ? "" : "\n**담당 알림**: " + owned + " — 담당 표(AGENTS.md)에서 다른 사람이 맡은 파일이에요. 담당자에게 알리거나 리뷰를 부탁하세요\n");
         Files.write(out, doc.getBytes(StandardCharsets.UTF_8));
         if (background) {
             Files.write(reviews.resolve("seen"), (head + " " + System.currentTimeMillis() + "\n").getBytes(StandardCharsets.UTF_8),
@@ -474,7 +480,9 @@ public class ReviewCommand extends Common implements Callable<Integer> {
             if (issues > 0) {
                 desktop("kit 리뷰: " + name + " 문제 " + issues + "건", sum);
                 note(env, "[팀 AI 키트] 푸시 자동 리뷰(" + name + ", " + branch + "): 확인된 문제 " + issues + "건. "
-                        + sum.replace("\n", " ") + " · 전체: " + shown);
+                        + sum.replace("\n", " ") + (owned == null ? "" : " · 남의 담당: " + owned) + " · 전체: " + shown);
+            } else if (owned != null) {
+                note(env, "[팀 AI 키트] 푸시 자동 리뷰(" + name + ", " + branch + "): 문제 없음 · 남의 담당 파일을 고쳤어요: " + owned + " · 전체: " + shown);
             } else if (issues == 0) {
                 desktop("kit 리뷰: " + name + " 문제 없음", "푸시한 " + changed + "줄에서 확인된 문제를 찾지 못했어요");
             } else {
@@ -483,6 +491,28 @@ public class ReviewCommand extends Common implements Callable<Integer> {
             log(reviews, name + " " + head.substring(0, Math.min(7, head.length())) + " 리뷰 끝: 문제 " + (issues < 0 ? "?" : issues) + "건 → " + out);
         }
         return out;
+    }
+
+    /** base..head 가 바꾼 파일 중 담당 표에서 내가 아닌 사람이 맡은 것: "`OrderService.java`(민수), …" (최대 5개). 없으면 null */
+    static String othersOwned(KitEnv env, Path dir, String base, String head) {
+        try {
+            kit.core.Owners owners = kit.core.Owners.read(dir);
+            if (owners.isEmpty()) {
+                return null;
+            }
+            String me = ShareCommand.member(env, dir);
+            String gitName = git(dir, "config", "user.name");
+            List<String> out = new ArrayList<String>();
+            for (String f : git(dir, "diff", "--name-only", base + ".." + head).split("\n")) {
+                String o = f.trim().isEmpty() ? null : owners.of(f.trim());
+                if (o != null && !o.equals(me) && !o.equals(gitName) && out.size() < 5) {
+                    out.add("`" + f.substring(f.lastIndexOf('/') + 1).trim() + "`(" + o + ")");
+                }
+            }
+            return out.isEmpty() ? null : String.join(", ", out);
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
     }
 
     static int issues(String result) {

@@ -1,0 +1,63 @@
+# 팀 AI 키트: PR 자동 리뷰 (kit init --team --ci 가 만든 파일)
+# - PR이 열리거나 Ready for review가 되면 GitHub 서버에서 돈다. 아무도 부탁하지 않아도 리뷰가 PR에 코멘트로 달린다
+# - 리뷰 기준: 프로젝트 AGENTS.md의 팀 규칙 + 팀 키트의 code-review 스킬
+# - 필요한 것: 저장소 Settings → Secrets and variables → Actions 에 CLAUDE_CODE_OAUTH_TOKEN (claude setup-token 으로 만든 토큰)
+#   이 토큰을 만든 사람의 Claude 구독 사용량으로 모든 팀원의 PR이 리뷰된다. 팀 공용이면 ANTHROPIC_API_KEY(Console API 키)를 권장
+# - 사용량을 아끼려고: 초안(draft) PR·문서만 바뀐 PR은 건너뛰고, 리뷰 한 번에 AI 작업 횟수(턴)를 제한한다
+#   커밋을 더 올릴 때마다 다시 리뷰하려면 아래 types 에 synchronize 를 더한다 (사용량이 그만큼 는다)
+name: kit PR 자동 리뷰
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, reopened]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+
+concurrency:
+  group: kit-pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: 팀 code-review 스킬 받기
+        continue-on-error: true   # 못 받아도 AGENTS.md 팀 규칙으로 리뷰한다 (비공개 팀 키트 저장소는 읽기 토큰이 필요)
+        env:
+          KIT_REPO: "__KIT_REPO__"
+        run: |
+          git clone --depth 1 "$KIT_REPO" "$RUNNER_TEMP/kit"
+          mkdir -p .claude/skills
+          cp -r "$RUNNER_TEMP/kit/kit/skills/code-review" .claude/skills/
+
+      - name: 리뷰
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # 팀 공용 API 키를 쓰면 위 줄 대신: anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            이 PR을 리뷰한다. .claude/skills/code-review/SKILL.md 가 있으면 그 절차와 기준을 따른다.
+            프로젝트 AGENTS.md(없으면 CLAUDE.md)의 "팀 규칙"을 기준으로 삼고, 규칙을 어긴 곳은 규칙 줄(AGENTS.md:줄)과 코드 줄을 함께 짚는다.
+            AGENTS.md "담당" 표에서 PR 작성자가 아닌 사람이 맡은 파일을 바꿨으면 요약에 "담당 알림: 파일(담당자)"을 한 줄로 쓴다.
+            실제로 문제를 일으킬 것(버그, 보안, 트랜잭션·동시성, N+1 등 성능)만 지적하고, 취향·포맷 지적은 하지 않는다.
+            구체적인 문제는 해당 줄에 인라인 코멘트로, 전체 요약(문제 N건, 우선순위 순)은 gh pr comment 로 한 번만 남긴다. 문제가 없으면 "확인된 문제 없음" 한 줄만 남긴다.
+            코드를 고치거나 커밋·푸시하지 않는다.
+          claude_args: |
+            --max-turns 12
+            --model sonnet
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Grep,Glob"

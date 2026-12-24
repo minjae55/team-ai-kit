@@ -22,9 +22,20 @@ public class InitCommand extends Common implements Callable<Integer> {
     @Option(names = "--team", description = "팀 프로젝트 시작용: 푸시 자동 리뷰(KIT_REVIEW=push), 담당 표, 실행, 팀 규칙, 커밋 규칙까지 넣는다")
     boolean team;
 
+    @Option(names = "--ci", description = "PR 자동 리뷰 GitHub Actions 워크플로(.github/workflows/kit-pr-review.yml)를 만든다. --team 없이 쓰면 워크플로만 만든다")
+    boolean ci;
+
+    static final String WORKFLOW = ".github/workflows/kit-pr-review.yml";
+
     @Override
     public Integer call() throws Exception {
         Path root = Paths.get(dir).toAbsolutePath().normalize();
+        if (ci) {
+            int code = workflow(root);
+            if (!team || code != 0) {
+                return code;
+            }
+        }
         ProjectScan s = ProjectScan.scan(root);
         String draft = team ? s.teamDraft(root) : s.draft();
         if (print) {
@@ -50,5 +61,51 @@ public class InitCommand extends Common implements Callable<Integer> {
         }
         stdout.println("다음: 초안의 \"(확인 필요)\"를 채우세요. DB 접속 정보 파일 경로는 직접 적고, AI에게 그 파일을 열게 하지 마세요");
         return 0;
+    }
+
+    /** PR 자동 리뷰 워크플로. 이미 있으면 덮어쓰지 않는다 */
+    int workflow(Path root) throws Exception {
+        Path f = root.resolve(WORKFLOW);
+        if (Files.exists(f)) {
+            stdout.println("이미 있어서 그대로 뒀어요: " + f);
+            return 0;
+        }
+        String text;
+        try (java.io.InputStream in = InitCommand.class.getResourceAsStream("/templates/kit-pr-review.yml")) {
+            if (in == null) {
+                stdout.println("워크플로 틀을 찾지 못했어요 (kit 설치가 깨졌을 수 있어요: kit doctor)");
+                return 1;
+            }
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                b.write(buf, 0, n);
+            }
+            text = new String(b.toByteArray(), StandardCharsets.UTF_8);
+        }
+        text = text.replace("__KIT_REPO__", kitRepoUrl());
+        Files.createDirectories(f.getParent());
+        Files.write(f, text.getBytes(StandardCharsets.UTF_8));
+        stdout.println("만들었습니다: " + f);
+        stdout.println("  PR이 열리면 GitHub에서 팀 규칙(AGENTS.md)과 code-review 스킬로 리뷰해 PR에 코멘트를 달아요");
+        stdout.println("  남은 일: 1) 터미널에서 claude setup-token 으로 토큰 만들기 2) 저장소 Settings → Secrets and variables → Actions 에 CLAUDE_CODE_OAUTH_TOKEN 으로 넣기 3) 이 파일을 커밋해 기본 브랜치에 올리기");
+        stdout.println("  사용량: 토큰을 만든 사람의 Claude 구독으로 모든 팀원 PR이 리뷰돼요. 초안 PR·문서만 바뀐 PR은 건너뛰고, 리뷰 한 번에 최대 12턴");
+        return 0;
+    }
+
+    /** 워크플로가 스킬을 받아 올 팀 키트 저장소: 이 PC 키트의 origin 주소 (https 로), 없으면 원본 키트 */
+    String kitRepoUrl() {
+        String url = null;
+        try {
+            url = kit.core.Git.originUrl(env().repoDir());
+        } catch (RuntimeException ignored) {
+            // 아래 기본값
+        }
+        if (url == null || url.trim().isEmpty() || !(url.startsWith("https://") || url.startsWith("git@github.com:"))) {
+            return "https://github.com/minjae55/team-ai-kit";
+        }
+        url = url.trim().replaceFirst("^https://[^@/]+@", "https://");   // 주소 속 계정·토큰은 파일에 옮기지 않는다
+        return url.startsWith("git@github.com:") ? "https://github.com/" + url.substring("git@github.com:".length()) : url;
     }
 }

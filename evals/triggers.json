@@ -212,6 +212,18 @@
     {
       "prompt": "데일리 스크럼에 말할 어제 작업 내용 뽑아줘",
       "expect": "daily-wrap"
+    },
+    {
+      "prompt": "어제 고친 결제 버그 트러블슈팅 문서로 남겨줘",
+      "expect": "troubleshoot-log"
+    },
+    {
+      "prompt": "이번에 해결한 NPE 건 포트폴리오에 쓰게 문제 원인 해결 정리해서 기록해 둬",
+      "expect": "troubleshoot-log"
+    },
+    {
+      "prompt": "방금 fix 커밋한 거 회고용으로 docs에 정리해줘",
+      "expect": "troubleshoot-log"
     }
   ]
 }
