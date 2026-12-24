@@ -56,7 +56,9 @@ public final class ClaudeHooks {
         JsonNode hooks = read().path("hooks");
         return containsKit(hooks.path("UserPromptSubmit")) && hooks.path("SessionStart").toString().contains("watch --auto")
                 && hooks.path("SessionStart").toString().contains("review --auto") && hooks.path("UserPromptSubmit").toString().contains("review --notes")
-                && hooks.path("SessionStart").toString().contains("note --morning") && hooks.path("SessionStart").toString().contains("conflicts --auto");
+                && hooks.path("SessionStart").toString().contains("note --morning") && hooks.path("SessionStart").toString().contains("conflicts --auto")
+                && hooks.path("SessionStart").toString().contains("report --auto") && hooks.path("SessionStart").toString().contains("pr-notes --auto")
+                && hooks.path("UserPromptSubmit").toString().contains("note --evening");
     }
 
     String watchCommand() {
@@ -73,8 +75,28 @@ public final class ClaudeHooks {
 
     String noteCommand() {
         String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
-        String notes = env.kitDir().resolve("notes").toString().replace('\\', '/');
-        return "[ ! -d '" + notes + "' ] || '" + kit() + "' note --morning --project " + dir + " 2>/dev/null || true";
+        // git 저장소면 실행: 지난 메모의 내일 시작점, 또는 메모 없이 지나간 날의 git 초안을 보여 준다
+        return "[ ! -e " + dir + "/.git ] || '" + kit() + "' note --morning --project " + dir + " 2>/dev/null || true";
+    }
+
+    /** 저녁(기본 17시, KIT_WRAP_AT 으로 바꿈) 대화 때 프로젝트마다 하루 한 번: 오늘 커밋이 있고 메모가 없으면 마무리할지 묻게 한다 */
+    String eveningCommand() {
+        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
+        String asked = env.kitDir().resolve("notes").resolve(".asked").toString().replace('\\', '/');
+        return "[ \"$(date +%H)\" -lt \"${KIT_WRAP_AT:-17}\" ] || [ ! -e " + dir + "/.git ] || [ -e '" + asked + "/'\"$(date +%F)-$(basename " + dir + ")\" ] || '"
+                + kit() + "' note --evening --project " + dir + " 2>/dev/null || true";
+    }
+
+    /** PR 자동 리뷰 워크플로가 있는 저장소: 내 PR에 새로 달린 리뷰를 한 줄 */
+    String prNotesCommand() {
+        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
+        return "[ ! -e " + dir + "/.github/workflows/kit-pr-review.yml ] || '" + kit() + "' pr-notes --auto --project " + dir + " 2>/dev/null || true";
+    }
+
+    String reportCommand() {
+        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
+        String share = env.kitDir().resolve("share.json").toString().replace('\\', '/');
+        return "[ ! -e " + dir + "/.git ] || [ ! -s '" + share + "' ] || '" + kit() + "' report --auto --project " + dir + " 2>/dev/null || true";
     }
 
     String conflictCommand() {
@@ -103,10 +125,13 @@ public final class ClaudeHooks {
         add(hooks, "SessionStart", "startup", reviewCommand(), 15);
         add(hooks, "SessionStart", "startup", noteCommand(), 15);
         add(hooks, "SessionStart", "startup", conflictCommand(), 20);
+        add(hooks, "SessionStart", "startup", reportCommand(), 30);
+        add(hooks, "SessionStart", "startup", prNotesCommand(), 30);
         add(hooks, "PostToolUse", "Skill", "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptExpansion", null, "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptSubmit", null, recapCommand(), 15);
         add(hooks, "UserPromptSubmit", null, reviewNotesCommand(), 15);
+        add(hooks, "UserPromptSubmit", null, eveningCommand(), 15);
         write(root);
     }
 

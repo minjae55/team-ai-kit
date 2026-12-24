@@ -200,6 +200,7 @@ class KitCliTest {
     @Test
     void 팀_시작_초안은_자동_리뷰와_기능_폴더별_담당_표와_팀_규칙을_넣는다() throws IOException {
         Path p = Files.createDirectories(tmp.resolve("teamproj"));
+        git(p, "init", "--quiet", "-b", "main");   // 임시 폴더가 다른 git 저장소(예: 홈 폴더) 안에 있어도 그 저장소의 AGENTS.md를 고치지 않게
         for (String m : new String[]{"order", "product", "user"}) {
             Files.createDirectories(p.resolve("src/main/java/com/acme/shop/domain/" + m));
         }

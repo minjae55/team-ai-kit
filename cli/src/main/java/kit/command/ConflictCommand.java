@@ -76,9 +76,22 @@ public class ConflictCommand extends Common implements Callable<Integer> {
             }
             return 0;
         }
+        record(env(), dir, hits.size());
         stdout.println("[팀 AI 키트] 작업 충돌 주의: " + String.join(" · ", hits)
                 + " — 같은 파일을 고치기 전에 그 팀원과 먼저 이야기하거나 그 브랜치를 받아 보세요");
         return 0;
+    }
+
+    /** 팀 효과 리포트용: 충돌 경고를 낸 때·저장소·파일 수 (~/.kit/conflicts.log, 이 PC에만). 실패해도 넘어간다 */
+    static void record(kit.core.KitEnv env, Path dir, int files) {
+        try {
+            Path log = env.kitDir().resolve("conflicts.log");
+            Files.createDirectories(log.getParent());
+            Files.write(log, (new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(new java.util.Date()) + "\t" + dir.getFileName() + "\t" + files + "\n")
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (java.io.IOException | RuntimeException ignored) {
+            // 기록 실패는 알림을 막지 않는다
+        }
     }
 
     static boolean fetchIsOld(Path dir, int minutes) throws java.io.IOException {
@@ -132,7 +145,7 @@ public class ConflictCommand extends Common implements Callable<Integer> {
             }
             String br = f[0];
             long when = Long.parseLong(f[1].trim().isEmpty() ? "0" : f[1].trim());
-            if (br.equals("origin") || br.equals("origin/HEAD") || br.equals(base) || br.equals(upstream) || br.equals("origin/" + current)
+            if (br.equals("origin") || br.equals("origin/HEAD") || br.equals("origin/" + kit.core.TeamBranch.BRANCH) || br.equals(base) || br.equals(upstream) || br.equals("origin/" + current)
                     || now - when > RECENT_DAYS * 86400 || (!me.isEmpty() && f[3].contains(me))) {
                 continue;
             }
@@ -150,6 +163,7 @@ public class ConflictCommand extends Common implements Callable<Integer> {
                 }
             }
         }
+        kit.core.Owners owners = kit.core.Owners.read(dir);
         List<String> out = new ArrayList<String>();
         for (Map.Entry<String, List<String>> e : byFile.entrySet()) {
             if (out.size() >= 5) {
@@ -157,7 +171,9 @@ public class ConflictCommand extends Common implements Callable<Integer> {
                 break;
             }
             String file = e.getKey();
-            out.add("`" + file.substring(file.lastIndexOf('/') + 1) + "` " + String.join(", ", e.getValue()) + "도 수정 중");
+            String owner = owners.of(file);
+            out.add("`" + file.substring(file.lastIndexOf('/') + 1) + "` " + String.join(", ", e.getValue()) + "도 수정 중"
+                    + (owner == null ? "" : " (담당: " + owner + ")"));
         }
         return out;
     }
