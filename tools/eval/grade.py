@@ -25,6 +25,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -144,9 +145,26 @@ def invented_perf_numbers(answer: str, case: dict, derived=False):
     return bad
 
 
+def bash() -> str:
+    """script 확인 항목을 돌릴 bash. Windows는 "bash"만 쓰면 System32의 WSL bash가 먼저 잡혀(리눅스 미설치면 실패) Git Bash를 찾는다"""
+    if os.name != "nt":
+        return "bash"
+    found = shutil.which("bash")
+    if found and "system32" not in found.lower() and "windowsapps" not in found.lower():
+        return found
+    git = shutil.which("git")
+    if git:
+        root = os.path.dirname(os.path.dirname(os.path.realpath(git)))   # <Git>/cmd/git.exe 또는 <Git>/mingw64/bin/git.exe
+        for cand in (os.path.join(root, "bin", "bash.exe"), os.path.join(os.path.dirname(root), "bin", "bash.exe")):
+            if os.path.isfile(cand):
+                return cand
+    return "bash"
+
+
 def run_script(chk: dict, workdir: str):
     try:
-        p = subprocess.run(["bash", "-c", chk["run"]], cwd=workdir, capture_output=True, text=True,
+        p = subprocess.run([bash(), "-c", chk["run"]], cwd=workdir, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace",   # Windows 도구가 UTF-8 아닌 출력을 내도 채점이 멈추지 않게
                            timeout=chk.get("timeout", 300))
     except subprocess.TimeoutExpired:
         return False, f"시간 초과 ({chk.get('timeout', 300)}초): {chk['run']}"
