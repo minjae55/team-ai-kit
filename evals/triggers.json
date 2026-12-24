@@ -224,6 +224,18 @@
     {
       "prompt": "방금 fix 커밋한 거 회고용으로 docs에 정리해줘",
       "expect": "troubleshoot-log"
+    },
+    {
+      "prompt": "다음 주 배포 전에 지난 태그 이후 뭐 바뀌었는지 릴리스 노트로 정리해 줘",
+      "expect": "release-note"
+    },
+    {
+      "prompt": "v2.1 나갈 거라 CHANGELOG 새 절 좀 채워줘. 커밋이 꽤 많아",
+      "expect": "release-note"
+    },
+    {
+      "prompt": "이번 버전 GitHub Release에 올릴 변경 사항 요약 만들어줘",
+      "expect": "release-note"
     }
   ]
 }
