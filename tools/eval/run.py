@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grade import CATEGORIES, grade  # noqa: E402
 from fingerprint import case_hash, skill_hash  # noqa: E402
 
-ALLOWED = ("Read,Grep,Glob,Skill,Bash(cd *),Bash(python3 *),Bash(bash *),Bash(git log *),Bash(git diff *),Bash(git show *),"
+ALLOWED = ("Read,Grep,Glob,Skill,Bash(cd *),Bash(python3 *),Bash(python *),Bash(py *),Bash(bash *),Bash(git log *),Bash(git diff *),Bash(git show *),"
            "Bash(cat *),Bash(grep *),Bash(head *),Bash(tail *),Bash(ls *),Bash(date *)")
 DENIED = "Edit,Write,NotebookEdit,WebFetch,WebSearch"
 
@@ -176,7 +176,8 @@ def run_case(case_dir: str, skill: str, args, with_skill: bool = True) -> dict:
 
     started = time.time()
     with InstalledSkillOff(skill, enabled=not args.isolated and not args.keep_installed):
-        proc = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=args.timeout)
+        proc = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=args.timeout,
+                              encoding="utf-8", errors="replace")   # Windows 기본(cp949)으로 읽으면 AI 출력의 한글·이모지에서 멈춤
     answer, commands, skills_used, meta = "", [], [], {}
     denials = []
     for line in proc.stdout.splitlines():

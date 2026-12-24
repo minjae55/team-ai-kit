@@ -58,7 +58,8 @@ def first_skill(prompt, args):
     env = dict(os.environ, KIT_EVAL_FIXTURES=work)   # 이 시험의 대화는 사용 기록에 남지 않게
     got, cost, error = None, None, ""
     started = time.time()
-    proc = subprocess.Popen(cmd, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    proc = subprocess.Popen(cmd, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            encoding="utf-8", errors="replace")   # Windows 기본(cp949)으로 읽으면 한글에서 멈춤
     try:
         for line in proc.stdout:
             if time.time() - started > args.timeout:
