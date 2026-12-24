@@ -156,7 +156,10 @@ public class WatchCommand extends Common implements Callable<Integer> {
                 po.slowMs = slowMs;
                 po.hours = hours;
                 po.python = python(env);
-                kit.core.SlowQueryPoller poller = new kit.core.SlowQueryPoller(po, AlertWatch.projectEnv(dir), line -> log(dir.getFileName() + " " + line));
+                kit.core.SlowQueryPoller poller = new kit.core.SlowQueryPoller(po, AlertWatch.projectEnv(dir), line -> {
+                    log(dir.getFileName() + " " + line);
+                    watch.otherDbNote(dir.getFileName().toString(), line);   // 테스트 DB 등 감시 대상 밖의 일: 분석 없이 다음 대화에 한 줄
+                });
                 // AI가 분석하며 DB에 낸 확인 쿼리가 다시 느린 쿼리로 감지되지 않게: 분석 중과 끝난 뒤 잠깐은 이 프로젝트 감지를 건너뛴다
                 java.util.concurrent.atomic.AtomicLong busyUntil = new java.util.concurrent.atomic.AtomicLong(0);
                 Thread t = new Thread(() -> {
