@@ -178,6 +178,20 @@ class KitCliTest {
         assertTrue(output().contains("`Order.java` 민수(feat/payment,") && output().contains("전)도 수정 중"), output());
         assertFalse(output().contains("Cart.java") || output().contains("Pay.java"), "겹치는 파일만");
 
+        gitRun(a, "checkout", "-qb", "feat/order");
+        gitRun(a, "commit", "-qam", "주문");
+        String head = gitRun(a, "rev-parse", "HEAD");
+        java.io.InputStream in = System.in;
+        try {
+            System.setIn(new java.io.ByteArrayInputStream(("refs/heads/feat/order " + head + " refs/heads/feat/order " + "0000000000000000000000000000000000000000\n").getBytes(StandardCharsets.UTF_8)));
+            captured.reset();
+            assertEquals(0, kit("review", "--from-hook", "--dry-run", "--project", a.toString()));
+        } finally {
+            System.setIn(in);
+        }
+        assertTrue(output().contains("작업 충돌 주의(푸시): `Order.java` 민수(feat/payment,"), "푸시하는 순간 터미널에 알림: " + output());
+        assertTrue(new String(Files.readAllBytes(home.resolve(".kit/reviews/pending")), StandardCharsets.UTF_8).contains("작업 충돌 주의(푸시)"), "다음 AI 대화에도 한 번");
+
         captured.reset();
         assertEquals(0, kit("conflicts", "--auto", "--no-fetch", "--project", b.toString()));
         assertEquals("", output().trim(), "내 커밋만 있는 브랜치는 알리지 않음 (민수 쪽에서는 겹치는 팀원 브랜치 없음)");

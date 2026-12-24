@@ -239,10 +239,44 @@ public class ReviewCommand extends Common implements Callable<Integer> {
                 ranges.add(new String[]{base, f[1]});
             }
         }
+        try {
+            String warn = pushConflicts(dir, ranges);
+            if (warn != null) {
+                stdout.println(warn);   // git 이 푸시한 사람의 터미널에 그대로 보여 준다
+                note(env, warn);        // 다음 AI 대화 맨 앞에도 한 번
+            }
+        } catch (Exception ignored) {
+            // 충돌 확인 실패는 푸시·리뷰에 영향 없음
+        }
         for (String[] r : ranges) {
             spawn(env, dir, r[0] + ".." + r[1]);
         }
         return 0;
+    }
+
+    /** 푸시하는 커밋이 바꾼 파일을 팀원도 다른 원격 브랜치에서 바꾸고 있으면 경고 한 줄 (없으면 null) */
+    static String pushConflicts(Path dir, List<String[]> ranges) throws IOException {
+        if (ranges.isEmpty()) {
+            return null;
+        }
+        if (ConflictCommand.fetchIsOld(dir, 10)) {
+            git(dir, "fetch", "--quiet", "--no-tags", "origin");
+        }
+        String base = ConflictCommand.baseRef(dir);
+        if (base == null) {
+            return null;
+        }
+        java.util.Set<String> mine = ConflictCommand.myFiles(dir, base);
+        for (String[] r : ranges) {
+            for (String l : git(dir, "diff", "--name-only", r[0], r[1]).split("\n")) {
+                if (!l.trim().isEmpty()) {
+                    mine.add(l.trim());
+                }
+            }
+        }
+        List<String> hits = ConflictCommand.overlaps(dir, base, mine);
+        return hits.isEmpty() ? null : "[팀 AI 키트] 작업 충돌 주의(푸시): " + String.join(" · ", hits)
+                + " — 병합 전에 그 팀원과 먼저 이야기하세요";
     }
 
     void spawn(KitEnv env, Path dir, String range) throws Exception {
