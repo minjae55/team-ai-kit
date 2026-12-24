@@ -14,15 +14,13 @@ import java.util.Iterator;
 /**
  * ~/.claude/settings.json 에 키트 훅을 넣고 뺀다. 키트 훅은 명령에 ".kit/bin/kit" 이 들어 있는 것으로 구별한다.
  * - SessionStart(startup): kit sync --quiet --if-older-than 6h  → 세션을 열 때 자동 업데이트 (바뀌면 한 줄이 AI 맥락에 들어감)
- * - SessionStart(startup): kit watch --auto  → 프로젝트 AGENTS.md에 DB·지표 설정이 있으면 느린 쿼리 자동 감시를 뒤에서 켬.
- *   설정이 없는 프로젝트에서는 java 를 띄우지 않게 셸(grep)에서 바로 끝낸다
+ * - SessionStart(startup): kit hello --auto  → 세션 시작 알림을 한 번에: 느린 쿼리 자동 감시(DB·지표 설정이 있을 때), 푸시 자동 리뷰 설치(KIT_REVIEW=push),
+ *   지난 메모·git 초안, 작업 충돌, 팀 리포트(공유를 켰을 때), 내 PR 리뷰(워크플로가 있을 때). 가장 중요한 알림 하나만 보여 주고 나머지는 개수만 (전부: kit notices).
+ *   git 저장소도 아니고 설정도 없는 폴더에서는 java 를 띄우지 않게 셸에서 바로 끝낸다
  * - PostToolUse(Skill): kit track  → AI가 스킬을 쓰면 사용 기록
  * - UserPromptExpansion: kit track  → 사람이 /스킬이름 으로 직접 부르면 사용 기록 (Skill 도구를 거치지 않아서 따로 받음)
- * - SessionStart(startup): kit review --auto  → 프로젝트 AGENTS.md에 KIT_REVIEW=push 가 있으면 그 저장소에 푸시 때 자동 리뷰 훅을 넣음.
- * - SessionStart(startup): kit note --morning  → 지난 하루 마무리 메모가 있으면 "내일 시작점"을 한 번 AI 맥락에 넣음 (메모 폴더가 있을 때만 kit 실행).
- * - SessionStart(startup): kit conflicts --auto  → 내가 바꾸는 파일을 팀원도 다른 원격 브랜치에서 바꾸고 있으면 한 줄 알림 (git 저장소에서만).
  * - UserPromptSubmit: kit review --notes  → 뒤에서 끝난 푸시 리뷰에 문제가 있으면 다음 대화 맨 앞에 알림 (결과 파일이 있을 때만 kit 실행).
- * - UserPromptSubmit: kit recap --hook  → 대화가 길게 이어져도 몇 시간에 한 번 지난 7일 사용 요약을 AI 맥락에 넣음.
+ * - UserPromptSubmit: kit recap --hook  → 대화가 길게 이어져도 하루 한 번 지난 7일 사용 요약을 AI 맥락에 넣음.
  *   매 요청마다 java 를 띄우지 않게, 표시 파일이 최근이면 셸에서 바로 끝낸다
  * 다른 설정과 사람이 만든 훅은 건드리지 않고, 처음 바꾸기 전에 settings.json.kit-backup 으로 백업한다.
  */
@@ -54,29 +52,16 @@ public final class ClaudeHooks {
     /** 켜져 있는데 이 버전이 넣는 훅 일부가 빠져 있으면 false (옛 버전에서 켠 경우) */
     public boolean upToDate() throws IOException {
         JsonNode hooks = read().path("hooks");
-        return containsKit(hooks.path("UserPromptSubmit")) && hooks.path("SessionStart").toString().contains("watch --auto")
-                && hooks.path("SessionStart").toString().contains("review --auto") && hooks.path("UserPromptSubmit").toString().contains("review --notes")
-                && hooks.path("SessionStart").toString().contains("note --morning") && hooks.path("SessionStart").toString().contains("conflicts --auto")
-                && hooks.path("SessionStart").toString().contains("report --auto") && hooks.path("SessionStart").toString().contains("pr-notes --auto")
-                && hooks.path("UserPromptSubmit").toString().contains("note --evening");
+        String start = hooks.path("SessionStart").toString();
+        return containsKit(hooks.path("UserPromptSubmit")) && start.contains("hello --auto") && !start.contains("note --morning")
+                && hooks.path("UserPromptSubmit").toString().contains("review --notes") && hooks.path("UserPromptSubmit").toString().contains("note --evening");
     }
 
-    String watchCommand() {
+    /** 세션 시작 알림 묶음. git 저장소이거나 프로젝트 지침에 감시·리뷰 설정이 있을 때만 java 를 띄운다 */
+    String helloCommand() {
         String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
-        return "grep -qsE 'PROM_URL=|INCIDENT_DB_' " + dir + "/AGENTS.md " + dir + "/CLAUDE.md && '" + kit() + "' watch --auto --project "
-                + dir + " 2>/dev/null || true";
-    }
-
-    String reviewCommand() {
-        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
-        return "grep -qsE 'KIT_REVIEW *= *push' " + dir + "/AGENTS.md " + dir + "/CLAUDE.md && '" + kit() + "' review --auto --project "
-                + dir + " 2>/dev/null || true";
-    }
-
-    String noteCommand() {
-        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
-        // git 저장소면 실행: 지난 메모의 내일 시작점, 또는 메모 없이 지나간 날의 git 초안을 보여 준다
-        return "[ ! -e " + dir + "/.git ] || '" + kit() + "' note --morning --project " + dir + " 2>/dev/null || true";
+        return "{ [ -e " + dir + "/.git ] || grep -qsE 'PROM_URL=|INCIDENT_DB_|KIT_REVIEW' " + dir + "/AGENTS.md " + dir + "/CLAUDE.md; } && '"
+                + kit() + "' hello --auto --project " + dir + " 2>/dev/null || true";
     }
 
     /** 저녁(기본 17시, KIT_WRAP_AT 으로 바꿈) 대화 때 프로젝트마다 하루 한 번: 오늘 커밋이 있고 메모가 없으면 마무리할지 묻게 한다 */
@@ -85,23 +70,6 @@ public final class ClaudeHooks {
         String asked = env.kitDir().resolve("notes").resolve(".asked").toString().replace('\\', '/');
         return "[ \"$(date +%H)\" -lt \"${KIT_WRAP_AT:-17}\" ] || [ ! -e " + dir + "/.git ] || [ -e '" + asked + "/'\"$(date +%F)-$(basename " + dir + ")\" ] || '"
                 + kit() + "' note --evening --project " + dir + " 2>/dev/null || true";
-    }
-
-    /** PR 자동 리뷰 워크플로가 있는 저장소: 내 PR에 새로 달린 리뷰를 한 줄 */
-    String prNotesCommand() {
-        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
-        return "[ ! -e " + dir + "/.github/workflows/kit-pr-review.yml ] || '" + kit() + "' pr-notes --auto --project " + dir + " 2>/dev/null || true";
-    }
-
-    String reportCommand() {
-        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
-        String share = env.kitDir().resolve("share.json").toString().replace('\\', '/');
-        return "[ ! -e " + dir + "/.git ] || [ ! -s '" + share + "' ] || '" + kit() + "' report --auto --project " + dir + " 2>/dev/null || true";
-    }
-
-    String conflictCommand() {
-        String dir = "\"${CLAUDE_PROJECT_DIR:-$PWD}\"";
-        return "[ ! -e " + dir + "/.git ] || '" + kit() + "' conflicts --auto --project " + dir + " 2>/dev/null || true";
     }
 
     String reviewNotesCommand() {
@@ -121,12 +89,7 @@ public final class ClaudeHooks {
         ObjectNode hooks = root.has("hooks") && root.get("hooks").isObject() ? (ObjectNode) root.get("hooks") : root.putObject("hooks");
         // 키트가 없거나 실패해도 세션을 방해하지 않도록: 오류는 버리고 항상 0으로 끝낸다
         add(hooks, "SessionStart", "startup", "'" + kit() + "' sync --quiet --if-older-than 6h 2>/dev/null || true", 60);
-        add(hooks, "SessionStart", "startup", watchCommand(), 15);
-        add(hooks, "SessionStart", "startup", reviewCommand(), 15);
-        add(hooks, "SessionStart", "startup", noteCommand(), 15);
-        add(hooks, "SessionStart", "startup", conflictCommand(), 20);
-        add(hooks, "SessionStart", "startup", reportCommand(), 30);
-        add(hooks, "SessionStart", "startup", prNotesCommand(), 30);
+        add(hooks, "SessionStart", "startup", helloCommand(), 120);
         add(hooks, "PostToolUse", "Skill", "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptExpansion", null, "'" + kit() + "' track --tool claude >/dev/null 2>&1 || true", 10);
         add(hooks, "UserPromptSubmit", null, recapCommand(), 15);

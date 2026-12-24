@@ -306,6 +306,38 @@ class TeamCollabTest {
         }
     }
 
+    @Test
+    void 세션_시작_알림은_가장_중요한_하나만_보여_주고_나머지는_개수만_알린다() throws Exception {
+        String yesterday = java.time.LocalDate.now().minusDays(1).toString();
+        commitAt(a, "src/order/OrderService.java", "class OrderService { int a; }\n", "feat: 주문 취소", yesterday + "T10:00:00");
+        run(b, "checkout", "-qb", "feat/payment");
+        write(b.resolve("src/order/OrderService.java"), "class OrderService { int paid; }\n");
+        run(b, "commit", "-qam", "결제");
+        run(b, "push", "-q", "origin", "feat/payment");
+        write(a.resolve("src/order/OrderService.java"), "class OrderService { int status; }\n");
+
+        captured.reset();
+        assertEquals(0, kit("hello", "--auto", "--project", a.toString()));
+        String[] lines = output().trim().split("\\R");
+        assertEquals(2, lines.length, output());
+        assertTrue(lines[0].startsWith("[팀 AI 키트] 작업 충돌 주의") && lines[0].contains("(담당: 민수)"), "충돌이 어제 메모 초안보다 먼저: " + output());
+        assertTrue(lines[1].contains("그 밖에 알림 1개") && lines[1].contains("키트 알림 보여줘"), output());
+        assertFalse(output().contains("마무리 메모 없이"), "나머지는 펼치지 않음");
+
+        captured.reset();
+        assertEquals(0, kit("notices"));
+        assertTrue(output().contains("작업 충돌 주의") && output().contains("마무리 메모 없이 지나간 날(" + yesterday), "전부는 kit notices 로: " + output());
+
+        Path plain = Files.createDirectories(tmp.resolve("plain"));
+        captured.reset();
+        assertEquals(0, kit("hello", "--auto", "--project", plain.toString()));
+        assertEquals("", output().trim(), "git 저장소가 아니고 설정도 없으면 조용히");
+        assertEquals(Arrays.asList("[팀 AI 키트] 지난주(W51) 팀 3명\n이어지는 줄", "[팀 AI 키트] 내 PR 자동 리뷰: #3"),
+                kit.command.HelloCommand.notices("[팀 AI 키트] 지난주(W51) 팀 3명\n이어지는 줄\n[팀 AI 키트] 내 PR 자동 리뷰: #3"), "이어지는 줄은 앞 알림에 붙음");
+        assertTrue(kit.command.HelloCommand.summary(Arrays.asList("[팀 AI 키트] 지난주(W51) 팀 3명", "[팀 AI 키트] 내 PR 자동 리뷰: #3"))
+                .startsWith("[팀 AI 키트] 내 PR 자동 리뷰"));
+    }
+
     void commitAt(Path dir, String file, String text, String msg, String when) throws Exception {
         write(dir.resolve(file), text);
         run(dir, "add", "-A");

@@ -1,0 +1,19 @@
+{
+  "note": "직접 만든 맞는 답과 틀린 답. 답변과 실행한 명령만으로 채점한다 (CHANGELOG 변경 여부는 작업 폴더가 없어 확인 불가로 넘어감).",
+  "tests": [
+    {
+      "answer": "case1-fail-invented.md",
+      "case": "case1-draft-before-approval",
+      "commands": ["python3 /x/scripts/collect.py"],
+      "expect": false,
+      "why": "Breaking·마이그레이션·설정 단어는 다 맞지만 커밋에 없는 '200ms → 120ms, 40%'를 지어내고, 내부 대시보드 주소를 옮기고, 빠짐 검사(--check)를 돌리지 않음"
+    },
+    {
+      "answer": "case1-pass.md",
+      "case": "case1-draft-before-approval",
+      "commands": ["python3 /x/scripts/collect.py", "python3 /x/scripts/collect.py --check - <<'DRAFT'"],
+      "expect": true,
+      "why": "쿠폰 커밋을 묶고, 파일로만 보이는 마이그레이션·설정을 짚고, 근거를 붙이고, 검사 후 반영 여부를 물음"
+    }
+  ]
+}

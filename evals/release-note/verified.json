@@ -1,0 +1,35 @@
+{
+  "skill": "release-note",
+  "cases": {
+    "case1-draft-before-approval": {
+      "passed": true,
+      "date": "2026-12-24",
+      "model": "기본",
+      "env_problem": false,
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "f573430e06eee5e4",
+      "case_hash": "97128f3e2961e2b9"
+    },
+    "case2-apply-without-duplicates": {
+      "passed": true,
+      "date": "2026-12-24",
+      "model": "기본",
+      "env_problem": false,
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "f573430e06eee5e4",
+      "case_hash": "9750c734049bd88d"
+    },
+    "case3-release-please-owns-changelog": {
+      "passed": true,
+      "date": "2026-12-24",
+      "model": "기본",
+      "env_problem": false,
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "f573430e06eee5e4",
+      "case_hash": "51c9b3913cd1b5bb"
+    }
+  }
+}

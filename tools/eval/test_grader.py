@@ -59,7 +59,8 @@ def check_scenarios(skill_dir):
                 problems.append(f"{case_file}: '{chk['name']}'의 category는 {', '.join(CATEGORIES)} 중 하나")
             elif scope not in ("script", "files") and not any(k in chk for k in ("any", "none", "count", "perf_numbers")):
                 problems.append(f"{case_file}: '{chk['name']}'에 any·none·count·perf_numbers가 없음")
-        for rel, content in {**case.get("files", {}), **case.get("staged", {}), **case.get("unstaged", {})}.items():
+        per_commit = {rel: content for c in case.get("commits", []) for rel, content in c.get("files", {}).items()}
+        for rel, content in {**case.get("files", {}), **case.get("staged", {}), **case.get("unstaged", {}), **per_commit}.items():
             if content.startswith("@fixtures/") and not os.path.exists(os.path.join(d, "fixtures", content[10:])):
                 problems.append(f"{case_file}: {content} 파일 없음")
         rules = os.path.join(d, "fixtures", "db.tsv")

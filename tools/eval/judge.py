@@ -80,7 +80,8 @@ class Judge:
                 [self.claude, "-p", prompt, "--model", self.model, "--output-format", "json",
                  "--json-schema", SCHEMA, "--system-prompt", SYSTEM, "--tools", "", "--max-turns", "3",
                  "--setting-sources", "project", "--strict-mcp-config"],  # 내 훅·MCP·설정을 섞지 않음 (빠르고 판정이 오염되지 않음)
-                cwd=cwd, capture_output=True, text=True, timeout=self.timeout)
+                cwd=cwd, capture_output=True, text=True, timeout=self.timeout,
+                encoding="utf-8", errors="replace")   # Windows 기본(cp949)으로 읽으면 판정 출력의 한글에서 멈춤
             d = json.loads(proc.stdout)
         except (OSError, ValueError, subprocess.TimeoutExpired):
             return None

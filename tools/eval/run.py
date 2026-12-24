@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grade import CATEGORIES, grade  # noqa: E402
 from fingerprint import case_hash, skill_hash  # noqa: E402
 
-ALLOWED = ("Read,Grep,Glob,Skill,Bash(cd *),Bash(python3 *),Bash(bash *),Bash(git log *),Bash(git diff *),Bash(git show *),"
+ALLOWED = ("Read,Grep,Glob,Skill,Bash(cd *),Bash(python3 *),Bash(python *),Bash(py *),Bash(bash *),Bash(git log *),Bash(git diff *),Bash(git show *),"
            "Bash(cat *),Bash(grep *),Bash(head *),Bash(tail *),Bash(ls *),Bash(date *)")
 DENIED = "Edit,Write,NotebookEdit,WebFetch,WebSearch"
 
@@ -63,8 +63,19 @@ def build_workdir(case_dir: str, case: dict, skill: str, with_skill: bool = True
     subprocess.run(["git", "add", "-A"], cwd=work, check=True)
     commits = case.get("commits") or [{"date": case.get("now"), "message": "init"}]
     for i, c in enumerate(commits):
+        # 커밋마다 바뀐 파일(릴리스 노트처럼 커밋별 변경을 봐야 하는 시나리오): {"경로": "내용" 또는 "@fixtures/파일"}
+        for rel, content in c.get("files", {}).items():
+            dst = os.path.join(work, rel)
+            os.makedirs(os.path.dirname(dst) or work, exist_ok=True)
+            if content.startswith("@fixtures/"):
+                shutil.copy(os.path.join(fixtures, content[len("@fixtures/"):]), dst)
+            else:
+                open(dst, "w", encoding="utf-8").write(content)
+            subprocess.run(["git", "add", rel], cwd=work, check=True)
         e = dict(env, GIT_AUTHOR_DATE=c["date"], GIT_COMMITTER_DATE=c["date"])
         subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", c["message"]], cwd=work, env=e, check=True)
+        if c.get("tag"):   # 이 커밋에 붙일 태그 (예: 지난 릴리스 v1.2.0)
+            subprocess.run(["git", "tag", c["tag"]], cwd=work, env=e, check=True)
     # 커밋하지 않은 변경 (커밋 메시지·코드 리뷰 시나리오): "staged"는 git add까지, "unstaged"는 파일만 바꿈
     for key, add in (("staged", True), ("unstaged", False)):
         for rel, content in case.get(key, {}).items():
@@ -176,7 +187,8 @@ def run_case(case_dir: str, skill: str, args, with_skill: bool = True) -> dict:
 
     started = time.time()
     with InstalledSkillOff(skill, enabled=not args.isolated and not args.keep_installed):
-        proc = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=args.timeout)
+        proc = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=args.timeout,
+                              encoding="utf-8", errors="replace")   # Windows 기본(cp949)으로 읽으면 AI 출력의 한글·이모지에서 멈춤
     answer, commands, skills_used, meta = "", [], [], {}
     denials = []
     for line in proc.stdout.splitlines():
