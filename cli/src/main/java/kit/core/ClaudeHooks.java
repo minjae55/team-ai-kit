@@ -22,7 +22,7 @@ import java.util.Iterator;
  * - SessionStart(startup): kit note --morning  → 지난 하루 마무리 메모가 있으면 "내일 시작점"을 한 번 AI 맥락에 넣음 (메모 폴더가 있을 때만 kit 실행).
  * - SessionStart(startup): kit conflicts --auto  → 내가 바꾸는 파일을 팀원도 다른 원격 브랜치에서 바꾸고 있으면 한 줄 알림 (git 저장소에서만).
  * - UserPromptSubmit: kit review --notes  → 뒤에서 끝난 푸시 리뷰에 문제가 있으면 다음 대화 맨 앞에 알림 (결과 파일이 있을 때만 kit 실행).
- * - UserPromptSubmit: kit recap --hook  → 대화가 길게 이어져도 몇 시간에 한 번 지난 7일 사용 요약을 AI 맥락에 넣음.
+ * - UserPromptSubmit: kit recap --hook  → 대화가 길게 이어져도 하루 한 번 지난 7일 사용 요약을 AI 맥락에 넣음.
  *   매 요청마다 java 를 띄우지 않게, 표시 파일이 최근이면 셸에서 바로 끝낸다
  * 다른 설정과 사람이 만든 훅은 건드리지 않고, 처음 바꾸기 전에 settings.json.kit-backup 으로 백업한다.
  */

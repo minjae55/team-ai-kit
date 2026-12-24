@@ -60,7 +60,7 @@ public class RecapCommand extends Common implements Callable<Integer> {
     }
 
     /** 요약을 다시 보여 주는 간격 (시간). 대화 중 훅의 find -mmin 값과 같아야 한다 */
-    public static final int EVERY_HOURS = 4;
+    public static final int EVERY_HOURS = 24;   // 하루 한 번 (예전 4시간은 너무 자주 뜸)
 
     /** 훅용: 마지막으로 보여 준 지 EVERY_HOURS 시간이 지났을 때만 출력한다. 실패해도 조용히 넘긴다 */
     static void printIfDue(KitEnv env, PrintStream out) {

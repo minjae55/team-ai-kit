@@ -173,7 +173,7 @@ public class SyncCommand extends Common implements Callable<Integer> {
                 }
             }
             if (quiet && !background && !dryRun) {
-                // 세션 시작 훅: 몇 시간에 한 번 지난 7일 요약 (훅 설정을 바꾸지 않아도 이미 켠 사람에게 바로 적용됨)
+                // 세션 시작 훅: 하루 한 번 지난 7일 요약 (훅 설정을 바꾸지 않아도 이미 켠 사람에게 바로 적용됨)
                 try {
                     RecapCommand.printIfDue(env(), stdout);
                 } catch (RuntimeException ignored) {
