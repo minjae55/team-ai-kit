@@ -8,6 +8,25 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "kit", "s
 import watch  # noqa: E402
 
 
+class FalseAlarmTest(unittest.TestCase):
+
+    def test_schema_changes_are_not_slow_queries(self):
+        self.assertTrue(watch.is_ddl("ALTER TABLE `inquiries` ADD CONSTRAINT `FKc5` FOREIGN KEY ( `last_sender_id` )"))
+        self.assertTrue(watch.is_ddl("  create table orders (id bigint)"))
+        self.assertTrue(watch.is_ddl("DROP TABLE IF EXISTS `users`"))
+        self.assertFalse(watch.is_ddl("SELECT * FROM `orders` WHERE `status` = ?"))
+        self.assertFalse(watch.is_ddl("UPDATE `orders` SET `created_at` = ?"), "컬럼 이름에 create가 있어도 DDL 아님")
+
+    def test_mysql_watches_only_the_app_schema(self):
+        stats = watch.scoped_sqls("mysql", "stylehub")[0]
+        self.assertIn("SCHEMA_NAME = 'stylehub'", stats, "테스트 스키마(stylehub_test)는 뺌")
+        self.assertNotIn("SCHEMA_NAME", watch.scoped_sqls("mysql", "")[0], "DB 이름이 없으면 모두 봄")
+        self.assertIn("SCHEMA_NAME = 'shopx'", watch.scoped_sqls("mysql", "shop';x")[0], "이름에 따옴표를 넣어도 조회문이 깨지지 않음")
+
+    def test_postgres_watches_only_the_connected_db(self):
+        self.assertIn("current_database()", watch.scoped_sqls("postgres", "")[0])
+
+
 class DirectQueryTest(unittest.TestCase):
 
     def test_app_statements_counts_only_app_accounts(self):

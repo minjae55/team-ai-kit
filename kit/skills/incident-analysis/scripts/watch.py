@@ -125,9 +125,28 @@ def table_rows(lines):
     return rows
 
 
+# 스키마를 바꾸는 문장(테스트의 create-drop, 앱 시작 때 스키마 자동 수정, 마이그레이션)은 느린 쿼리 대상이 아니다
+DDL = re.compile(r"^\s*(CREATE|ALTER|DROP|TRUNCATE|RENAME|OPTIMIZE)\b", re.IGNORECASE)
+
+
+def is_ddl(text):
+    return bool(DDL.match(text or ""))
+
+
+def scoped_sqls(db_type, db_name):
+    """감시할 DB만 보는 조회문. MySQL은 INCIDENT_DB_NAME 스키마(테스트용 stylehub_test 같은 다른 스키마는 뺌), PostgreSQL은 접속한 DB"""
+    if db_type == "postgres":
+        return [PG_STATS.replace("WHERE query NOT ILIKE", "WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database()) AND query NOT ILIKE")]
+    stats = MYSQL_STATS
+    name = re.sub(r"[^\w$-]", "", db_name or "")
+    if name:
+        stats = stats.replace("WHERE DIGEST_TEXT IS NOT NULL", "WHERE DIGEST_TEXT IS NOT NULL AND (SCHEMA_NAME IS NULL OR SCHEMA_NAME = '" + name + "')")
+    return [stats, MYSQL_PREPARED]
+
+
 def snapshot(db_type):
     """쿼리별 누적 통계. {키: dict}. 조회 실패면 (None, 이유)."""
-    sqls = [PG_STATS] if db_type == "postgres" else [MYSQL_STATS, MYSQL_PREPARED]
+    sqls = scoped_sqls(db_type, os.environ.get("INCIDENT_DB_NAME", ""))
     stats, errors = {}, []
     for sql in sqls:
         ok, lines = run_db(sql)
@@ -136,7 +155,7 @@ def snapshot(db_type):
             continue
         for row in table_rows(lines):
             parts = row.split(SEP)
-            if len(parts) < 6:
+            if len(parts) < 6 or is_ddl(parts[1]):
                 continue
             try:
                 stats[parts[0]] = {
