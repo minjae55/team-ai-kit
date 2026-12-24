@@ -766,7 +766,7 @@ class KitCliTest {
         assertEquals(0, kit("sync"));
         String after = ManagedBlock.read(settings);
         assertTrue(after.contains("\"UserPromptSubmit\"") && after.contains("recap --hook"), after);
-        assertTrue(after.contains("watch --auto") && after.contains("grep -qsE"), "느린 쿼리 자동 감시 훅도 더해짐 (설정 없는 프로젝트는 셸에서 바로 끝냄): " + after);
+        assertTrue(after.contains("hello --auto") && after.contains("grep -qsE"), "세션 시작 알림 훅도 더해짐 (설정 없는 프로젝트는 셸에서 바로 끝냄): " + after);
         assertEquals(after.indexOf("sync --quiet"), after.lastIndexOf("sync --quiet"), "옛 훅은 바뀌고 겹치지 않음");
 
         write(settings, "{\"theme\":\"dark\"}");
@@ -783,11 +783,11 @@ class KitCliTest {
                 + "\"SessionStart\":[{\"matcher\":\"startup\",\"hooks\":[{\"type\":\"command\",\"command\":\"'" + kitBin + "' sync --quiet\"}]}],"
                 + "\"PostToolUse\":[{\"matcher\":\"Skill\",\"hooks\":[{\"type\":\"command\",\"command\":\"'" + kitBin + "' track\"}]}]}}");
         assertEquals(0, kit("sync", "--after-update", "--quiet"));
-        assertTrue(ManagedBlock.read(settings).contains("watch --auto"), "업데이트 직후 새 kit이 감시 훅을 넣음");
+        assertTrue(ManagedBlock.read(settings).contains("hello --auto"), "업데이트 직후 새 kit이 세션 시작 훅을 넣음");
 
         write(settings, "{\"theme\":\"dark\"}");
         assertEquals(0, kit("sync", "--after-update", "--quiet"));
-        assertFalse(ManagedBlock.read(settings).contains("watch --auto"), "auto 를 안 켠 사람은 건드리지 않음");
+        assertFalse(ManagedBlock.read(settings).contains("hello --auto"), "auto 를 안 켠 사람은 건드리지 않음");
     }
 
     static String gitRun(Path dir, String... args) throws Exception {

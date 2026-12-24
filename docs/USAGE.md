@@ -41,6 +41,7 @@ kit report              # 팀 효과 리포트: 팀원별 자동 리뷰·충돌 
 kit scrum               # 팀 스크럼: 팀원들이 올린 한 일·오늘 할 일·막힌 것
 kit note --share        # 내 하루 마무리 메모를 팀 스크럼에 올리기 (--plan "오늘 할 일")
 kit pr-notes            # 내 열린 PR에 달린 자동 리뷰 코멘트 (gh 필요)
+kit notices             # 세션을 열 때 모은 키트 알림 전부 (평소엔 가장 중요한 하나만 떠요. AI에게 "키트 알림 보여줘")
 kit export              # 웹 AI에 올릴 스킬 묶음 만들기
 kit watch --project <폴더>   # 알림을 받아 자동으로 원인 분석 (아래 참고). 느린 쿼리 자동 감시는 세션을 열 때 저절로 켜짐
 kit uninstall           # 키트가 설치한 것만 제거
