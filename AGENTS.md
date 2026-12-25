@@ -34,6 +34,7 @@ python3 tools/eval/run.py --skill <이름> --compare     # 같은 시나리오�
 python3 tools/eval/run.py --skill <이름> --repeat 3    # 시나리오마다 3번 돌려 매번 같은 결과인지 (모두 통과해야 통과, 통과율은 verified.json에)
 python3 tools/eval/run.py --skill <이름> --models sonnet,opus   # 모델마다 통과율·분류별·평균 비용 비교 (검증 기록은 안 바꿈)
 python3 tools/eval/trigger.py [--skill <이름>]         # 평소 말투 요청(evals/triggers.json)에서 맞는 스킬을 고르는지
+python3 tools/progress_report.py [--merge win.json]    # 주별 개선 기록 표(사용량·바로잡은 대화·재발·오류 처리·eval). 숫자만, 결과는 out/에
 ```
 - 스킬을 새로 만들거나 description을 고치면 `evals/triggers.json`에 그 스킬을 불러야 하는 요청 3개를 넣고 `trigger.py`로 확인한다
 - PR마다 CI가 형식 검사(`skills-validate.yml`)와 eval(`evals.yml`)을 돌린다. AI eval은 저장소 비밀값 `ANTHROPIC_API_KEY`가 있을 때만 돈다
