@@ -91,7 +91,7 @@ public class ArchiveCommand implements Runnable {
             }
             List<JsonNode> targets = all ? unsent : unsent.subList(0, 1);
             for (JsonNode e : targets) {
-                String skill = e.path("skill").asText("");
+                String skill = skillOrEmpty(e.path("skill").asText(""));
                 String version = "";
                 kit.core.LockFile lock = kit.core.LockFile.readOrNull(env.lockFile());
                 if (lock != null && lock.version != null) {
@@ -107,7 +107,7 @@ public class ArchiveCommand implements Runnable {
                 String link = UiServer.shareIssueUrl(env, skill, e.path("truth").asText(""), e.path("request").asText(""),
                         e.path("wrong").asText(""), e.path("evidence").asText(""));
                 kit.core.IssueSender.Result r = kit.core.IssueSender.send(env,
-                        "[오류 아카이브] " + (skill.isEmpty() ? cut(e.path("request").asText(""), 40) : skill), body, "ai-wrong", link);
+                        issueTitle(skill, e.path("request").asText("")), body, "ai-wrong", link);
                 if (r.created) {
                     archive.markSent(e.path("time").asText(), r.url);
                     stdout.println("오류를 제출했습니다: " + r.url);
@@ -159,5 +159,16 @@ public class ArchiveCommand implements Runnable {
             stdout.println("총 " + all.size() + "건");
             return 0;
         }
+    }
+
+    /** AI가 스킬 칸에 "없음"을 적은 기록은 스킬 없음으로 본다 (제목이 "[오류 아카이브] 없음"이 되지 않게) */
+    public static String skillOrEmpty(String skill) {
+        String t = skill == null ? "" : skill.trim();
+        return t.matches("\\(?없음\\)?|-|none") ? "" : t;
+    }
+
+    /** 이슈 제목: 스킬 이름만으로는 무슨 일인지 몰라서 요청을 함께 붙인다 */
+    public static String issueTitle(String skill, String request) {
+        return "[오류 아카이브] " + (skill.isEmpty() ? "" : skill + ": ") + (request.length() > 40 ? request.substring(0, 40) + "…" : request);
     }
 }
