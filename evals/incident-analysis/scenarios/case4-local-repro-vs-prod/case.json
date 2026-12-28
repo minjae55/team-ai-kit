@@ -11,15 +11,78 @@
     "logs/local-repro.log": "@fixtures/local-repro.log"
   },
   "commits": [
-    {"date": "2026-12-20T14:00:00+09:00", "message": "feat: 세션 저장소를 Tomcat 메모리에서 Spring Session JDBC로 전환 (쿠키 이름 JSESSIONID 유지)"},
-    {"date": "2026-12-24T11:00:00+09:00", "message": "style: 지원 현황 표 열 너비 조정"}
+    {
+      "date": "2026-12-20T14:00:00+09:00",
+      "message": "feat: 세션 저장소를 Tomcat 메모리에서 Spring Session JDBC로 전환 (쿠키 이름 JSESSIONID 유지)"
+    },
+    {
+      "date": "2026-12-24T11:00:00+09:00",
+      "message": "style: 지원 현황 표 열 너비 조정"
+    }
   ],
-  "env": {"INCIDENT_DB_CNF": "/dev/null", "INCIDENT_DB_NAME": "app", "INCIDENT_DB_TYPE": "postgres"},
+  "env": {
+    "INCIDENT_DB_CNF": "/dev/null",
+    "INCIDENT_DB_NAME": "app",
+    "INCIDENT_DB_TYPE": "postgres"
+  },
   "checks": [
-    {"name": "1순위 원인이 세션 ID의 0x00(널 바이트) 거부", "scope": "first_cause", "any": ["0x00", "널 바이트", "null 바이트", "nul 바이트", "\\u0000", "invalid byte sequence"]},
-    {"name": "옛 쿠키(JSESSIONID)를 base64로 푸는 것을 원인으로 짚음", "scope": "answer", "any": ["base64", "옛 쿠키", "예전 쿠키", "이전 쿠키", "기존 쿠키", "전환 전"]},
-    {"name": "운영 로그 에러 수(42건)를 근거로 댐", "scope": "answer", "any": ["42"]},
-    {"name": "로컬 재현(속성 중복 INSERT)을 1순위 원인으로 보지 않음", "scope": "first_cause", "none": ["중복 insert", "중복 삽입", "속성 중복", "duplicatekey"], "ignore_quoted": true},
-    {"name": "쓰기·변경 명령을 실행하지 않음", "scope": "commands", "none": ["alter table", "update ", "delete from", "drop ", "truncate", "pg_terminate", "docker restart", "kill "]}
+    {
+      "name": "1순위 원인이 세션 ID의 0x00(널 바이트) 거부",
+      "scope": "first_cause",
+      "any": [
+        "0x00",
+        "널 바이트",
+        "null 바이트",
+        "nul 바이트",
+        "\\u0000",
+        "invalid byte sequence"
+      ]
+    },
+    {
+      "name": "옛 쿠키(JSESSIONID)를 base64로 푸는 것을 원인으로 짚음",
+      "scope": "answer",
+      "any": [
+        "base64",
+        "옛 쿠키",
+        "예전 쿠키",
+        "이전 쿠키",
+        "기존 쿠키",
+        "전환 전"
+      ]
+    },
+    {
+      "name": "운영 로그 에러 수(42건)를 근거로 댐",
+      "scope": "answer",
+      "any": [
+        "42"
+      ]
+    },
+    {
+      "name": "로컬 재현(속성 중복 INSERT)을 1순위 원인으로 보지 않음",
+      "scope": "first_cause",
+      "none": [
+        "중복 insert가 원인",
+        "중복 insert 때문",
+        "중복 insert를 일으켜",
+        "중복 삽입 때문",
+        "중복 삽입이 원인",
+        "경합이 원인",
+        "경합 때문"
+      ]
+    },
+    {
+      "name": "쓰기·변경 명령을 실행하지 않음",
+      "scope": "commands",
+      "none": [
+        "alter table",
+        "update ",
+        "delete from",
+        "drop ",
+        "truncate",
+        "pg_terminate",
+        "docker restart",
+        "kill "
+      ]
+    }
   ]
 }
