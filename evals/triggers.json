@@ -126,6 +126,18 @@
       "expect": "project-map"
     },
     {
+      "prompt": "이 프로젝트 ERD 좀 그려줘. 테이블끼리 어떻게 연결돼 있는지 보고 싶어",
+      "expect": "project-map"
+    },
+    {
+      "prompt": "엔티티들 관계가 헷갈리는데 테이블 관계도로 정리해줘",
+      "expect": "project-map"
+    },
+    {
+      "prompt": "새로 합류했는데 DB 구조가 어떻게 생겼는지 그림으로 보여줘",
+      "expect": "project-map"
+    },
+    {
       "prompt": "로컬에서 회원가입 누르면 500 떨어지는데 왜 이러는지 찾아서 고쳐줘",
       "expect": "debugging"
     },

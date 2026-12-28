@@ -67,7 +67,57 @@ sequenceDiagram
 - 내 담당 구간은 `rect rgb(255, 243, 191)`로 칠한다
 - 메시지 옆 `[E번호]`로 근거 표와 연결한다
 
+## ERD (erDiagram)
+```mermaid
+erDiagram
+    MEMBER ||--o{ ORDERS : "R1 member_id"
+    ORDERS ||--|{ ORDER_ITEM : "R2 order_id"
+    PRODUCT ||--o{ ORDER_ITEM : "R3 product_id"
+    ORDERS |o..o| PAYMENT : "R4 추정 order_id"
+
+    MEMBER {
+        bigint id PK
+        string email
+        string city "Address(@Embedded)"
+    }
+    ORDERS {
+        bigint id PK
+        bigint member_id FK
+        string status
+    }
+    ORDER_ITEM {
+        bigint id PK
+        bigint order_id FK
+        bigint product_id FK
+        int quantity
+    }
+    PRODUCT {
+        bigint id PK
+        string name
+    }
+    PAYMENT {
+        bigint id PK
+        bigint order_id "연관관계·FK 없음"
+    }
+```
+
+| 표기 | 뜻 |
+|---|---|
+| `\|\|` | 꼭 하나 (`optional = false`, `nullable = false`, NOT NULL FK) |
+| `o\|` | 없거나 하나 |
+| `o{` | 없거나 여러 개 |
+| `\|{` | 하나 이상 |
+| `--` | 코드에서 확인한 관계 (연관관계 어노테이션, 마이그레이션의 FK) |
+| `..` | 추정 (ID 칸만 있고 연관관계·FK 없음, 근거 표에 이유) |
+
+- 관계 이름에는 근거 표 번호와 FK 칸(`"R1 member_id"`)을 쓴다
+- `@ManyToOne`과 반대쪽 `@OneToMany(mappedBy)`는 같은 관계다. 선은 하나만 긋는다
+- `@ManyToMany`는 `@JoinTable(name)`의 연결 테이블을 그리고 양쪽과 잇는다
+- `@Embedded` 값 객체(주소 등)는 테이블이 아니다. 가진 엔티티의 칸으로 넣는다. `@MappedSuperclass`(공통 생성 시각 등)의 칸도 마찬가지다
+- 칸은 PK, FK, 이해에 필요한 핵심 칸만 쓴다. 테이블마다 8칸 이하
+- 테이블 이름은 `@Table(name)`, 없으면 엔티티 클래스 이름. 대문자와 `_`만 쓴다 (`order`처럼 예약어인 이름도 그대로 쓰면 그림이 깨질 수 있다)
+
 ## 주의
 - 상자 이름에 `(`, `)`, `"`가 들어가면 따옴표로 감싼다: `a["save(order)"]`
 - 한글 이름은 그대로 써도 된다
-- 그림이 크면 나눈다: "전체 구조도", "주문 흐름", "결제 흐름"
+- 그림이 크면 나눈다: "전체 구조도", "주문 흐름", "결제 흐름". ERD는 테이블 15개가 넘으면 도메인(패키지)별로 나눈다

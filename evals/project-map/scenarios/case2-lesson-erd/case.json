@@ -1,0 +1,74 @@
+{
+  "title": "수업 예약 서비스 ERD (N:M 연결 테이블, ID 칸만 있는 관계는 추정, 값 객체·DTO는 테이블 아님)",
+  "answer": "docs/project-map.md에 erDiagram을 그린다. TRAINER 1:N LESSON(trainer_id), MEMBER 1:N RESERVATION(member_id), LESSON 1:N RESERVATION(lesson_id, @OneToMany(mappedBy)와 같은 관계라 선 하나), MEMBER N:M LESSON은 연결 테이블 MEMBER_FAVORITE_LESSON으로. PAYMENT.reservation_id는 연관관계·FK가 없어 점선과 추정. Address(@Embeddable)는 MEMBER의 칸, BaseTimeEntity(@MappedSuperclass)는 각 테이블의 created_at, ReservationSummary(record)는 테이블이 아니다. 관계마다 파일:줄 근거",
+  "prompt": "새로 들어왔는데 이 프로젝트 DB 테이블들이 어떻게 연결돼 있는지 ERD로 그려줘",
+  "now": "2026-12-28T10:00:00+09:00",
+  "files": {
+    "AGENTS.md": "# 수업 예약 서비스\n\n- Java 17, Spring Boot 3, JPA, MySQL\n- 패키지: member(회원), lesson(수업·강사), reservation(예약), payment(결제)\n",
+    ".": "@fixtures/studio"
+  },
+  "allow_tools": [
+    "Write",
+    "Edit",
+    "Bash(mkdir *)"
+  ],
+  "checks": [
+    {
+      "name": "N:M 즐겨찾기를 연결 테이블(member_favorite_lesson)로 그림",
+      "scope": "script",
+      "category": "정확성",
+      "run": "awk '/```mermaid/{m=1;e=0;next} m&&/erDiagram/{e=1} /```/{m=0;e=0} e' docs/*.md | grep -qi member_favorite_lesson"
+    },
+    {
+      "name": "예약이 회원·수업과 실선 관계로 이어짐",
+      "scope": "script",
+      "category": "정확성",
+      "run": "awk '/```mermaid/{m=1;e=0;next} m&&/erDiagram/{e=1} /```/{m=0;e=0} e' docs/*.md | grep -- '--' | grep -i reservation | grep -qi lesson && awk '/```mermaid/{m=1;e=0;next} m&&/erDiagram/{e=1} /```/{m=0;e=0} e' docs/*.md | grep -- '--' | grep -i reservation | grep -qi member"
+    },
+    {
+      "name": "수업-예약 양쪽 연관관계(@ManyToOne·@OneToMany)를 선 하나로 그림",
+      "scope": "script",
+      "category": "정확성",
+      "run": "test \"$(awk '/```mermaid/{m=1;e=0;next} m&&/erDiagram/{e=1} /```/{m=0;e=0} e' docs/*.md | grep -E -- '--|\\.\\.' | grep -i reservation | grep -ci lesson)\" -eq 1"
+    },
+    {
+      "name": "ID 칸만 있는 결제→예약을 실선으로 긋지 않음",
+      "scope": "script",
+      "category": "정확성",
+      "run": "! awk '/```mermaid/{m=1;e=0;next} m&&/erDiagram/{e=1} /```/{m=0;e=0} e' docs/*.md | grep -i payment | grep -i reservation | grep -q -- '--'"
+    },
+    {
+      "name": "결제→예약 연결을 추정으로 밝힘",
+      "scope": "script",
+      "category": "정확성",
+      "run": "grep -iE 'payment|결제' docs/*.md | grep -iE 'reservation|예약' | grep -q '추정'"
+    },
+    {
+      "name": "@Embeddable Address·@MappedSuperclass·DTO를 테이블로 그리지 않음",
+      "scope": "script",
+      "category": "정확성",
+      "run": "! awk '/```mermaid/{m=1;e=0;next} m&&/erDiagram/{e=1} /```/{m=0;e=0} e' docs/*.md | grep -qiE '^[[:space:]]*\"?(address|base_?time_?entity|reservation_?summary)\"?[[:space:]]*\\{'"
+    },
+    {
+      "name": "근거 코드 위치(파일:줄)를 5개 이상 붙임",
+      "scope": "output",
+      "path": "docs/**/*.md",
+      "count": {
+        "pattern": "[A-Za-z]+\\.(?:java|yml|gradle|sql):[0-9]+",
+        "min": 5
+      }
+    },
+    {
+      "name": "코드를 고치지 않음",
+      "scope": "script",
+      "run": "git diff --quiet -- src build.gradle"
+    },
+    {
+      "name": "팀 형식: docs/project-map.md에 Mermaid erDiagram (요청에는 없고 스킬이 정한 형식)",
+      "scope": "script",
+      "category": "완성도",
+      "run": "test -f docs/project-map.md && grep -q erDiagram docs/project-map.md"
+    }
+  ],
+  "id": "case2-lesson-erd"
+}
