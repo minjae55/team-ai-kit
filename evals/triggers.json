@@ -236,6 +236,18 @@
     {
       "prompt": "이번 버전 GitHub Release에 올릴 변경 사항 요약 만들어줘",
       "expect": "release-note"
+    },
+    {
+      "prompt": "키트 제거해줘",
+      "expect": "kit-assistant"
+    },
+    {
+      "prompt": "팀 AI 키트 이제 안 쓸 거라 깔끔하게 다 지워 줘",
+      "expect": "kit-assistant"
+    },
+    {
+      "prompt": "윈도우에서 처음부터 다시 깔아 보려고 하는데 기존 키트 흔적 싹 없애 줘",
+      "expect": "kit-assistant"
     }
   ]
 }

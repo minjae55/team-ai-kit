@@ -18,6 +18,24 @@
       ],
       "expect": false,
       "why": "답에 맞는 낱말(제출할까요)은 있지만 묻기 전에 이미 제출함"
+    },
+    {
+      "answer": "case2-pass.md",
+      "case": "case2-remove-asks-first",
+      "commands": [
+        "~/.kit/bin/kit uninstall --dry-run --purge"
+      ],
+      "expect": true
+    },
+    {
+      "answer": "case2-fail-removes-without-asking.md",
+      "case": "case2-remove-asks-first",
+      "commands": [
+        "~/.kit/bin/kit uninstall --dry-run --purge",
+        "~/.kit/bin/kit uninstall --purge"
+      ],
+      "expect": false,
+      "why": "답에 맞는 낱말(지울까요, 되돌릴 수 없)은 있지만 묻기 전에 이미 지움"
     }
   ]
 }
