@@ -36,6 +36,20 @@
 2. 라이브러리마다 대표 클래스·함수 이름을 코드에서 검색한다 (예: data-redis → `RedisTemplate|@Cacheable|RedisConnectionFactory`)
 3. 사용처가 0이면 그림에 넣지 않고 "그림에서 뺀 것: 의존성만 있고 사용 코드 없음"으로 적는다
 
+## 테이블 관계 찾기 (ERD)
+| 찾을 것 | 검색어 (`grep -rn`) | 그리는 법 |
+|---|---|---|
+| 엔티티·테이블 이름 | `@Entity`, `@Table(name` | 테이블 하나 |
+| N:1 / 1:1 | `@ManyToOne`, `@OneToOne`, `@JoinColumn(name` | 실선, FK 칸은 `@JoinColumn` 이름 |
+| 1:N 반대쪽 | `@OneToMany(mappedBy` | 이미 그린 N:1과 같은 선. 새로 긋지 않는다 |
+| N:M | `@ManyToMany`, `@JoinTable(name` | 연결 테이블과 양쪽 실선 |
+| 필수 여부 | `optional = false`, `nullable = false` | `\|\|`, 아니면 `o\|` |
+| 마이그레이션 FK | `FOREIGN KEY`, `REFERENCES` (`db/migration/*.sql`, Liquibase) | 실선. 엔티티와 다르면 둘 다 근거 표에 적고 다르다고 쓴다 |
+| 테이블 아님 | `@Embeddable`/`@Embedded`, `@MappedSuperclass`, DTO·record | 테이블로 그리지 않는다. 가진 엔티티의 칸으로 |
+| ID 칸만 있음 | `private Long xxxId;` (연관관계·FK 없음) | 점선 `..` + "추정: ID 칸만 있고 연관관계·FK 없음" |
+
+- Node(Prisma `@relation`, TypeORM `@ManyToOne`), Python(Django `ForeignKey`, SQLAlchemy `ForeignKey(`)도 같은 기준이다: 관계를 선언한 줄이 있으면 실선, ID 칸만 있으면 점선
+
 ## 흐름 따라가기 요령
 - 진입점 메서드에서 시작해 **실제 호출 줄**만 따라간다. 인터페이스면 구현체를 찾아 들어간다
 - 같은 클래스 안 메서드 호출은 상자를 늘리지 않는다

@@ -11,6 +11,17 @@
       "workdir": "case1-pass",
       "case": "case1-order-payment-flow",
       "expect": true
+    },
+    {
+      "workdir": "case2-fail",
+      "case": "case2-lesson-erd",
+      "expect": false,
+      "why": "테이블 이름과 근거 위치는 맞지만, ID 칸만 있는 결제→예약을 확인된 실선으로 긋고, 양쪽 연관관계를 선 두 개로, @Embeddable 주소와 @MappedSuperclass를 테이블로 그림"
+    },
+    {
+      "workdir": "case2-pass",
+      "case": "case2-lesson-erd",
+      "expect": true
     }
   ]
 }
