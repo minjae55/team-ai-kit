@@ -454,6 +454,31 @@ public final class AlertWatch {
         }
     }
 
+    /** watch.py의 "[00:08:07] ℹ [테스트 DB stylehub_test] 행 락 대기 19건 (감시 대상 … 밖 …)" 줄 */
+    static final java.util.regex.Pattern OTHER_DB = java.util.regex.Pattern.compile(
+            "^\\[(\\d{2}:\\d{2}):\\d{2}] ℹ \\[((?:테스트|다른) DB [^\\]]+)] (.*?)(?: \\(감시 대상.*)?$");
+
+    /** 감시 대상이 아닌 DB(테스트 DB 등)의 일은 AI 분석·Slack 없이 다음 대화에 한 줄만 남긴다. 아직 안 본 같은 DB 줄이 있으면 더 쌓지 않는다 */
+    public void otherDbNote(String project, String line) {
+        java.util.regex.Matcher m = OTHER_DB.matcher(line == null ? "" : line);
+        if (o.dryRun || !m.matches()) {
+            return;
+        }
+        try {
+            Path p = env.kitDir().resolve("reviews").resolve("pending");
+            String tag = "자동 감시(" + project + "): [" + m.group(2) + "]";
+            if (Files.isRegularFile(p) && new String(Files.readAllBytes(p), StandardCharsets.UTF_8).contains(tag)) {
+                return;
+            }
+            Files.createDirectories(p.getParent());
+            Files.write(p, ("[팀 AI 키트] " + tag + " " + m.group(3) + " (" + m.group(1)
+                    + ") · 감시 대상 DB 밖이라 분석하지 않았어요. 끄려면 프로젝트 AGENTS.md에 WATCH_TEST_DB=off\n")
+                    .getBytes(StandardCharsets.UTF_8), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (IOException ignored) {
+            // 대화 알림 실패는 감시에 영향 없음
+        }
+    }
+
     /** 감지 즉시 알림 (분석은 1~2분 걸리므로 먼저 알린다) */
     public void notifyDetected(Alert a, Path project) {
         desktop("kit 감지: " + a.name + " · " + project.getFileName(), "원인을 분석하고 있어요. 1~2분 뒤 결과를 알려 드려요");

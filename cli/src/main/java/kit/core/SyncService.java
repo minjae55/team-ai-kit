@@ -81,6 +81,17 @@ public final class SyncService {
         Installer inst = new Installer(env, o.quiet ? quietOut : out, o.dryRun);
         String target = o.version != null ? o.version : lock.pinned;
         String ver = inst.prepareRepo(target);
+        List<String> teamBefore = inst.teamSkills();
+        String teamCommit = null;
+        try {
+            teamCommit = inst.prepareTeamRepo(lock.teamRepo);
+        } catch (IOException e) {
+            // 팀 저장소를 못 받아도 공용 키트 업데이트는 계속한다 (받아 둔 팀 스킬은 그대로 둔다)
+            if (!o.quiet) {
+                stdout.println("  [경고] 팀 저장소를 받지 못했습니다: " + e.getMessage());
+            }
+            teamCommit = lock.teamCommit;
+        }
         String toRef = "untagged".equals(ver) ? (o.dryRun ? "origin/HEAD" : "HEAD") : ver;
 
         for (String id : lock.tools.keySet().toArray(new String[0])) {
@@ -120,6 +131,9 @@ public final class SyncService {
                 changes.add(line);
             }
         }
+        if (!o.dryRun) {
+            changes.addAll(TeamSource.changes(env, lock.teamCommit, teamCommit, teamBefore, inst.teamSkills()));
+        }
         boolean versionChanged = !ver.equals(beforeVersion);
 
         if (o.dryRun) {
@@ -133,6 +147,7 @@ public final class SyncService {
         }
         lock.version = ver;
         lock.commit = Git.shortCommit(env.repoDir());
+        lock.teamCommit = teamCommit;
         lock.installedAt = Instant.now().toString();
         lock.lastCheck = Instant.now().toString();
         lock.write(env.lockFile());

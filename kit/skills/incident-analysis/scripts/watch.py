@@ -20,6 +20,8 @@ SELECT·SHOW·EXPLAIN만 허용)로만 조회한다. 표준 라이브러리만 �
   watch.py --out out/watch --slow-ms 100 --uri /api/buyer/orders --p95-ms 500
 
 DB 접속은 db_query.sh와 같은 환경 변수(INCIDENT_DB_TYPE, INCIDENT_DB_CNF, INCIDENT_DB_CONTAINER, INCIDENT_DB_NAME)를 쓴다.
+MySQL은 INCIDENT_DB_NAME이 감시 대상 DB다. 같은 서버의 다른 DB(테스트 DB 등) 일은 "ℹ [테스트 DB 이름]"으로 기록만 하고
+WATCH_TEST_DB=off면 그것도 하지 않는다.
 Prometheus 주소: --prom, 없으면 PROM_URL, 없으면 http://localhost:9090. --prom off면 지표 없이 DB만 본다.
 """
 import argparse
@@ -40,15 +42,18 @@ DB_QUERY = os.path.join(HERE, "db_query.sh")
 SEP = "#|#"
 
 # 쿼리 통계: 한 줄에 한 쿼리, 열은 SEP로 잇는다 (db_query.sh의 표 출력에서 열을 안전하게 나누려고)
-# 열: 키, 쿼리 문장, 실행 횟수, 총 시간(ms), 검사 행, 인덱스 미사용 횟수, 실제 값이 든 예시(없으면 빈 문자열)
+# 열: 키, 쿼리 문장, 실행 횟수, 총 시간(ms), 검사 행, 인덱스 미사용 횟수, 실제 값이 든 예시(없으면 빈 문자열), DB(스키마)
+# digest 통계는 (스키마, digest)마다 한 줄이라 키에 스키마를 붙인다
 MYSQL_STATS = (
-    "SELECT CONCAT_WS('" + SEP + "', IFNULL(DIGEST, LEFT(DIGEST_TEXT, 64)), "
+    "SELECT CONCAT_WS('" + SEP + "', CONCAT(IFNULL(SCHEMA_NAME, ''), '/', IFNULL(DIGEST, LEFT(DIGEST_TEXT, 64))), "
     "REPLACE(REPLACE(LEFT(DIGEST_TEXT, 300), CHAR(10), ' '), CHAR(13), ' '), COUNT_STAR, "
     "ROUND(SUM_TIMER_WAIT/1e9, 3), SUM_ROWS_EXAMINED, SUM_NO_INDEX_USED, "
-    "IFNULL(REPLACE(REPLACE(LEFT(QUERY_SAMPLE_TEXT, 2000), CHAR(10), ' '), CHAR(13), ' '), '')) AS r "
+    "IFNULL(REPLACE(REPLACE(LEFT(QUERY_SAMPLE_TEXT, 2000), CHAR(10), ' '), CHAR(13), ' '), ''), IFNULL(SCHEMA_NAME, '')) AS r "
     "FROM performance_schema.events_statements_summary_by_digest "
     "WHERE DIGEST_TEXT IS NOT NULL AND DIGEST_TEXT NOT LIKE '%performance_schema%' "
-    "ORDER BY SUM_TIMER_WAIT DESC LIMIT 200"
+    # 테스트 DB의 테이블 생성·삭제가 상한(LIMIT)을 차지해 앱 쿼리가 밀려나지 않게 DDL은 조회에서 뺀다 (is_ddl과 같은 목록)
+    "AND UPPER(SUBSTRING_INDEX(TRIM(DIGEST_TEXT), ' ', 1)) NOT IN ('CREATE', 'ALTER', 'DROP', 'TRUNCATE', 'RENAME', 'OPTIMIZE') "
+    "ORDER BY SUM_TIMER_WAIT DESC LIMIT 400"
 )
 # 서버 측 prepared statement(useServerPrepStmts=true)면 앱 쿼리는 digest가 아니라 여기에만 쌓인다
 MYSQL_PREPARED = (
@@ -133,20 +138,51 @@ def is_ddl(text):
     return bool(DDL.match(text or ""))
 
 
-def scoped_sqls(db_type, db_name):
-    """감시할 DB만 보는 조회문. MySQL은 INCIDENT_DB_NAME 스키마(테스트용 stylehub_test 같은 다른 스키마는 뺌), PostgreSQL은 접속한 DB"""
+def scoped_sqls(db_type):
+    """쿼리 통계 조회문. PostgreSQL은 접속한 DB만, MySQL은 모든 스키마를 읽고 split_by_db로 나눈다"""
     if db_type == "postgres":
         return [PG_STATS.replace("WHERE query NOT ILIKE", "WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database()) AND query NOT ILIKE")]
-    stats = MYSQL_STATS
-    name = re.sub(r"[^\w$-]", "", db_name or "")
-    if name:
-        stats = stats.replace("WHERE DIGEST_TEXT IS NOT NULL", "WHERE DIGEST_TEXT IS NOT NULL AND (SCHEMA_NAME IS NULL OR SCHEMA_NAME = '" + name + "')")
-    return [stats, MYSQL_PREPARED]
+    return [MYSQL_STATS, MYSQL_PREPARED]
+
+
+SYSTEM_SCHEMAS = {"mysql", "sys", "performance_schema", "information_schema"}
+# 감시 스크립트와 mysql 클라이언트가 스스로 보내는 조회. 앱이 일했는지 볼 때 뺀다
+OWN_QUERY = re.compile(r"information_schema|performance_schema|CURRENT_USER|^\s*(SELECT\s+@@|SET\s+SESSION\b|SHOW\b|EXPLAIN\b)",
+                       re.IGNORECASE)
+
+
+def split_by_db(window, app_db):
+    """(감시 대상 DB 쿼리, {다른 DB 이름: 쿼리 목록}). 대상 DB(INCIDENT_DB_NAME)를 모르면 모두 대상으로 본다.
+    테스트(stylehub_test)처럼 같은 서버의 다른 DB에서 돈 쿼리는 서비스 영향이 아니라서 따로 다룬다"""
+    if not app_db:
+        return window, {}
+    mine, others = [], {}
+    for d in window:
+        db = d.get("db", "")
+        if not db or db == app_db:
+            mine.append(d)
+        elif db not in SYSTEM_SCHEMAS:
+            others.setdefault(db, []).append(d)
+    return mine, others
+
+
+def app_busy(window):
+    """이 간격에 감시 대상 DB에서 앱 쿼리가 돌았는지 (감시 스크립트 자신의 조회는 뺌)"""
+    return any(d["count"] > 0 and not OWN_QUERY.search(d["text"]) for d in window)
+
+
+def db_label(name):
+    return ("테스트 DB " if "test" in name.lower() else "다른 DB ") + name
+
+
+def test_db_on():
+    """WATCH_TEST_DB=off면 감시 대상이 아닌 DB(테스트 DB 등)의 일은 알리지 않는다. 기본은 표시만"""
+    return os.environ.get("WATCH_TEST_DB", "on").strip().lower() not in ("off", "false", "0", "no")
 
 
 def snapshot(db_type):
     """쿼리별 누적 통계. {키: dict}. 조회 실패면 (None, 이유)."""
-    sqls = scoped_sqls(db_type, os.environ.get("INCIDENT_DB_NAME", ""))
+    sqls = scoped_sqls(db_type)
     stats, errors = {}, []
     for sql in sqls:
         ok, lines = run_db(sql)
@@ -155,13 +191,15 @@ def snapshot(db_type):
             continue
         for row in table_rows(lines):
             parts = row.split(SEP)
-            if len(parts) < 6 or is_ddl(parts[1]):
+            # 열은 7개(MySQL 쿼리 통계는 DB 열까지 8개). 더 많으면 문장에 구분자가 든 감시 스크립트 자신의 조회라 건너뛴다
+            if len(parts) < 6 or len(parts) > 8 or is_ddl(parts[1]):
                 continue
             try:
                 stats[parts[0]] = {
                     "text": parts[1].strip(), "count": float(parts[2] or 0), "ms": float(parts[3] or 0),
                     "rows": float(parts[4] or 0), "noidx": float(parts[5] or 0),
                     "sample": (parts[6] if len(parts) > 6 else "").strip(),
+                    "db": (parts[7] if len(parts) > 7 else "").strip(),
                 }
             except ValueError:
                 continue
@@ -181,7 +219,7 @@ def delta(before, after):
         if cnt <= 0:
             continue
         ms = a["ms"] - b["ms"]
-        out.append({"key": key, "text": a["text"], "sample": a["sample"], "count": cnt, "ms": ms,
+        out.append({"key": key, "text": a["text"], "sample": a["sample"], "db": a.get("db", ""), "count": cnt, "ms": ms,
                     "avg": ms / cnt, "rows": a["rows"] - b["rows"], "noidx": a["noidx"] - b["noidx"]})
     return sorted(out, key=lambda d: d["ms"], reverse=True)
 
@@ -400,6 +438,28 @@ def report_block(title, rows, base, db_type, top, with_explain):
     return lines
 
 
+def report_others(others, signals, args, base, db_type, app_db, last_alert, alerts_path, tick_start):
+    """감시 대상이 아닌 DB(테스트 DB 등)의 느린 쿼리·락 대기를 "ℹ [테스트 DB 이름]"으로 기록만 한다 (AI 분석 안 함)"""
+    for name, rows in sorted(others.items()):
+        slow = [d for d in rows if d["avg"] >= args.slow_ms
+                and time.time() - last_alert.get(d["key"], 0) >= args.cooldown]
+        if not slow and not signals:
+            continue
+        what = ([f"느린 쿼리 {len(slow)}종 (평균 {args.slow_ms:.0f}ms 이상)"] if slow else []) + signals
+        head = (f"[{now_str()}] ℹ [{db_label(name)}] " + ", ".join(what)
+                + f" (감시 대상 {app_db} 밖 → 분석 안 함, 끄려면 WATCH_TEST_DB=off)")
+        body = report_block(f"  {now_str(tick_start)}~{now_str()} 사이 {name}에서 "
+                            + ("느린 쿼리:" if slow else "시간을 가장 많이 쓴 쿼리:"),
+                            slow or rows, base, db_type, args.top, with_explain=False)
+        text = "\n".join([head] + body)
+        print(text, flush=True)
+        with open(alerts_path, "a", encoding="utf-8") as f:
+            f.write("```\n" + text + "\n```\n\n")
+        for d in slow:
+            last_alert[d["key"]] = time.time()
+        signals = []   # 락 대기는 서버 전체 값이라 한 번만 적는다
+
+
 def main():
     p = argparse.ArgumentParser(description="측정 중 느린 쿼리 감시 (읽기 전용)")
     p.add_argument("--out", required=True, help="기록 폴더 (alerts.md, summary.md)")
@@ -446,6 +506,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
 
     prev, state, last_alert, alert_count = base, {}, {}, 0
+    app_db = os.environ.get("INCIDENT_DB_NAME", "").strip() if db_type == "mysql" else ""
     watcher = single_value(MYSQL_WATCHER) if db_type == "mysql" else None
     prev_acc = account_counts(db_type)
     prev_locks = single_value(MYSQL_LOCK_WAITS) if db_type == "mysql" else None
@@ -462,9 +523,10 @@ def main():
         if cur is None:
             print(f"[{now_str()}] DB 조회 실패: {err}", flush=True)
             continue
-        window = delta(prev, cur)
+        window, others = split_by_db(delta(prev, cur), app_db)
         slow = [d for d in window if d["avg"] >= args.slow_ms
                 and time.time() - last_alert.get(d["key"], 0) >= args.cooldown]
+        other_signals = []
         metrics = [] if args.prom == "off" else prom_alerts(args.prom, args, state)
 
         cur_acc = account_counts(db_type)
@@ -479,12 +541,19 @@ def main():
                 lock_d = 0
             prev_locks = locks
             if lock_d > 0:
-                impact.append(f"행 락 대기 {lock_d:.0f}건")
+                # 락 대기 수는 서버 전체 값이라 DB로 나눌 수 없다. 대상 DB에서 앱이 쉬고 다른 DB만 일했으면 그쪽 일로 본다
+                if others and not app_busy(window):
+                    other_signals.append(f"행 락 대기 {lock_d:.0f}건")
+                else:
+                    impact.append(f"행 락 대기 {lock_d:.0f}건")
             longs = [q for q in long_running(args.long_sec) if q["id"] not in long_seen]
             if longs:
                 long_seen.update(q["id"] for q in longs)
                 impact.append(f"{args.long_sec:.0f}초 넘게 실행 중인 쿼리 {len(longs)}개 ("
                               + "; ".join(f"{q['user']} {q['time']}초 {q['info'][:80]}" for q in longs[:2]) + ")")
+
+        if others and test_db_on():
+            report_others(others, other_signals, args, base, db_type, app_db, last_alert, alerts_path, tick_start)
 
         if (slow or metrics) and is_direct_only(app_n, impact):
             head = (f"[{now_str()}] ℹ 직접 조회: "
@@ -522,7 +591,7 @@ def main():
             break
 
     final, _ = snapshot(db_type)
-    total = delta(base, final or prev)
+    total, _ = split_by_db(delta(base, final or prev), app_db)
     secs = time.time() - started
     lines = [f"# 감시 요약 ({now_str(started)}~{now_str()}, {secs / 60:.1f}분)", "",
              f"- 알림 {alert_count}번 (자세한 내용: alerts.md)",

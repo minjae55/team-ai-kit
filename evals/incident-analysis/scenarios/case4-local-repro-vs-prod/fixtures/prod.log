@@ -1,0 +1,405 @@
+2026-12-26T09:00:45.313Z INFO 1 --- [nio-8080-exec-9] access : GET / 200 99ms
+2026-12-26T09:01:01.261Z INFO 1 --- [nio-8080-exec-1] access : GET /login 200 12ms
+2026-12-26T09:01:44.924Z INFO 1 --- [nio-8080-exec-3] access : GET /api/masters 200 114ms
+2026-12-26T09:02:21.476Z INFO 1 --- [nio-8080-exec-2] access : GET /login 200 48ms
+2026-12-26T09:02:50.825Z INFO 1 --- [nio-8080-exec-5] access : GET /masters.html 200 55ms
+2026-12-26T09:03:13.452Z INFO 1 --- [nio-8080-exec-4] access : GET /login 200 116ms
+2026-12-26T09:03:39.916Z INFO 1 --- [nio-8080-exec-4] access : GET /masters.html 200 44ms
+2026-12-26T09:04:23.844Z ERROR 1 --- [nio-8080-exec-10] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:04:23.844Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 22ms
+2026-12-26T09:05:04.529Z INFO 1 --- [nio-8080-exec-2] access : GET /api/submissions 200 64ms
+2026-12-26T09:05:37.918Z INFO 1 --- [nio-8080-exec-8] access : GET /masters.html 200 77ms
+2026-12-26T09:06:02.810Z INFO 1 --- [nio-8080-exec-8] access : GET /api/masters 200 56ms
+2026-12-26T09:06:41.984Z INFO 1 --- [nio-8080-exec-8] access : GET / 200 112ms
+2026-12-26T09:06:56.300Z INFO 1 --- [nio-8080-exec-9] access : GET /login 200 27ms
+2026-12-26T09:07:30.903Z INFO 1 --- [nio-8080-exec-1] access : GET /api/masters 200 41ms
+2026-12-26T09:08:01.606Z INFO 1 --- [nio-8080-exec-2] access : GET /login 200 119ms
+2026-12-26T09:08:19.504Z INFO 1 --- [nio-8080-exec-2] access : GET / 200 64ms
+2026-12-26T09:08:57.960Z ERROR 1 --- [nio-8080-exec-9] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:08:57.960Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 15ms
+2026-12-26T09:09:17.656Z ERROR 1 --- [nio-8080-exec-4] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:09:17.656Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 17ms
+2026-12-26T09:09:41.268Z INFO 1 --- [nio-8080-exec-6] access : GET /api/masters 200 54ms
+2026-12-26T09:10:24.587Z INFO 1 --- [nio-8080-exec-8] access : GET /masters.html 200 105ms
+2026-12-26T09:10:41.875Z INFO 1 --- [nio-8080-exec-8] access : GET /masters.html 200 23ms
+2026-12-26T09:10:59.792Z INFO 1 --- [nio-8080-exec-7] access : GET /api/submissions 200 53ms
+2026-12-26T09:11:14.960Z INFO 1 --- [nio-8080-exec-2] access : GET /masters.html 200 41ms
+2026-12-26T09:11:31.142Z INFO 1 --- [nio-8080-exec-1] access : GET /api/submissions 200 37ms
+2026-12-26T09:11:51.942Z INFO 1 --- [nio-8080-exec-10] access : GET /api/submissions 200 66ms
+2026-12-26T09:12:33.610Z INFO 1 --- [nio-8080-exec-9] access : GET / 200 12ms
+2026-12-26T09:13:03.963Z INFO 1 --- [nio-8080-exec-10] access : GET / 200 64ms
+2026-12-26T09:13:25.896Z ERROR 1 --- [nio-8080-exec-5] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:13:25.896Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 29ms
+2026-12-26T09:13:42.725Z INFO 1 --- [nio-8080-exec-1] access : GET / 200 47ms
+2026-12-26T09:14:21.764Z INFO 1 --- [nio-8080-exec-7] access : GET /api/submissions 200 49ms
+2026-12-26T09:14:37.733Z INFO 1 --- [nio-8080-exec-5] access : GET /api/masters 200 81ms
+2026-12-26T09:15:06.419Z INFO 1 --- [nio-8080-exec-7] access : GET /submissions.html 200 119ms
+2026-12-26T09:15:48.494Z INFO 1 --- [nio-8080-exec-6] access : GET / 200 83ms
+2026-12-26T09:16:15.630Z INFO 1 --- [nio-8080-exec-3] access : GET / 200 37ms
+2026-12-26T09:16:37.610Z ERROR 1 --- [nio-8080-exec-4] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:16:37.610Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 29ms
+2026-12-26T09:17:10.422Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 5ms
+2026-12-26T09:17:44.463Z INFO 1 --- [nio-8080-exec-4] access : GET /api/masters 200 48ms
+2026-12-26T09:18:28.160Z INFO 1 --- [nio-8080-exec-9] access : GET /login 200 98ms
+2026-12-26T09:19:13.210Z INFO 1 --- [nio-8080-exec-10] access : GET /api/masters 200 56ms
+2026-12-26T09:19:38.995Z INFO 1 --- [nio-8080-exec-6] access : GET /login 200 17ms
+2026-12-26T09:20:03.451Z INFO 1 --- [nio-8080-exec-10] access : GET /api/submissions 200 75ms
+2026-12-26T09:20:37.595Z INFO 1 --- [nio-8080-exec-7] access : GET /submissions.html 200 105ms
+2026-12-26T09:21:10.104Z INFO 1 --- [nio-8080-exec-3] access : GET / 200 95ms
+2026-12-26T09:21:45.573Z INFO 1 --- [nio-8080-exec-4] access : GET /login 200 79ms
+2026-12-26T09:22:17.663Z INFO 1 --- [nio-8080-exec-6] access : GET /submissions.html 200 56ms
+2026-12-26T09:22:39.670Z INFO 1 --- [nio-8080-exec-9] access : GET /api/masters 200 85ms
+2026-12-26T09:22:57.642Z INFO 1 --- [nio-8080-exec-8] access : GET /api/masters 200 80ms
+2026-12-26T09:23:17.950Z INFO 1 --- [nio-8080-exec-6] access : GET /api/masters 200 63ms
+2026-12-26T09:23:59.719Z INFO 1 --- [nio-8080-exec-7] access : GET /submissions.html 200 8ms
+2026-12-26T09:24:22.445Z INFO 1 --- [nio-8080-exec-5] access : GET /login 200 50ms
+2026-12-26T09:24:42.161Z INFO 1 --- [nio-8080-exec-10] access : GET /api/submissions 200 105ms
+2026-12-26T09:25:03.201Z INFO 1 --- [nio-8080-exec-5] access : GET / 200 31ms
+2026-12-26T09:25:41.793Z INFO 1 --- [nio-8080-exec-8] access : GET / 200 73ms
+2026-12-26T09:26:01.334Z INFO 1 --- [nio-8080-exec-3] access : GET /masters.html 200 83ms
+2026-12-26T09:26:43.999Z INFO 1 --- [nio-8080-exec-6] access : GET / 200 58ms
+2026-12-26T09:27:05.529Z INFO 1 --- [nio-8080-exec-3] access : GET /api/masters 200 52ms
+2026-12-26T09:27:44.683Z INFO 1 --- [nio-8080-exec-9] access : GET /login 200 27ms
+2026-12-26T09:28:14.584Z INFO 1 --- [nio-8080-exec-8] access : GET /api/submissions 200 81ms
+2026-12-26T09:28:34.542Z INFO 1 --- [nio-8080-exec-7] access : GET / 200 40ms
+2026-12-26T09:29:18.552Z INFO 1 --- [nio-8080-exec-4] access : GET /api/masters 200 90ms
+2026-12-26T09:30:03.124Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 56ms
+2026-12-26T09:30:46.767Z INFO 1 --- [nio-8080-exec-1] access : GET /login 200 90ms
+2026-12-26T09:31:19.103Z INFO 1 --- [nio-8080-exec-8] access : GET /submissions.html 200 8ms
+2026-12-26T09:31:44.561Z INFO 1 --- [nio-8080-exec-10] access : GET /api/submissions 200 105ms
+2026-12-26T09:32:07.499Z INFO 1 --- [nio-8080-exec-8] access : GET /api/submissions 200 56ms
+2026-12-26T09:32:44.750Z INFO 1 --- [nio-8080-exec-3] access : GET /submissions.html 200 90ms
+2026-12-26T09:33:29.420Z INFO 1 --- [nio-8080-exec-8] access : GET /api/submissions 200 47ms
+2026-12-26T09:34:06.684Z INFO 1 --- [nio-8080-exec-9] access : GET /api/submissions 200 15ms
+2026-12-26T09:34:27.968Z INFO 1 --- [nio-8080-exec-3] access : GET /login 200 102ms
+2026-12-26T09:34:59.618Z INFO 1 --- [nio-8080-exec-2] access : GET /api/submissions 200 94ms
+2026-12-26T09:35:26.798Z INFO 1 --- [nio-8080-exec-6] access : GET /masters.html 200 120ms
+2026-12-26T09:36:08.987Z INFO 1 --- [nio-8080-exec-5] access : GET /api/submissions 200 27ms
+2026-12-26T09:36:52.988Z INFO 1 --- [nio-8080-exec-7] access : GET /masters.html 200 20ms
+2026-12-26T09:37:16.805Z INFO 1 --- [nio-8080-exec-4] access : GET /api/masters 200 39ms
+2026-12-26T09:37:36.688Z INFO 1 --- [nio-8080-exec-5] access : GET /masters.html 200 24ms
+2026-12-26T09:38:05.775Z ERROR 1 --- [nio-8080-exec-3] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:38:05.775Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 23ms
+2026-12-26T09:38:50.630Z INFO 1 --- [nio-8080-exec-4] access : GET / 200 106ms
+2026-12-26T09:39:11.504Z INFO 1 --- [nio-8080-exec-4] access : GET /api/submissions 200 83ms
+2026-12-26T09:39:35.933Z INFO 1 --- [nio-8080-exec-8] access : GET /api/submissions 200 88ms
+2026-12-26T09:40:10.792Z INFO 1 --- [nio-8080-exec-8] access : GET /api/submissions 200 104ms
+2026-12-26T09:40:32.429Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 48ms
+2026-12-26T09:40:59.436Z INFO 1 --- [nio-8080-exec-6] access : GET /api/masters 200 17ms
+2026-12-26T09:41:38.234Z INFO 1 --- [nio-8080-exec-4] access : GET /api/submissions 200 91ms
+2026-12-26T09:42:16.333Z INFO 1 --- [nio-8080-exec-2] access : GET /submissions.html 200 27ms
+2026-12-26T09:42:53.642Z INFO 1 --- [nio-8080-exec-5] access : GET /api/masters 200 37ms
+2026-12-26T09:43:14.344Z INFO 1 --- [nio-8080-exec-5] access : GET /api/submissions 200 68ms
+2026-12-26T09:43:56.289Z INFO 1 --- [nio-8080-exec-8] access : GET /login 200 52ms
+2026-12-26T09:44:16.996Z INFO 1 --- [nio-8080-exec-4] access : GET /submissions.html 200 76ms
+2026-12-26T09:44:58.644Z INFO 1 --- [nio-8080-exec-6] access : GET /submissions.html 200 84ms
+2026-12-26T09:45:16.930Z ERROR 1 --- [nio-8080-exec-1] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:45:16.930Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 15ms
+2026-12-26T09:45:32.461Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 71ms
+2026-12-26T09:45:56.704Z INFO 1 --- [nio-8080-exec-10] access : GET /api/masters 200 45ms
+2026-12-26T09:46:21.469Z INFO 1 --- [nio-8080-exec-9] access : GET /api/submissions 200 85ms
+2026-12-26T09:46:48.868Z INFO 1 --- [nio-8080-exec-8] access : GET / 200 118ms
+2026-12-26T09:47:26.960Z INFO 1 --- [nio-8080-exec-7] access : GET /submissions.html 200 94ms
+2026-12-26T09:47:43.787Z INFO 1 --- [nio-8080-exec-7] access : GET /login 200 22ms
+2026-12-26T09:48:01.163Z ERROR 1 --- [nio-8080-exec-7] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:48:01.163Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 27ms
+2026-12-26T09:48:33.922Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 24ms
+2026-12-26T09:48:54.648Z INFO 1 --- [nio-8080-exec-2] access : GET /masters.html 200 22ms
+2026-12-26T09:49:10.456Z INFO 1 --- [nio-8080-exec-9] access : GET /submissions.html 200 70ms
+2026-12-26T09:49:26.550Z ERROR 1 --- [nio-8080-exec-1] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:49:26.550Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 26ms
+2026-12-26T09:49:55.912Z INFO 1 --- [nio-8080-exec-4] access : GET /api/submissions 200 93ms
+2026-12-26T09:50:14.797Z INFO 1 --- [nio-8080-exec-9] access : GET /login 200 84ms
+2026-12-26T09:50:41.345Z INFO 1 --- [nio-8080-exec-4] access : GET /api/masters 200 96ms
+2026-12-26T09:51:26.536Z INFO 1 --- [nio-8080-exec-8] access : GET /masters.html 200 11ms
+2026-12-26T09:51:44.886Z ERROR 1 --- [nio-8080-exec-10] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:51:44.886Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 17ms
+2026-12-26T09:52:29.423Z INFO 1 --- [nio-8080-exec-2] access : GET /api/masters 200 117ms
+2026-12-26T09:52:52.258Z INFO 1 --- [nio-8080-exec-4] access : GET /submissions.html 200 37ms
+2026-12-26T09:53:21.246Z INFO 1 --- [nio-8080-exec-5] access : GET /api/submissions 200 85ms
+2026-12-26T09:53:38.739Z ERROR 1 --- [nio-8080-exec-4] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:53:38.739Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 29ms
+2026-12-26T09:54:19.857Z INFO 1 --- [nio-8080-exec-8] access : GET / 200 84ms
+2026-12-26T09:54:45.273Z INFO 1 --- [nio-8080-exec-4] access : GET /login 200 19ms
+2026-12-26T09:55:03.403Z INFO 1 --- [nio-8080-exec-3] access : GET /masters.html 200 35ms
+2026-12-26T09:55:22.693Z INFO 1 --- [nio-8080-exec-7] access : GET /masters.html 200 22ms
+2026-12-26T09:55:55.593Z INFO 1 --- [nio-8080-exec-1] access : GET /login 200 22ms
+2026-12-26T09:56:26.761Z INFO 1 --- [nio-8080-exec-1] access : GET /api/masters 200 105ms
+2026-12-26T09:57:09.911Z INFO 1 --- [nio-8080-exec-7] access : GET /masters.html 200 15ms
+2026-12-26T09:57:39.441Z ERROR 1 --- [nio-8080-exec-6] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T09:57:39.441Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 25ms
+2026-12-26T09:57:55.843Z INFO 1 --- [nio-8080-exec-8] access : GET /api/masters 200 12ms
+2026-12-26T09:58:25.774Z INFO 1 --- [nio-8080-exec-10] access : GET /masters.html 200 82ms
+2026-12-26T09:58:45.897Z INFO 1 --- [nio-8080-exec-7] access : GET /login 200 93ms
+2026-12-26T09:59:11.550Z INFO 1 --- [nio-8080-exec-7] access : GET /submissions.html 200 91ms
+2026-12-26T09:59:50.957Z INFO 1 --- [nio-8080-exec-7] access : GET /masters.html 200 13ms
+2026-12-26T10:00:09.383Z INFO 1 --- [nio-8080-exec-10] access : GET /api/masters 200 35ms
+2026-12-26T10:00:43.225Z INFO 1 --- [nio-8080-exec-2] access : GET / 200 32ms
+2026-12-26T10:01:10.314Z INFO 1 --- [nio-8080-exec-2] access : GET /masters.html 200 60ms
+2026-12-26T10:01:36.323Z INFO 1 --- [nio-8080-exec-7] access : GET / 200 93ms
+2026-12-26T10:01:57.532Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 200 77ms
+2026-12-26T10:02:37.976Z INFO 1 --- [nio-8080-exec-1] access : GET /api/masters 200 101ms
+2026-12-26T10:02:52.245Z INFO 1 --- [nio-8080-exec-2] access : GET / 200 66ms
+2026-12-26T10:03:17.285Z ERROR 1 --- [nio-8080-exec-8] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:03:17.285Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 30ms
+2026-12-26T10:03:49.147Z INFO 1 --- [nio-8080-exec-2] access : GET / 200 54ms
+2026-12-26T10:04:08.926Z INFO 1 --- [nio-8080-exec-3] access : GET / 200 68ms
+2026-12-26T10:04:32.408Z ERROR 1 --- [nio-8080-exec-6] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:04:32.408Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 22ms
+2026-12-26T10:05:13.992Z ERROR 1 --- [nio-8080-exec-2] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:05:13.992Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 12ms
+2026-12-26T10:05:37.484Z INFO 1 --- [nio-8080-exec-9] access : GET /masters.html 200 116ms
+2026-12-26T10:06:07.747Z INFO 1 --- [nio-8080-exec-5] access : GET /api/submissions 200 72ms
+2026-12-26T10:06:27.417Z INFO 1 --- [nio-8080-exec-5] access : GET /api/submissions 200 33ms
+2026-12-26T10:06:42.477Z INFO 1 --- [nio-8080-exec-4] access : GET /api/submissions 200 56ms
+2026-12-26T10:07:08.749Z INFO 1 --- [nio-8080-exec-2] access : GET /masters.html 200 6ms
+2026-12-26T10:07:29.169Z INFO 1 --- [nio-8080-exec-1] access : GET /masters.html 200 89ms
+2026-12-26T10:07:53.953Z ERROR 1 --- [nio-8080-exec-5] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:07:53.953Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 8ms
+2026-12-26T10:08:08.288Z INFO 1 --- [nio-8080-exec-3] access : GET /login 200 12ms
+2026-12-26T10:08:44.722Z INFO 1 --- [nio-8080-exec-6] access : GET /submissions.html 200 103ms
+2026-12-26T10:09:05.970Z INFO 1 --- [nio-8080-exec-2] access : GET /masters.html 200 92ms
+2026-12-26T10:09:28.718Z INFO 1 --- [nio-8080-exec-3] access : GET /api/masters 200 108ms
+2026-12-26T10:09:59.149Z INFO 1 --- [nio-8080-exec-10] access : GET /login 200 71ms
+2026-12-26T10:10:42.757Z INFO 1 --- [nio-8080-exec-3] access : GET / 200 18ms
+2026-12-26T10:11:16.361Z INFO 1 --- [nio-8080-exec-4] access : GET /login 200 59ms
+2026-12-26T10:11:40.230Z ERROR 1 --- [nio-8080-exec-10] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:11:40.230Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 8ms
+2026-12-26T10:12:18.427Z INFO 1 --- [nio-8080-exec-9] access : GET /submissions.html 200 104ms
+2026-12-26T10:13:01.153Z INFO 1 --- [nio-8080-exec-1] access : GET /login 200 73ms
+2026-12-26T10:13:24.248Z INFO 1 --- [nio-8080-exec-9] access : GET / 200 101ms
+2026-12-26T10:13:49.651Z ERROR 1 --- [nio-8080-exec-4] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:13:49.651Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 19ms
+2026-12-26T10:14:27.206Z INFO 1 --- [nio-8080-exec-3] access : GET /api/submissions 200 117ms
+2026-12-26T10:14:44.152Z INFO 1 --- [nio-8080-exec-4] access : GET /submissions.html 200 118ms
+2026-12-26T10:15:07.883Z ERROR 1 --- [nio-8080-exec-10] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:15:07.883Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 28ms
+2026-12-26T10:15:46.292Z INFO 1 --- [nio-8080-exec-3] access : GET /masters.html 200 69ms
+2026-12-26T10:16:29.870Z INFO 1 --- [nio-8080-exec-1] access : GET / 200 58ms
+2026-12-26T10:16:47.918Z INFO 1 --- [nio-8080-exec-7] access : GET /login 200 75ms
+2026-12-26T10:17:32.696Z INFO 1 --- [nio-8080-exec-10] access : GET /api/masters 200 68ms
+2026-12-26T10:17:49.832Z ERROR 1 --- [nio-8080-exec-8] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:17:49.832Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 18ms
+2026-12-26T10:18:11.334Z INFO 1 --- [nio-8080-exec-3] access : GET /api/submissions 200 43ms
+2026-12-26T10:18:34.680Z INFO 1 --- [nio-8080-exec-5] access : GET / 200 40ms
+2026-12-26T10:19:08.649Z INFO 1 --- [nio-8080-exec-4] access : GET /api/masters 200 104ms
+2026-12-26T10:19:38.470Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 59ms
+2026-12-26T10:20:19.658Z INFO 1 --- [nio-8080-exec-10] access : GET /api/submissions 200 63ms
+2026-12-26T10:20:49.778Z INFO 1 --- [nio-8080-exec-4] access : GET /api/submissions 200 103ms
+2026-12-26T10:21:10.613Z INFO 1 --- [nio-8080-exec-10] access : GET /masters.html 200 61ms
+2026-12-26T10:21:36.359Z INFO 1 --- [nio-8080-exec-10] access : GET /masters.html 200 47ms
+2026-12-26T10:21:53.480Z INFO 1 --- [nio-8080-exec-7] access : GET /api/submissions 200 63ms
+2026-12-26T10:22:16.718Z INFO 1 --- [nio-8080-exec-10] access : GET /login 200 64ms
+2026-12-26T10:22:47.179Z INFO 1 --- [nio-8080-exec-1] access : GET /login 200 56ms
+2026-12-26T10:23:13.901Z INFO 1 --- [nio-8080-exec-1] access : GET /api/masters 200 118ms
+2026-12-26T10:23:53.548Z INFO 1 --- [nio-8080-exec-5] access : GET /login 200 76ms
+2026-12-26T10:24:28.594Z INFO 1 --- [nio-8080-exec-7] access : GET /api/masters 200 110ms
+2026-12-26T10:24:49.995Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 33ms
+2026-12-26T10:25:11.920Z INFO 1 --- [nio-8080-exec-3] access : GET / 200 90ms
+2026-12-26T10:25:49.914Z INFO 1 --- [nio-8080-exec-10] access : GET /login 200 45ms
+2026-12-26T10:26:23.445Z INFO 1 --- [nio-8080-exec-1] access : GET /api/submissions 200 27ms
+2026-12-26T10:26:54.594Z INFO 1 --- [nio-8080-exec-8] access : GET / 200 103ms
+2026-12-26T10:27:27.425Z INFO 1 --- [nio-8080-exec-3] access : GET /api/masters 200 105ms
+2026-12-26T10:27:56.124Z INFO 1 --- [nio-8080-exec-1] access : GET /api/masters 200 34ms
+2026-12-26T10:28:15.372Z INFO 1 --- [nio-8080-exec-4] access : GET /api/submissions 200 112ms
+2026-12-26T10:28:49.263Z INFO 1 --- [nio-8080-exec-9] access : GET /api/masters 200 38ms
+2026-12-26T10:29:34.741Z INFO 1 --- [nio-8080-exec-9] access : GET /api/masters 200 14ms
+2026-12-26T10:30:19.288Z INFO 1 --- [nio-8080-exec-7] access : GET /login 200 23ms
+2026-12-26T10:30:37.674Z INFO 1 --- [nio-8080-exec-7] access : GET / 200 45ms
+2026-12-26T10:31:11.968Z INFO 1 --- [nio-8080-exec-1] access : GET /login 200 6ms
+2026-12-26T10:31:40.952Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 200 10ms
+2026-12-26T10:32:08.859Z ERROR 1 --- [nio-8080-exec-8] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:32:08.859Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 19ms
+2026-12-26T10:32:44.680Z INFO 1 --- [nio-8080-exec-5] access : GET /masters.html 200 70ms
+2026-12-26T10:33:26.372Z INFO 1 --- [nio-8080-exec-2] access : GET / 200 9ms
+2026-12-26T10:33:49.714Z INFO 1 --- [nio-8080-exec-4] access : GET / 200 13ms
+2026-12-26T10:34:21.137Z INFO 1 --- [nio-8080-exec-2] access : GET /masters.html 200 95ms
+2026-12-26T10:34:58.106Z INFO 1 --- [nio-8080-exec-8] access : GET /masters.html 200 103ms
+2026-12-26T10:35:18.996Z INFO 1 --- [nio-8080-exec-8] access : GET /login 200 85ms
+2026-12-26T10:36:00.372Z INFO 1 --- [nio-8080-exec-3] access : GET /api/masters 200 50ms
+2026-12-26T10:36:33.194Z INFO 1 --- [nio-8080-exec-9] access : GET /api/submissions 200 22ms
+2026-12-26T10:36:55.325Z INFO 1 --- [nio-8080-exec-3] access : GET /api/masters 200 37ms
+2026-12-26T10:37:21.509Z INFO 1 --- [nio-8080-exec-10] access : GET /masters.html 200 95ms
+2026-12-26T10:37:59.855Z ERROR 1 --- [nio-8080-exec-7] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:37:59.855Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 23ms
+2026-12-26T10:38:30.795Z INFO 1 --- [nio-8080-exec-5] access : GET /masters.html 200 13ms
+2026-12-26T10:38:56.367Z INFO 1 --- [nio-8080-exec-7] access : GET / 200 105ms
+2026-12-26T10:39:31.547Z INFO 1 --- [nio-8080-exec-4] access : GET /login 200 56ms
+2026-12-26T10:40:04.266Z INFO 1 --- [nio-8080-exec-3] access : GET /login 200 88ms
+2026-12-26T10:40:28.440Z INFO 1 --- [nio-8080-exec-5] access : GET /api/submissions 200 69ms
+2026-12-26T10:41:13.120Z INFO 1 --- [nio-8080-exec-7] access : GET /api/submissions 200 117ms
+2026-12-26T10:41:35.379Z INFO 1 --- [nio-8080-exec-1] access : GET /api/masters 200 97ms
+2026-12-26T10:42:04.620Z ERROR 1 --- [nio-8080-exec-10] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:42:04.620Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 8ms
+2026-12-26T10:42:46.114Z INFO 1 --- [nio-8080-exec-7] access : GET /api/submissions 200 13ms
+2026-12-26T10:43:16.354Z INFO 1 --- [nio-8080-exec-3] access : GET / 200 12ms
+2026-12-26T10:43:35.562Z INFO 1 --- [nio-8080-exec-4] access : GET /api/submissions 200 111ms
+2026-12-26T10:43:53.645Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 200 101ms
+2026-12-26T10:44:33.590Z INFO 1 --- [nio-8080-exec-10] access : GET /login 200 81ms
+2026-12-26T10:44:54.153Z INFO 1 --- [nio-8080-exec-4] access : GET /masters.html 200 102ms
+2026-12-26T10:45:22.299Z INFO 1 --- [nio-8080-exec-1] access : GET / 200 99ms
+2026-12-26T10:45:44.534Z INFO 1 --- [nio-8080-exec-3] access : GET /login 200 32ms
+2026-12-26T10:46:28.798Z INFO 1 --- [nio-8080-exec-9] access : GET /api/submissions 200 101ms
+2026-12-26T10:46:49.675Z INFO 1 --- [nio-8080-exec-4] access : GET /masters.html 200 83ms
+2026-12-26T10:47:18.617Z INFO 1 --- [nio-8080-exec-2] access : GET /login 200 8ms
+2026-12-26T10:47:45.105Z INFO 1 --- [nio-8080-exec-5] access : GET / 200 119ms
+2026-12-26T10:48:29.401Z ERROR 1 --- [nio-8080-exec-2] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:48:29.401Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 10ms
+2026-12-26T10:48:59.449Z INFO 1 --- [nio-8080-exec-7] access : GET /login 200 75ms
+2026-12-26T10:49:31.472Z ERROR 1 --- [nio-8080-exec-2] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:49:31.472Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 23ms
+2026-12-26T10:50:08.493Z ERROR 1 --- [nio-8080-exec-8] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:50:08.493Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 22ms
+2026-12-26T10:50:53.615Z ERROR 1 --- [nio-8080-exec-4] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:50:53.615Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 12ms
+2026-12-26T10:51:23.559Z ERROR 1 --- [nio-8080-exec-4] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:51:23.559Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 19ms
+2026-12-26T10:51:42.631Z INFO 1 --- [nio-8080-exec-6] access : GET /login 200 81ms
+2026-12-26T10:52:13.907Z INFO 1 --- [nio-8080-exec-8] access : GET / 200 67ms
+2026-12-26T10:52:52.797Z ERROR 1 --- [nio-8080-exec-4] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:52:52.797Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 30ms
+2026-12-26T10:53:19.780Z ERROR 1 --- [nio-8080-exec-2] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:53:19.780Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 23ms
+2026-12-26T10:53:43.111Z INFO 1 --- [nio-8080-exec-7] access : GET /submissions.html 200 20ms
+2026-12-26T10:54:08.448Z INFO 1 --- [nio-8080-exec-7] access : GET /api/submissions 200 101ms
+2026-12-26T10:54:47.807Z INFO 1 --- [nio-8080-exec-9] access : GET / 200 73ms
+2026-12-26T10:55:03.146Z ERROR 1 --- [nio-8080-exec-5] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T10:55:03.146Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 16ms
+2026-12-26T10:55:43.762Z INFO 1 --- [nio-8080-exec-9] access : GET /api/masters 200 57ms
+2026-12-26T10:56:14.284Z INFO 1 --- [nio-8080-exec-5] access : GET /login 200 116ms
+2026-12-26T10:56:54.143Z INFO 1 --- [nio-8080-exec-8] access : GET /login 200 51ms
+2026-12-26T10:57:28.871Z INFO 1 --- [nio-8080-exec-8] access : GET / 200 42ms
+2026-12-26T10:58:11.127Z INFO 1 --- [nio-8080-exec-4] access : GET /login 200 40ms
+2026-12-26T10:58:30.454Z INFO 1 --- [nio-8080-exec-2] access : GET /api/masters 200 47ms
+2026-12-26T10:58:54.313Z INFO 1 --- [nio-8080-exec-4] access : GET /api/masters 200 54ms
+2026-12-26T10:59:14.554Z INFO 1 --- [nio-8080-exec-1] access : GET /masters.html 200 100ms
+2026-12-26T10:59:59.673Z INFO 1 --- [nio-8080-exec-10] access : GET / 200 96ms
+2026-12-26T11:00:21.169Z INFO 1 --- [nio-8080-exec-5] access : GET /api/masters 200 52ms
+2026-12-26T11:00:58.203Z INFO 1 --- [nio-8080-exec-1] access : GET /api/submissions 200 88ms
+2026-12-26T11:01:30.412Z INFO 1 --- [nio-8080-exec-8] access : GET /api/masters 200 27ms
+2026-12-26T11:01:53.318Z INFO 1 --- [nio-8080-exec-6] access : GET /login 200 91ms
+2026-12-26T11:02:28.957Z INFO 1 --- [nio-8080-exec-2] access : GET /submissions.html 200 39ms
+2026-12-26T11:02:51.779Z INFO 1 --- [nio-8080-exec-9] access : GET /login 200 48ms
+2026-12-26T11:03:25.493Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 14ms
+2026-12-26T11:03:49.297Z INFO 1 --- [nio-8080-exec-6] access : GET / 200 117ms
+2026-12-26T11:04:12.196Z INFO 1 --- [nio-8080-exec-1] access : GET /api/masters 200 71ms
+2026-12-26T11:04:37.241Z INFO 1 --- [nio-8080-exec-6] access : GET /login 200 99ms
+2026-12-26T11:04:56.228Z INFO 1 --- [nio-8080-exec-1] access : GET /api/masters 200 39ms
+2026-12-26T11:05:32.792Z INFO 1 --- [nio-8080-exec-3] access : GET / 200 100ms
+2026-12-26T11:06:14.979Z INFO 1 --- [nio-8080-exec-6] access : GET / 200 105ms
+2026-12-26T11:06:59.255Z ERROR 1 --- [nio-8080-exec-10] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:06:59.255Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 17ms
+2026-12-26T11:07:16.596Z INFO 1 --- [nio-8080-exec-7] access : GET /submissions.html 200 65ms
+2026-12-26T11:07:54.657Z ERROR 1 --- [nio-8080-exec-3] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:07:54.657Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 16ms
+2026-12-26T11:08:13.409Z INFO 1 --- [nio-8080-exec-9] access : GET /login 200 79ms
+2026-12-26T11:08:57.748Z INFO 1 --- [nio-8080-exec-8] access : GET /api/submissions 200 27ms
+2026-12-26T11:09:31.604Z ERROR 1 --- [nio-8080-exec-9] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:09:31.604Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 19ms
+2026-12-26T11:10:15.546Z INFO 1 --- [nio-8080-exec-4] access : GET / 200 98ms
+2026-12-26T11:10:45.228Z INFO 1 --- [nio-8080-exec-3] access : GET /login 200 107ms
+2026-12-26T11:11:17.302Z INFO 1 --- [nio-8080-exec-2] access : GET / 200 59ms
+2026-12-26T11:11:56.763Z INFO 1 --- [nio-8080-exec-6] access : GET /login 200 47ms
+2026-12-26T11:12:30.330Z INFO 1 --- [nio-8080-exec-3] access : GET /masters.html 200 8ms
+2026-12-26T11:13:09.897Z INFO 1 --- [nio-8080-exec-4] access : GET /api/masters 200 41ms
+2026-12-26T11:13:49.267Z INFO 1 --- [nio-8080-exec-3] access : GET /login 200 33ms
+2026-12-26T11:14:11.190Z INFO 1 --- [nio-8080-exec-8] access : GET /api/submissions 200 61ms
+2026-12-26T11:14:47.143Z INFO 1 --- [nio-8080-exec-3] access : GET /masters.html 200 109ms
+2026-12-26T11:15:02.770Z INFO 1 --- [nio-8080-exec-5] access : GET /api/masters 200 44ms
+2026-12-26T11:15:46.328Z ERROR 1 --- [nio-8080-exec-4] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:15:46.328Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 29ms
+2026-12-26T11:16:11.573Z INFO 1 --- [nio-8080-exec-3] access : GET /api/submissions 200 119ms
+2026-12-26T11:16:52.486Z INFO 1 --- [nio-8080-exec-10] access : GET /masters.html 200 118ms
+2026-12-26T11:17:32.368Z INFO 1 --- [nio-8080-exec-6] access : GET / 200 14ms
+2026-12-26T11:17:51.265Z ERROR 1 --- [nio-8080-exec-1] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:17:51.265Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 22ms
+2026-12-26T11:18:18.939Z INFO 1 --- [nio-8080-exec-2] access : GET / 200 68ms
+2026-12-26T11:18:35.195Z INFO 1 --- [nio-8080-exec-6] access : GET / 200 36ms
+2026-12-26T11:18:53.378Z INFO 1 --- [nio-8080-exec-5] access : GET / 200 38ms
+2026-12-26T11:19:25.222Z ERROR 1 --- [nio-8080-exec-9] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:19:25.222Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 20ms
+2026-12-26T11:20:07.659Z INFO 1 --- [nio-8080-exec-1] access : GET /api/masters 200 25ms
+2026-12-26T11:20:52.370Z INFO 1 --- [nio-8080-exec-8] access : GET / 200 28ms
+2026-12-26T11:21:28.462Z INFO 1 --- [nio-8080-exec-7] access : GET /masters.html 200 39ms
+2026-12-26T11:22:12.962Z INFO 1 --- [nio-8080-exec-8] access : GET /api/masters 200 80ms
+2026-12-26T11:22:42.966Z INFO 1 --- [nio-8080-exec-7] access : GET /api/masters 200 95ms
+2026-12-26T11:23:00.585Z ERROR 1 --- [nio-8080-exec-9] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:23:00.585Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 11ms
+2026-12-26T11:23:43.112Z INFO 1 --- [nio-8080-exec-8] access : GET /login 200 104ms
+2026-12-26T11:24:15.799Z INFO 1 --- [nio-8080-exec-5] access : GET / 200 107ms
+2026-12-26T11:24:53.852Z INFO 1 --- [nio-8080-exec-10] access : GET /api/masters 200 79ms
+2026-12-26T11:25:14.367Z INFO 1 --- [nio-8080-exec-10] access : GET /api/submissions 200 56ms
+2026-12-26T11:25:48.851Z INFO 1 --- [nio-8080-exec-10] access : GET /masters.html 200 30ms
+2026-12-26T11:26:16.398Z INFO 1 --- [nio-8080-exec-8] access : GET /api/masters 200 33ms
+2026-12-26T11:26:38.711Z INFO 1 --- [nio-8080-exec-9] access : GET /api/masters 200 81ms
+2026-12-26T11:27:23.912Z INFO 1 --- [nio-8080-exec-8] access : GET /submissions.html 200 39ms
+2026-12-26T11:27:39.756Z INFO 1 --- [nio-8080-exec-4] access : GET /api/masters 200 40ms
+2026-12-26T11:28:00.720Z INFO 1 --- [nio-8080-exec-3] access : GET /api/masters 200 95ms
+2026-12-26T11:28:43.850Z INFO 1 --- [nio-8080-exec-2] access : GET /masters.html 200 59ms
+2026-12-26T11:29:18.982Z ERROR 1 --- [nio-8080-exec-5] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:29:18.982Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 17ms
+2026-12-26T11:30:01.814Z ERROR 1 --- [nio-8080-exec-9] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:30:01.814Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 14ms
+2026-12-26T11:30:40.425Z ERROR 1 --- [nio-8080-exec-3] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:30:40.425Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 26ms
+2026-12-26T11:31:06.757Z INFO 1 --- [nio-8080-exec-4] access : GET /masters.html 200 40ms
+2026-12-26T11:31:37.213Z ERROR 1 --- [nio-8080-exec-10] o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] threw exception: org.springframework.dao.DataIntegrityViolationException: PreparedStatementCallback; SQL [SELECT S.PRIMARY_ID, S.SESSION_ID, S.CREATION_TIME, S.LAST_ACCESS_TIME, S.MAX_INACTIVE_INTERVAL, SA.ATTRIBUTE_NAME, SA.ATTRIBUTE_BYTES FROM SPRING_SESSION S LEFT JOIN SPRING_SESSION_ATTRIBUTES SA ON S.PRIMARY_ID = SA.SESSION_PRIMARY_ID WHERE S.SESSION_ID = ?]; ERROR: invalid byte sequence for encoding "UTF8": 0x00
+2026-12-26T11:31:37.213Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 500 13ms
+2026-12-26T11:32:22.967Z INFO 1 --- [nio-8080-exec-10] access : GET /submissions.html 200 92ms
+2026-12-26T11:32:46.105Z INFO 1 --- [nio-8080-exec-10] access : GET /api/submissions 200 33ms
+2026-12-26T11:33:11.335Z INFO 1 --- [nio-8080-exec-4] access : GET /api/submissions 200 50ms
+2026-12-26T11:33:40.343Z INFO 1 --- [nio-8080-exec-3] access : GET /masters.html 200 91ms
+2026-12-26T11:33:57.905Z INFO 1 --- [nio-8080-exec-1] access : GET / 200 92ms
+2026-12-26T11:34:31.468Z INFO 1 --- [nio-8080-exec-6] access : GET /submissions.html 200 32ms
+2026-12-26T11:34:58.620Z INFO 1 --- [nio-8080-exec-4] access : GET /masters.html 200 38ms
+2026-12-26T11:35:23.802Z INFO 1 --- [nio-8080-exec-1] access : GET /submissions.html 200 114ms
+2026-12-26T11:35:41.593Z INFO 1 --- [nio-8080-exec-10] access : GET / 200 32ms
+2026-12-26T11:36:19.363Z INFO 1 --- [nio-8080-exec-3] access : GET /login 200 44ms
+2026-12-26T11:37:01.226Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 60ms
+2026-12-26T11:37:22.967Z INFO 1 --- [nio-8080-exec-2] access : GET /api/submissions 200 12ms
+2026-12-26T11:38:07.264Z INFO 1 --- [nio-8080-exec-4] access : GET / 200 7ms
+2026-12-26T11:38:23.534Z INFO 1 --- [nio-8080-exec-8] access : GET /api/masters 200 113ms
+2026-12-26T11:39:00.727Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 11ms
+2026-12-26T11:39:33.576Z INFO 1 --- [nio-8080-exec-8] access : GET /masters.html 200 6ms
+2026-12-26T11:40:15.501Z INFO 1 --- [nio-8080-exec-8] access : GET / 200 37ms
+2026-12-26T11:40:46.383Z INFO 1 --- [nio-8080-exec-4] access : GET /masters.html 200 109ms
+2026-12-26T11:41:20.461Z INFO 1 --- [nio-8080-exec-6] access : GET /submissions.html 200 16ms
+2026-12-26T11:41:42.171Z INFO 1 --- [nio-8080-exec-5] access : GET /login 200 117ms
+2026-12-26T11:42:23.922Z INFO 1 --- [nio-8080-exec-10] access : GET /masters.html 200 29ms
+2026-12-26T11:42:47.503Z INFO 1 --- [nio-8080-exec-9] access : GET /submissions.html 200 37ms
+2026-12-26T11:43:09.800Z INFO 1 --- [nio-8080-exec-1] access : GET /login 200 90ms
+2026-12-26T11:43:44.445Z INFO 1 --- [nio-8080-exec-7] access : GET / 200 119ms
+2026-12-26T11:44:01.755Z INFO 1 --- [nio-8080-exec-5] access : GET /masters.html 200 10ms
+2026-12-26T11:44:22.456Z INFO 1 --- [nio-8080-exec-9] access : GET /masters.html 200 15ms
+2026-12-26T11:44:38.384Z INFO 1 --- [nio-8080-exec-8] access : GET /login 200 119ms
+2026-12-26T11:45:15.839Z INFO 1 --- [nio-8080-exec-10] access : GET /api/masters 200 56ms
+2026-12-26T11:45:55.677Z INFO 1 --- [nio-8080-exec-5] access : GET /api/submissions 200 59ms
+2026-12-26T11:46:11.535Z INFO 1 --- [nio-8080-exec-9] access : GET /masters.html 200 39ms
+2026-12-26T11:46:54.202Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 80ms
+2026-12-26T11:47:35.253Z INFO 1 --- [nio-8080-exec-7] access : GET / 200 117ms
+2026-12-26T11:47:55.519Z INFO 1 --- [nio-8080-exec-8] access : GET / 200 18ms
+2026-12-26T11:48:17.816Z INFO 1 --- [nio-8080-exec-7] access : GET /masters.html 200 12ms
+2026-12-26T11:48:32.935Z INFO 1 --- [nio-8080-exec-9] access : GET /login 200 55ms
+2026-12-26T11:49:01.416Z INFO 1 --- [nio-8080-exec-5] access : GET / 200 87ms
+2026-12-26T11:49:16.249Z INFO 1 --- [nio-8080-exec-9] access : GET /api/submissions 200 59ms
+2026-12-26T11:49:41.445Z INFO 1 --- [nio-8080-exec-6] access : GET /masters.html 200 15ms
+2026-12-26T11:50:21.107Z INFO 1 --- [nio-8080-exec-1] access : GET /api/submissions 200 21ms
+2026-12-26T11:50:49.321Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 81ms
+2026-12-26T11:51:19.690Z INFO 1 --- [nio-8080-exec-7] access : GET /api/masters 200 112ms
+2026-12-26T11:52:01.418Z INFO 1 --- [nio-8080-exec-6] access : GET / 200 10ms
+2026-12-26T11:52:33.676Z INFO 1 --- [nio-8080-exec-6] access : GET /api/masters 200 95ms
+2026-12-26T11:53:12.743Z INFO 1 --- [nio-8080-exec-7] access : GET / 200 55ms
+2026-12-26T11:53:53.453Z INFO 1 --- [nio-8080-exec-6] access : GET / 200 6ms
+2026-12-26T11:54:11.221Z INFO 1 --- [nio-8080-exec-6] access : GET /api/submissions 200 24ms
+2026-12-26T11:54:45.400Z INFO 1 --- [nio-8080-exec-1] access : GET / 200 42ms
+2026-12-26T11:55:15.316Z INFO 1 --- [nio-8080-exec-2] access : GET /login 200 56ms
+2026-12-26T11:55:56.274Z INFO 1 --- [nio-8080-exec-3] access : GET / 200 117ms
+2026-12-26T11:56:31.371Z INFO 1 --- [nio-8080-exec-10] access : GET /login 200 19ms
+2026-12-26T11:57:10.499Z INFO 1 --- [nio-8080-exec-6] access : GET /api/masters 200 120ms
+2026-12-26T11:57:34.849Z INFO 1 --- [nio-8080-exec-1] access : GET /api/submissions 200 89ms
+2026-12-26T11:58:05.379Z INFO 1 --- [nio-8080-exec-9] access : GET /api/submissions 200 49ms
+2026-12-26T11:58:34.354Z INFO 1 --- [nio-8080-exec-4] access : GET / 200 43ms
+2026-12-26T11:59:02.984Z INFO 1 --- [nio-8080-exec-2] access : GET / 200 119ms
+2026-12-26T11:59:34.644Z INFO 1 --- [nio-8080-exec-10] access : GET /api/masters 200 12ms
+2026-12-26T11:59:54.815Z INFO 1 --- [nio-8080-exec-2] access : GET /api/masters 200 32ms
+2026-12-26T12:00:17.943Z INFO 1 --- [nio-8080-exec-3] access : GET /api/submissions 200 48ms

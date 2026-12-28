@@ -64,6 +64,19 @@ class WatchTest {
     }
 
     @Test
+    void test_db_line_becomes_one_next_chat_note_without_analysis() throws Exception {
+        KitEnv env = new KitEnv(tmp, "x");
+        AlertWatch w = new AlertWatch(env, new AlertWatch.Options());
+        String line = "[00:08:07] ℹ [테스트 DB stylehub_test] 행 락 대기 19건 (감시 대상 stylehub 밖 → 분석 안 함, 끄려면 WATCH_TEST_DB=off)";
+        w.otherDbNote("shop", line);
+        w.otherDbNote("shop", line.replace("19건", "3건"));   // 테스트가 도는 동안 여러 번 나와도 한 줄만
+        w.otherDbNote("shop", "[00:08:07] ⚠ 행 락 대기 19건");   // 대상 DB 알림은 여기서 다루지 않음
+        Path pending = env.kitDir().resolve("reviews").resolve("pending");
+        String note = new String(Files.readAllBytes(pending), StandardCharsets.UTF_8);
+        assertEquals("[팀 AI 키트] 자동 감시(shop): [테스트 DB stylehub_test] 행 락 대기 19건 (00:08) · 감시 대상 DB 밖이라 분석하지 않았어요. 끄려면 프로젝트 AGENTS.md에 WATCH_TEST_DB=off\n", note);
+    }
+
+    @Test
     void same_alert_runs_once_per_cooldown_and_daily_cap_applies() throws Exception {
         AlertWatch.Options o = new AlertWatch.Options();
         o.cooldownMinutes = 30;

@@ -20,6 +20,11 @@ home="$tmp/home"
 mkdir -p "$home/.claude"   # Claude Code 가 있는 PC 흉내
 export KIT_HOME_DIR="$home" KIT_NO_UI=1
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=advice.detachedHead GIT_CONFIG_VALUE_0=false
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    # Windows의 Java는 화면 출력을 시스템 코드페이지(cp949 등)로 내보내, 아래의 한글 grep 확인이 빗나간다. 출력 인코딩만 UTF-8로
+    export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8" ;;
+esac
 kit="$home/.kit/bin/kit"
 sha() { (command -v sha256sum >/dev/null && sha256sum "$1" || shasum -a 256 "$1") | awk '{print $1}'; }
 

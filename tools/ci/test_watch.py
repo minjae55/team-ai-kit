@@ -17,14 +17,35 @@ class FalseAlarmTest(unittest.TestCase):
         self.assertFalse(watch.is_ddl("SELECT * FROM `orders` WHERE `status` = ?"))
         self.assertFalse(watch.is_ddl("UPDATE `orders` SET `created_at` = ?"), "컬럼 이름에 create가 있어도 DDL 아님")
 
-    def test_mysql_watches_only_the_app_schema(self):
-        stats = watch.scoped_sqls("mysql", "stylehub")[0]
-        self.assertIn("SCHEMA_NAME = 'stylehub'", stats, "테스트 스키마(stylehub_test)는 뺌")
-        self.assertNotIn("SCHEMA_NAME", watch.scoped_sqls("mysql", "")[0], "DB 이름이 없으면 모두 봄")
-        self.assertIn("SCHEMA_NAME = 'shopx'", watch.scoped_sqls("mysql", "shop';x")[0], "이름에 따옴표를 넣어도 조회문이 깨지지 않음")
+    def test_other_dbs_are_split_from_the_app_db(self):
+        rows = [{"db": "stylehub", "text": "SELECT * FROM `orders`", "count": 3},
+                {"db": "", "text": "SELECT @@`version_comment` LIMIT ?", "count": 1},
+                {"db": "stylehub_test", "text": "UPDATE `products` SET `stock` = ?", "count": 40},
+                {"db": "mysql", "text": "SELECT 1", "count": 1}]
+        mine, others = watch.split_by_db(rows, "stylehub")
+        self.assertEqual(["stylehub", ""], [d["db"] for d in mine])
+        self.assertEqual(["stylehub_test"], list(others), "시스템 스키마(mysql)는 뺌")
+        self.assertEqual((rows, {}), watch.split_by_db(rows, ""), "대상 DB를 모르면 모두 대상")
+
+    def test_lock_waits_go_to_the_test_db_only_when_the_app_was_idle(self):
+        own = [{"text": "SELECT @@`version_comment` LIMIT ?", "count": 5},
+               {"text": "SET SESSION TRANSACTION READ ONLY", "count": 5},
+               {"text": "SELECT CONCAT_WS ( ? , `ID` ) FROM `information_schema` . `PROCESSLIST`", "count": 1}]
+        self.assertFalse(watch.app_busy(own), "감시 스크립트 자신의 조회는 앱 일이 아님")
+        self.assertTrue(watch.app_busy(own + [{"text": "SELECT * FROM `orders` WHERE `id` = ?", "count": 1}]))
+
+    def test_label_and_switch(self):
+        self.assertEqual("테스트 DB stylehub_test", watch.db_label("stylehub_test"))
+        self.assertEqual("다른 DB billing", watch.db_label("billing"))
+        os.environ["WATCH_TEST_DB"] = "off"
+        try:
+            self.assertFalse(watch.test_db_on())
+        finally:
+            del os.environ["WATCH_TEST_DB"]
+        self.assertTrue(watch.test_db_on(), "기본은 표시")
 
     def test_postgres_watches_only_the_connected_db(self):
-        self.assertIn("current_database()", watch.scoped_sqls("postgres", "")[0])
+        self.assertIn("current_database()", watch.scoped_sqls("postgres")[0])
 
 
 class DirectQueryTest(unittest.TestCase):

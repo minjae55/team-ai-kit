@@ -31,9 +31,28 @@ public final class Main {
         System.exit(run(args));
     }
 
+    /** 권한 거부(AccessDenied, "Operation not permitted")로 실패했으면 그 파일 경로, 아니면 null */
+    static String deniedPath(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof java.nio.file.AccessDeniedException
+                    || (t instanceof java.nio.file.FileSystemException && String.valueOf(t.getMessage()).contains("Operation not permitted"))) {
+                String f = ((java.nio.file.FileSystemException) t).getFile();
+                return f != null ? f : String.valueOf(t.getMessage());
+            }
+        }
+        return null;
+    }
+
     public static int run(String... args) {
         KitCommand root = new KitCommand();
         return new CommandLine(root).setExecutionExceptionHandler((ex, cl, parsed) -> {
+            String denied = deniedPath(ex);
+            if (denied != null) {
+                // AI 도구의 샌드박스가 홈 폴더 쓰기를 막은 경우가 대부분이다. 키트 버그가 아니라서 제출을 권하지 않는다
+                System.out.println("[오류] 파일에 쓰지 못했어요 (권한 거부): " + denied);
+                System.out.println("  AI 도구의 샌드박스(실행 제한)가 막은 경우가 많아요. AI에게 이 명령을 샌드박스 밖에서 실행하도록 허용하거나, 터미널에서 직접 실행하세요: kit " + String.join(" ", args));
+                return 1;
+            }
             // 예상하지 못한 오류: 기록을 남기고, 제출하는 방법을 알려 준다 (kit bug 가 이 기록을 담아 올린다)
             System.out.println("[오류] kit이 예상하지 못한 문제로 멈췄어요: " + ex);
             try {

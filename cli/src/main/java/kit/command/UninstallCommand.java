@@ -61,8 +61,15 @@ public class UninstallCommand extends Common implements Callable<Integer> {
             if (windowsUserPathHasKit(env)) {
                 stdout.println("  Windows 사용자 PATH에서 삭제 " + env.kitDir().resolve("bin"));
             }
+            for (Path b : kitBackups(env)) {
+                stdout.println("  키트가 처음 바꿀 때 만든 백업 삭제 " + b);
+            }
             if (Files.exists(env.kitDir())) {
                 stdout.println("  키트 폴더 삭제 " + env.kitDir() + " (kit 실행 파일, 받아 둔 저장소, 사용 기록, 평가, 오류 아카이브, 화면 설정)");
+                int unsent = new kit.core.ErrorArchive(env).unsent().size();
+                if (unsent > 0) {
+                    stdout.println("  ⚠️ 제출 안 한 오류 " + unsent + "개도 함께 지워져요 (남기려면 먼저 kit archive send)");
+                }
             }
         }
         if (dryRun) {
@@ -83,6 +90,9 @@ public class UninstallCommand extends Common implements Callable<Integer> {
                 removePathLine(rc);
             }
             removeFromWindowsUserPath(env);
+            for (Path b : kitBackups(env)) {
+                Files.deleteIfExists(b);
+            }
             if (stopRunningUi(env)) {
                 stdout.println("  뒤에서 켜져 있던 kit 화면을 껐습니다");
             }
@@ -255,6 +265,23 @@ public class UninstallCommand extends Common implements Callable<Integer> {
     }
 
     /** 키트가 넣은 줄만 지운다. 그 줄 바로 앞에 install.sh가 넣은 빈 줄도 함께 */
+    /** 키트가 지침·설정 파일을 처음 바꾸기 전에 남긴 백업. 키트 줄은 이미 빠졌으니 완전 삭제 때 함께 지운다 */
+    static List<Path> kitBackups(KitEnv env) {
+        java.util.Set<Path> files = new java.util.LinkedHashSet<Path>();
+        for (ToolAdapter a : ToolAdapter.all()) {
+            Path f = a.contextFile(env);
+            files.add(f.resolveSibling(f.getFileName() + ".kit-backup"));
+        }
+        files.add(env.home().resolve(".claude").resolve("settings.json.kit-backup"));
+        List<Path> found = new java.util.ArrayList<Path>();
+        for (Path b : files) {
+            if (Files.isRegularFile(b, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                found.add(b);
+            }
+        }
+        return found;
+    }
+
     static void removePathLine(Path rc) throws java.io.IOException {
         List<String> lines = Files.readAllLines(rc, StandardCharsets.UTF_8);
         List<String> kept = new ArrayList<String>();

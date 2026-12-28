@@ -66,10 +66,46 @@ public final class Installer {
         return target;
     }
 
-    /** 키트 레포에 있는 스킬 이름 (SKILL.md가 있는 폴더) */
+    /** 팀 저장소(두 번째 출처)를 받거나 기본 브랜치 최신으로 맞춘다. 팀 저장소가 없으면 null, 있으면 짧은 커밋 */
+    public String prepareTeamRepo(String url) throws IOException {
+        if (url == null || url.trim().isEmpty()) {
+            return null;
+        }
+        Path repo = env.teamRepoDir();
+        if (!Git.isRepo(repo)) {
+            out.info("팀 저장소 받기: " + url + " → " + repo);
+            if (dryRun) {
+                return "(받은 뒤 최신)";
+            }
+            Files.createDirectories(env.kitDir());
+            Git.runOrThrow(null, "clone", "--quiet", url, repo.toString());
+        } else {
+            Git.Result f = Git.run(repo, "fetch", "--quiet", "origin");
+            if (!f.ok()) {
+                out.warn("팀 저장소 갱신 실패, 받아 둔 버전으로 진행합니다: " + f.out);
+            }
+        }
+        if (!dryRun) {
+            // 팀 스킬은 버전 태그 없이 기본 브랜치(브랜치 보호로 승인된 것)를 따라간다
+            Git.runOrThrow(repo, "checkout", "--quiet", "--detach", "origin/HEAD");
+        }
+        return Git.shortCommit(repo);
+    }
+
+    /** 키트 레포와 팀 저장소에 있는 스킬 이름 (SKILL.md가 있는 폴더, 이름이 같으면 하나) */
     public List<String> repoSkills() throws IOException {
+        Set<String> names = new java.util.TreeSet<String>(skillNames(env.skillsSource()));
+        names.addAll(skillNames(env.teamSkillsSource()));
+        return new ArrayList<String>(names);
+    }
+
+    /** 팀 저장소의 스킬 이름 */
+    public List<String> teamSkills() throws IOException {
+        return skillNames(env.teamSkillsSource());
+    }
+
+    public static List<String> skillNames(Path src) throws IOException {
         List<String> names = new ArrayList<String>();
-        Path src = env.skillsSource();
         if (!Files.isDirectory(src)) {
             return names;
         }
@@ -95,7 +131,7 @@ public final class Installer {
 
         for (String name : want) {
             Path target = dir.resolve(name);
-            Path src = env.skillsSource().resolve(name);
+            Path src = env.skillSource(name);
             boolean exists = Files.exists(target, LinkOption.NOFOLLOW_LINKS);
             if (exists && !managed.contains(name) && !copy && isLinkTo(target, src)) {
                 nowManaged.add(name);   // 키트 저장소를 가리키는 링크는 키트 것 (기록만 빠진 경우: 예전에 sync 가 동시에 돌아 기록이 덮어써짐)

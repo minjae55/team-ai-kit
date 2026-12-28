@@ -340,6 +340,47 @@ class KitCliTest {
     }
 
     @Test
+    void 팀_저장소를_두_번째_출처로_연결하면_팀_스킬과_팀_원칙이_더해지고_끊으면_빠진다() throws IOException {
+        assertEquals(0, kit("install"));
+        Path teamRepo = Files.createDirectories(tmp.resolve("team"));
+        git(teamRepo, "init", "--quiet", "-b", "main");
+        git(teamRepo, "config", "user.email", "test@example.com");
+        git(teamRepo, "config", "user.name", "test");
+        write(teamRepo.resolve("skills/order-rules/SKILL.md"), "---\nname: order-rules\ndescription: team\n---\n");
+        write(teamRepo.resolve("skills/incident-analysis/SKILL.md"), "---\nname: incident-analysis\ndescription: 팀이 고친 버전\n---\n");
+        write(teamRepo.resolve("context/AGENTS.md"), "# 우리 팀 원칙\n- 주문 금액은 BigDecimal\n");
+        git(teamRepo, "add", "-A");
+        git(teamRepo, "commit", "--quiet", "-m", "팀 스킬");
+
+        assertEquals(0, kit("team", "source", teamRepo.toString()));
+        assertTrue(installed(home.resolve(".claude/skills/order-rules")), "팀 스킬 설치");
+        assertTrue(ManagedBlock.read(home.resolve(".claude/skills/incident-analysis/SKILL.md")).contains("팀이 고친 버전"), "같은 이름이면 팀 스킬이 대신");
+        assertTrue(ManagedBlock.read(home.resolve(".claude/CLAUDE.md")).contains("@" + home.resolve(".kit/team-repo/context/AGENTS.md")), "Claude는 팀 원칙도 불러옴");
+        String codex = ManagedBlock.read(home.resolve(".codex/AGENTS.md"));
+        assertTrue(codex.contains("운영에는 읽기만 한다") && codex.contains("주문 금액은 BigDecimal"), "Codex에는 공용 + 팀 원칙 복사");
+        assertTrue(output().contains("팀 저장소 연결"));
+
+        // 팀 저장소만 바뀌어도(키트 버전 그대로) sync 가 가져온다
+        write(teamRepo.resolve("skills/order-rules/SKILL.md"), "---\nname: order-rules\ndescription: team v2\n---\n");
+        write(teamRepo.resolve("skills/pay-rules/SKILL.md"), "---\nname: pay-rules\ndescription: team\n---\n");
+        git(teamRepo, "add", "-A");
+        git(teamRepo, "commit", "--quiet", "-m", "팀 스킬 추가");
+        captured.reset();
+        assertEquals(0, kit("sync"));
+        String out = output();
+        assertTrue(out.contains("새 팀 스킬: pay-rules"), out);
+        assertTrue(out.contains("바뀐 팀 스킬: order-rules"), out);
+        assertTrue(installed(home.resolve(".claude/skills/pay-rules")));
+        assertEquals("v0.1.0", LockFile.readOrNull(home.resolve(".kit/kit.lock.json")).version, "공용 키트 버전은 그대로");
+
+        assertEquals(0, kit("team", "source", "--off"));
+        assertFalse(Files.exists(home.resolve(".claude/skills/order-rules"), java.nio.file.LinkOption.NOFOLLOW_LINKS), "끊으면 팀 스킬 제거");
+        assertTrue(ManagedBlock.read(home.resolve(".claude/skills/incident-analysis/SKILL.md")).contains("description: test"), "공용 스킬로 돌아옴");
+        assertFalse(ManagedBlock.read(home.resolve(".claude/CLAUDE.md")).contains("team-repo"));
+        assertFalse(Files.exists(home.resolve(".kit/team-repo")));
+    }
+
+    @Test
     void sync_picks_up_new_tag_and_new_skill() throws IOException {
         assertEquals(0, kit("install"));
 
@@ -1198,6 +1239,9 @@ class KitCliTest {
         Path rc = home.resolve(".zshrc");
         write(rc, "export EDITOR=vim\n\nexport PATH=\"$HOME/.kit/bin:$PATH\"  # team-ai-kit\nalias ll='ls -al'\n");
         Files.write(home.resolve(".kit/error-archive.jsonl"), "{}\n".getBytes(StandardCharsets.UTF_8));
+        write(home.resolve(".claude/CLAUDE.md.kit-backup"), "# 원래 지침\n");
+        write(home.resolve(".claude/settings.json.kit-backup"), "{}\n");
+        write(home.resolve(".claude/CLAUDE.md.before-korean-rule"), "# 내가 만든 백업\n");
         Path repo = Files.createDirectories(home.resolve("proj"));
         gitRun(repo, "init", "-q");
         assertEquals(0, kit("review", "--install", "--project", repo.toString()));
@@ -1209,7 +1253,10 @@ class KitCliTest {
         assertTrue(output().contains("푸시 자동 리뷰 훅 삭제"), output());
         assertTrue(output().contains("PATH 등록 줄 삭제"), output());
         assertTrue(output().contains("키트 폴더 삭제"), output());
+        assertTrue(output().contains("백업 삭제 " + home.resolve(".claude/CLAUDE.md.kit-backup")), output());
+        assertTrue(output().contains("제출 안 한 오류 1개"), output());
         assertTrue(Files.exists(home.resolve(".kit")), "미리보기는 아무것도 안 지움");
+        assertTrue(Files.exists(home.resolve(".claude/CLAUDE.md.kit-backup")), "미리보기는 백업도 안 지움");
         assertTrue(new String(Files.readAllBytes(rc), StandardCharsets.UTF_8).contains("team-ai-kit"));
 
         assertEquals(0, kit("uninstall", "--purge"));
@@ -1221,6 +1268,9 @@ class KitCliTest {
         assertFalse(ManagedBlock.has(home.resolve(".claude/CLAUDE.md")));
         assertFalse(Files.exists(home.resolve(".claude/skills")), "비게 된 스킬 폴더도 남기지 않음");
         assertTrue(Files.isDirectory(home.resolve(".claude")), "도구 폴더 자체는 그대로");
+        assertFalse(Files.exists(home.resolve(".claude/CLAUDE.md.kit-backup")), "키트가 만든 백업도 지움");
+        assertFalse(Files.exists(home.resolve(".claude/settings.json.kit-backup")));
+        assertTrue(Files.exists(home.resolve(".claude/CLAUDE.md.before-korean-rule")), "사람이 만든 백업은 그대로");
     }
 
     @Test
