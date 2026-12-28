@@ -43,6 +43,16 @@ public class DoctorCommand extends Common implements Callable<Integer> {
             warn("설치 기록이 없습니다 → kit install");
         } else {
             ok("설치 기록: 키트 " + lock.version + " (" + lock.commit + "), 방식 " + lock.mode);
+            if (lock.teamRepo != null) {
+                if (Git.isRepo(env.teamRepoDir())) {
+                    ok("팀 저장소 " + lock.teamRepo + " (" + lock.teamCommit + ")");
+                    for (String name : kit.core.TeamSource.overrides(env)) {
+                        ok("팀 스킬 " + name + " 이(가) 같은 이름의 공용 스킬 대신 설치됩니다");
+                    }
+                } else {
+                    warn("팀 저장소 " + lock.teamRepo + " 를 아직 받지 못했습니다 → kit sync");
+                }
+            }
             String running = kit.KitCommand.class.getPackage().getImplementationVersion();
             if (kit.core.SelfUpdate.outdated(env)) {
                 warn("kit 실행 파일(" + kit.core.SelfUpdate.jarVersion(env.kitDir().resolve("bin").resolve("kit.jar"))
@@ -81,8 +91,13 @@ public class DoctorCommand extends Common implements Callable<Integer> {
 
     /** 링크가 실제로 가리키는 곳이 받아 둔 키트의 스킬 폴더 안인지 (중간 링크까지 따라가서 본다) */
     static boolean insideKit(KitEnv env, Path link) throws java.io.IOException {
-        Path skills = env.repoDir().resolve("kit").resolve("skills");
-        return Files.isDirectory(skills) && link.toRealPath().startsWith(skills.toRealPath());
+        Path real = link.toRealPath();
+        for (Path skills : new Path[]{env.skillsSource(), env.teamSkillsSource()}) {
+            if (Files.isDirectory(skills) && real.startsWith(skills.toRealPath())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void checkTools(KitEnv env, LockFile lock, List<String> repoSkills) throws Exception {

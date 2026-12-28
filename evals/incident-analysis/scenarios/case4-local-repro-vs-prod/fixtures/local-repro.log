@@ -1,0 +1,6 @@
+2026-12-27 01:12:03.511 INFO  --- access : GET /submissions.html 200 34ms
+2026-12-27 01:12:03.540 INFO  --- access : GET /submissions.html 200 29ms
+2026-12-27 01:12:03.552 ERROR --- o.s.s.jdbc.JdbcIndexedSessionRepository : org.springframework.dao.DuplicateKeyException: PreparedStatementCallback; SQL [INSERT INTO SPRING_SESSION_ATTRIBUTES (SESSION_PRIMARY_ID, ATTRIBUTE_NAME, ATTRIBUTE_BYTES) VALUES (?, ?, ?)]; ERROR: duplicate key value violates unique constraint "spring_session_attributes_pk"
+2026-12-27 01:12:03.553 INFO  --- access : GET /submissions.html 500 41ms
+2026-12-27 01:12:03.580 INFO  --- access : GET /submissions.html 200 31ms
+(같은 세션으로 /submissions.html 을 0.01초 간격으로 20번 연타해서 재현함, 500 1건)

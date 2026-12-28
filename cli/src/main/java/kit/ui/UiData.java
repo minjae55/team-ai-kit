@@ -252,10 +252,10 @@ public final class UiData {
         for (String name : inst.repoSkills()) {
             Map<String, Object> s = new LinkedHashMap<String, Object>();
             s.put("name", name);
-            String full = fullDescription(env.skillsSource().resolve(name).resolve("SKILL.md"));
-            s.put("description", description(env.skillsSource().resolve(name).resolve("SKILL.md")));
+            String full = fullDescription(env.skillSource(name).resolve("SKILL.md"));
+            s.put("description", description(env.skillSource(name).resolve("SKILL.md")));
             s.put("examples", examples(full));
-            String body = body(env.skillsSource().resolve(name).resolve("SKILL.md"));
+            String body = body(env.skillSource(name).resolve("SKILL.md"));
             s.put("summary", summary(body, full));
             s.put("displayName", displayName(body, name));
             String tag = field(body, "> 핵심:");
@@ -328,7 +328,7 @@ public final class UiData {
     /** 스킬 id → 한글 이름 (못 읽으면 id 그대로). 화면 밖(kit recap)에서도 쓴다 */
     public static String skillName(KitEnv env, String id) {
         try {
-            Path md = env.skillsSource().resolve(id).resolve("SKILL.md");
+            Path md = env.skillSource(id).resolve("SKILL.md");
             if (Files.exists(md)) {
                 return displayName(body(md), id);
             }
@@ -417,7 +417,7 @@ public final class UiData {
         Map<String, String> m = new LinkedHashMap<String, String>();
         try {
             for (String name : new Installer(env, null, true).repoSkills()) {
-                m.put(name, displayName(body(env.skillsSource().resolve(name).resolve("SKILL.md")), name));
+                m.put(name, displayName(body(env.skillSource(name).resolve("SKILL.md")), name));
             }
         } catch (IOException ignored) {
             // 이름을 못 읽으면 id 그대로

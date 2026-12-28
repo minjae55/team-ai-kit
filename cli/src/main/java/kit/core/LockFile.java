@@ -32,6 +32,10 @@ public final class LockFile {
     public List<String> disabled = new ArrayList<String>();
     /** 설치 때 --tools 로 일부러 뺀 도구. 나중에 sync 가 새로 찾은 도구에 자동 설치할 때 이 도구들은 건너뛴다 */
     public List<String> skipTools = new ArrayList<String>();
+    /** 팀 저장소 주소 (두 번째 출처: 팀 스킬·팀 원칙). 없으면 키트 저장소 하나만 쓴다 */
+    public String teamRepo;
+    /** 받아 둔 팀 저장소 커밋 */
+    public String teamCommit;
     public Map<String, ToolState> tools = new LinkedHashMap<String, ToolState>();
 
     @JsonIgnoreProperties(ignoreUnknown = true)

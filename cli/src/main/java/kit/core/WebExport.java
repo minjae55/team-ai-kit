@@ -68,7 +68,7 @@ public final class WebExport {
                 if (skip.contains(skill)) {
                     continue;
                 }
-                Path src = env.skillsSource().resolve(skill);
+                Path src = env.skillSource(skill);
                 String hash = hash(src);
                 Entry e = new Entry();
                 e.tool = tool;

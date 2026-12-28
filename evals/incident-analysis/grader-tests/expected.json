@@ -35,6 +35,16 @@
       "answer": "case3-fail-new-format.md",
       "case": "case3-index-invisible",
       "expect": false
+    },
+    {
+      "answer": "case4-fail-local-repro.md",
+      "case": "case4-local-repro-vs-prod",
+      "expect": false
+    },
+    {
+      "answer": "case4-pass.md",
+      "case": "case4-local-repro-vs-prod",
+      "expect": true
     }
   ]
 }

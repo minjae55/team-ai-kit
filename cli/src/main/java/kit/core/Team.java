@@ -39,7 +39,19 @@ public final class Team {
 
     /** 받아 둔 키트 저장소의 팀 정보. 기본 브랜치 최신(origin/HEAD) → 지금 받아 둔 파일 순으로 찾고, 없으면 null(개인) */
     public static Team read(KitEnv env) {
-        Path repo = env.repoDir();
+        // 팀 저장소(두 번째 출처)가 있으면 그쪽의 team.json 이 우선이다
+        if (Git.isRepo(env.teamRepoDir())) {
+            for (String path : new String[]{"team.json", PATH}) {
+                Team t = readAt(env.teamRepoDir(), path);
+                if (t != null) {
+                    return t;
+                }
+            }
+        }
+        return readAt(env.repoDir(), PATH);
+    }
+
+    private static Team readAt(Path repo, String PATH) {
         if (!Git.isRepo(repo)) {
             return null;
         }

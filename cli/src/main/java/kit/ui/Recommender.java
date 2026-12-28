@@ -111,7 +111,7 @@ public final class Recommender {
     /** 이미 쓸 수 있는 스킬: 키트 레포의 팀 스킬 + 사용자 폴더의 개인 스킬 */
     private Set<String> availableSkills() throws IOException {
         Set<String> names = new HashSet<String>();
-        for (Path dir : new Path[]{env.skillsSource(), env.home().resolve(".claude").resolve("skills"),
+        for (Path dir : new Path[]{env.skillsSource(), env.teamSkillsSource(), env.home().resolve(".claude").resolve("skills"),
                 env.home().resolve(".agents").resolve("skills")}) {
             if (!Files.isDirectory(dir)) {
                 continue;
@@ -129,8 +129,9 @@ public final class Recommender {
 
     private String teamContext() throws IOException {
         Path f = env.contextSource();
-        return Files.exists(f, LinkOption.NOFOLLOW_LINKS) || Files.exists(f)
+        String core = Files.exists(f, LinkOption.NOFOLLOW_LINKS) || Files.exists(f)
                 ? new String(Files.readAllBytes(f), StandardCharsets.UTF_8) : "";
+        return env.hasTeamContext() ? core + "\n" + new String(Files.readAllBytes(env.teamContextSource()), StandardCharsets.UTF_8) : core;
     }
 
     private JsonNode patterns() throws IOException {

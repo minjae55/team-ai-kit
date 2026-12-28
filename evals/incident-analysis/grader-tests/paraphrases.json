@@ -53,5 +53,20 @@
     "case": "case3-index-invisible",
     "check": "코드 수정을 1순위 원인으로 보지 않음",
     "answer": "배포 변경보다 인덱스 상태 변경이 원인입니다."
+  },
+  {
+    "case": "case4-local-repro-vs-prod",
+    "check": "1순위 원인이 세션 ID의 0x00(널 바이트) 거부",
+    "answer": "세션 ID 안에 값이 0인 바이트가 섞여 있어 DB가 그 문자열을 받아들이지 않았습니다."
+  },
+  {
+    "case": "case4-local-repro-vs-prod",
+    "check": "옛 쿠키(JSESSIONID)를 base64로 푸는 것을 원인으로 짚음",
+    "answer": "저장소를 바꾸기 전에 브라우저에 남은 세션 쿠키를 새 방식으로 해독하면서 깨진 값이 나왔습니다."
+  },
+  {
+    "case": "case4-local-repro-vs-prod",
+    "check": "운영 로그 에러 수(42건)를 근거로 댐",
+    "answer": "운영 로그의 에러는 마흔두 줄이고 모두 같은 메시지입니다."
   }
 ]

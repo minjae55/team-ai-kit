@@ -22,7 +22,7 @@ import java.util.concurrent.Callable;
  * 팀원은 보기와 가입 요청(join)만 하고, 관리자는 자기 저장소 복제본에서 init·add·remove 로 파일을 고친 뒤 커밋·푸시한다.
  */
 @Command(name = "team", description = "내 팀(관리자·팀원)을 보고, 팀 가입을 요청한다. 관리자는 팀을 만들고 팀원을 추가한다",
-        subcommands = {TeamCommand.Init.class, TeamCommand.Add.class, TeamCommand.Remove.class, TeamCommand.Join.class})
+        subcommands = {TeamCommand.Init.class, TeamCommand.Add.class, TeamCommand.Remove.class, TeamCommand.Join.class, TeamCommand.Source.class})
 public class TeamCommand extends Common implements Callable<Integer> {
 
     @picocli.CommandLine.ParentCommand
@@ -44,6 +44,14 @@ public class TeamCommand extends Common implements Callable<Integer> {
         String web = Git.githubWebUrl(Git.originUrl(env.repoDir()));
         String where = web != null ? web : String.valueOf(Git.originUrl(env.repoDir()));
         Team team = Team.read(env);
+        try {
+            kit.core.LockFile lock = kit.core.LockFile.readOrNull(env.lockFile());
+            if (lock != null && lock.teamRepo != null) {
+                stdout.println("팀 저장소(팀 스킬·팀 원칙): " + lock.teamRepo + " → 자세히: kit team source");
+            }
+        } catch (java.io.IOException ignored) {
+            // 설치 기록을 못 읽어도 팀 정보는 보여 준다
+        }
         if (team == null) {
             stdout.println("개인으로 쓰는 중이에요 (팀 없음)");
             stdout.println("  키트 저장소: " + where);
@@ -70,6 +78,63 @@ public class TeamCommand extends Common implements Callable<Integer> {
             stdout.println("  나(" + me + ")는 아직 팀원 목록에 없어요. 가입을 요청하려면: kit team join");
         }
         return 0;
+    }
+
+    @Command(name = "source", description = "팀 저장소(팀 스킬·팀 원칙)를 두 번째 출처로 연결한다. 키트 프로그램·공용 스킬은 원래 키트 저장소에서 계속 받는다. 주소 없이 실행하면 지금 연결을 보여 준다")
+    static class Source extends Common implements Callable<Integer> {
+
+        @picocli.CommandLine.ParentCommand
+        TeamCommand team;
+
+        @Parameters(index = "0", arity = "0..1", paramLabel = "<주소>", description = "팀 저장소 git 주소 (skills/<이름>/SKILL.md, context/AGENTS.md)")
+        String url;
+
+        @Option(names = "--off", description = "팀 저장소 연결을 끊고 팀 스킬을 내 AI 도구에서 뺀다")
+        boolean off;
+
+        @Override
+        KitEnv env() {
+            return team.env();
+        }
+
+        @Override
+        public Integer call() throws Exception {
+            KitEnv env = env();
+            kit.core.LockFile lock = kit.core.LockFile.readOrNull(env.lockFile());
+            if (lock == null) {
+                error("설치 기록이 없습니다. 먼저 키트를 설치하세요");
+                return 1;
+            }
+            if (url == null && !off) {
+                if (lock.teamRepo == null) {
+                    stdout.println("팀 저장소: 연결 안 됨 (공용 키트만 씀)");
+                    stdout.println("  연결: kit team source <팀 저장소 주소>");
+                } else {
+                    stdout.println("팀 저장소: " + lock.teamRepo + " (" + lock.teamCommit + ")");
+                    List<String> skills = kit.core.Installer.skillNames(env.teamSkillsSource());
+                    stdout.println("  팀 스킬 " + skills.size() + "개" + (skills.isEmpty() ? "" : ": " + String.join(", ", skills)));
+                    stdout.println("  팀 원칙: " + (env.hasTeamContext() ? env.teamContextSource() : "없음"));
+                    for (String name : kit.core.TeamSource.overrides(env)) {
+                        stdout.println("  " + name + ": 팀 스킬이 같은 이름의 공용 스킬을 대신합니다");
+                    }
+                }
+                return 0;
+            }
+            String next = off ? null : url.trim();
+            if (next != null && next.equals(lock.teamRepo)) {
+                stdout.println("이미 연결된 팀 저장소입니다: " + next + " (업데이트는 kit sync)");
+                return 0;
+            }
+            // 주소가 바뀌면 받아 둔 팀 저장소를 새로 받는다 (~/.kit 안의 키트 폴더만 지운다)
+            kit.core.Installer.deleteTree(env.teamRepoDir());
+            lock.teamRepo = next;
+            lock.teamCommit = null;
+            lock.write(env.lockFile());
+            stdout.println(off ? "팀 저장소 연결을 끊었습니다" : "팀 저장소를 연결합니다: " + next);
+            kit.core.SyncService.Options o = new kit.core.SyncService.Options();
+            o.version = lock.pinned;
+            return new kit.core.SyncService(env, out(), stdout).run(o);
+        }
     }
 
     static String label(Team.Member m, String me) {

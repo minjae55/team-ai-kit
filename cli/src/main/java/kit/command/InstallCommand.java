@@ -53,6 +53,11 @@ public class InstallCommand extends Common implements Callable<Integer> {
         if (lock == null) {
             lock = new LockFile();
         }
+        String teamUrl = System.getenv("KIT_TEAM_REPO");   // 한 줄 설치에서 팀 저장소도 함께 연결 (kit team source 와 같음)
+        if (teamUrl != null && !teamUrl.trim().isEmpty()) {
+            lock.teamRepo = teamUrl.trim();
+        }
+        lock.teamCommit = inst.prepareTeamRepo(lock.teamRepo);
         for (ToolAdapter t : picked) {
             inst.installTool(t, lock, copy);
             lock.skipTools.remove(t.id());

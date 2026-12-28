@@ -24,6 +24,7 @@ kit list                # 설치된 버전과 스킬
 kit team                # 내 팀(관리자·팀원) 또는 개인 사용 중
 kit team join           # 팀 관리자에게 가입 요청
 kit team init|add|remove   # (관리자) 팀 저장소 복제본 폴더에서 팀 정보 고치기
+kit team source <주소>  # 팀 스킬·팀 원칙 저장소를 두 번째 출처로 연결 (--off 로 끊기, 주소 없이 실행하면 지금 연결)
 kit recap               # 지난 7일 스킬 사용 요약
 kit rate <스킬> 좋음|별로|틀림   # 결과 평가 남기기
 kit todo                # 별로·틀림 평가가 쌓인 스킬 (고칠 것)
