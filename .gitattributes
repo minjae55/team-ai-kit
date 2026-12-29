@@ -1,0 +1,2 @@
+# jar에 들어가는 리소스는 OS와 상관없이 LF로 받는다. Windows(autocrlf)에서 빌드해도 배포 jar가 소스와 같게 (release-check)
+cli/src/main/resources/** text=auto eol=lf
