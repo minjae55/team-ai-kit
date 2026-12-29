@@ -157,12 +157,18 @@ public final class SyncService {
             if (o.quiet) {
                 try {
                     SelfUpdate.background(env);
+                    if (java.nio.file.Files.isRegularFile(SelfUpdate.distJar(env))) {
+                        SelfUpdate.relink(env);   // dist jar 는 바로 바뀌므로 새 kit 으로 연결까지 끝낸다
+                    }
                     selfNote = "kit 명령은 뒤에서 업데이트 중";
                 } catch (java.io.IOException e) {
                     selfNote = "kit 명령 업데이트 실패 (다음 업데이트 때 다시 시도): " + e.getMessage();
                 }
             } else {
                 String err = SelfUpdate.now(env);
+                if (err == null) {
+                    SelfUpdate.relink(env);
+                }
                 selfNote = err != null ? "kit 명령 업데이트 실패: " + err + " → ~/.kit/repo/install.sh"
                         : java.nio.file.Files.exists(env.kitDir().resolve("bin").resolve("kit.jar.new"))
                         ? "kit 명령은 이 명령이 끝나고 몇 초 뒤 새 버전으로 바뀝니다 (Windows). 바뀐 뒤 한 번 더 업데이트하면 새 기능까지 적용됩니다"

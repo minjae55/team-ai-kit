@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
@@ -77,6 +78,29 @@ public final class SelfUpdate {
                 + " && cp kit " + q(bin.resolve("kit")) + " && chmod +x " + q(bin.resolve("kit"));
         new ProcessBuilder("sh", "-c", "nohup sh -c " + q(script) + " > " + q(env.kitDir().resolve("self-update.log")) + " 2>&1 &")
                 .redirectErrorStream(true).redirectOutput(new File("/dev/null")).start();
+    }
+
+    /**
+     * 방금 바꾼 새 kit 으로 지침·스킬을 한 번 더 연결한다. 이번 업데이트는 옛 kit 이 실행해서
+     * 새 버전에서 생긴 연결(예: 지침 모드 파일)이 다음 업데이트까지 빠져 있기 때문이다.
+     * 새 kit 은 버전이 같으니 다시 자기 업데이트를 하지 않는다. 실패해도 다음 업데이트 때 연결된다.
+     */
+    public static boolean relink(KitEnv env) {
+        Path jar = env.kitDir().resolve("bin").resolve("kit.jar");
+        if (WindowsShortcut.isWindows() || !Files.isRegularFile(jar)) {
+            return false;
+        }
+        try {
+            String java = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
+            Process p = new ProcessBuilder(java, "-jar", jar.toString(), "--home", env.home().toString(), "sync", "--quiet")
+                    .redirectErrorStream(true).redirectOutput(env.kitDir().resolve("relink.log").toFile()).start();
+            return p.waitFor(2, TimeUnit.MINUTES) && p.exitValue() == 0;
+        } catch (IOException e) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     /** jar 안의 Implementation-Version (없거나 못 읽으면 null) */
