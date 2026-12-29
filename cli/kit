@@ -23,4 +23,6 @@ if [ -z "$jar" ] || [ ! -f "$jar" ]; then
   echo "kit.jar를 찾지 못했습니다. cli 폴더에서 ./gradlew fatJar 로 빌드하세요." >&2
   exit 1
 fi
-exec java -jar "$jar" "$@"
+# 출력은 UTF-8로: Windows Java는 출력이 파이프일 때 시스템 인코딩(CP949)으로 써서 Claude Code 훅 알림의 한글이 깨진다
+# sun.*: Java 8~17, stdout/stderr.encoding: Java 18+ (모르는 속성은 무시된다)
+exec java -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar "$jar" "$@"
