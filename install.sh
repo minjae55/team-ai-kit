@@ -3,6 +3,7 @@
 #   git clone https://github.com/minjae55/team-ai-kit.git ~/.kit/repo && ~/.kit/repo/install.sh
 # 하는 일: kit 실행 파일 준비 → PATH 등록(물어봄) → kit install → 자동 업데이트·사용 기록 켜기(물어봄) → 점검
 # 화면(kit ui)은 자동으로 열지 않는다. 필요하면 kit ui (KIT_OPEN_UI=1 이면 설치 끝에 연다). 그다음부터는 아무 폴더에서 kit ui / kit sync
+# AI가 대신 설치하면 KIT_NONINTERACTIVE=1: 질문 없이 PATH·자동 업데이트를 건너뛴다 (AI는 채팅에서 동의를 받고 따로 켠다)
 set -euo pipefail
 
 home="${KIT_HOME_DIR:-$HOME}"
@@ -16,6 +17,9 @@ bin="$home/.kit/bin"
 
 say() { printf '%s\n' "$*"; }
 die() { printf '[오류] %s\n' "$*" >&2; exit 1; }
+# AI 도구의 셸은 터미널처럼 보여서 /dev/tty 검사만으로는 사람이 없다는 걸 모른다. 그러면 [Y/n]에서 멈춘다
+interactive=0
+if [ "${KIT_NONINTERACTIVE:-}" != "1" ] && [ -r /dev/tty ] && [ -t 1 ]; then interactive=1; fi
 
 command -v git >/dev/null 2>&1 || die "git이 없습니다. git을 설치한 뒤 다시 실행하세요"
 command -v java >/dev/null 2>&1 || die "Java가 없습니다. Java 8 이상을 설치한 뒤 다시 실행하세요"
@@ -57,7 +61,7 @@ case ":$PATH:" in
     esac
     line='export PATH="$HOME/.kit/bin:$PATH"  # team-ai-kit'
     answer="n"
-    if [ -r /dev/tty ] && [ -t 1 ]; then
+    if [ "$interactive" = 1 ]; then
       printf '  %s 에 다음 한 줄을 추가할까요? [y/N]\n    %s\n  > ' "$rc" "$line"
       read -r answer < /dev/tty || answer="n"
     fi
@@ -78,9 +82,6 @@ if [ -z "${KIT_REPO:-}" ]; then
   [ -n "$origin" ] && export KIT_REPO="$origin"
 fi
 KIT_HOME_DIR="$kit_home" "$bin/kit" install "$@"
-
-interactive=0
-if [ -r /dev/tty ] && [ -t 1 ]; then interactive=1; fi
 
 say "4/5 자동 업데이트·사용 기록"
 if KIT_HOME_DIR="$kit_home" "$bin/kit" auto status 2>/dev/null | grep -q "켜짐"; then

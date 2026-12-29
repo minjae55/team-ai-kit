@@ -8,7 +8,7 @@ set -euo pipefail
 dir="${KIT_HOME_DIR:-$HOME}/.kit/repo"
 
 # 처음 설치이고 저장소를 정하지 않았으면 팀으로 쓸지 개인으로 쓸지 묻는다 (사람이 터미널에서 실행할 때만)
-if [ -z "${KIT_REPO:-}" ] && [ ! -d "$dir/.git" ] && [ -r /dev/tty ] && [ -t 1 ]; then
+if [ -z "${KIT_REPO:-}" ] && [ ! -d "$dir/.git" ] && [ "${KIT_NONINTERACTIVE:-}" != "1" ] && [ -r /dev/tty ] && [ -t 1 ]; then
   printf '팀으로 쓸래요, 개인으로 쓸래요?\n'
   printf '  팀: 팀 관리자에게 받은 팀 키트 저장소 주소를 붙여 넣고 Enter\n'
   printf '  개인: 그냥 Enter (기본 키트로 설치, 나중에 팀으로 바꿀 수 있어요)\n  > '
