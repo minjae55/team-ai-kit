@@ -267,7 +267,17 @@ public final class Installer {
             s.sorted(Comparator.reverseOrder()).forEach(paths::add);
         }
         for (Path p : paths) {
-            Files.delete(p);
+            try {
+                Files.delete(p);
+            } catch (java.nio.file.AccessDeniedException e) {
+                // Windows는 읽기 전용 파일(git 객체 등)을 지우지 못한다. 속성을 풀고 다시 지운다
+                if (Files.getFileStore(p).supportsFileAttributeView("dos")) {
+                    Files.setAttribute(p, "dos:readonly", false, LinkOption.NOFOLLOW_LINKS);
+                    Files.delete(p);
+                } else {
+                    throw e;
+                }
+            }
         }
     }
 
