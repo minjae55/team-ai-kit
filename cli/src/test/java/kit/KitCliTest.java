@@ -1234,6 +1234,40 @@ class KitCliTest {
     }
 
     @Test
+    void 지침_모드는_기본이_가벼운_모드이고_full로_바꾸면_부가_지침이_연결된다() throws Exception {
+        assertEquals(0, kit("install"));
+        assertFalse(ManagedBlock.read(home.resolve(".claude/CLAUDE.md")).contains("AGENTS-light.md"), "모드 파일이 없는 옛 버전은 기본 지침만");
+
+        write(origin.resolve("kit/context/AGENTS-light.md"), "# 가벼운 모드\n- 머리말을 붙이지 않는다\n");
+        write(origin.resolve("kit/context/AGENTS-full.md"), "# 전체 모드\n- 머리말을 붙인다\n");
+        commitAndTag("v0.2.0");
+        assertEquals(0, kit("sync"));
+        Path claude = home.resolve(".claude/CLAUDE.md");
+        Path codex = home.resolve(".codex/AGENTS.md");
+        assertTrue(ManagedBlock.read(claude).contains("@" + home.resolve(".kit/repo/kit/context/AGENTS-light.md")), "업데이트하면 기존 사용자도 가벼운 모드");
+        assertTrue(ManagedBlock.read(codex).contains("머리말을 붙이지 않는다"));
+        assertTrue(ManagedBlock.read(codex).contains("운영에는 읽기만 한다"), "기본 원칙은 그대로");
+
+        assertEquals(0, kit("mode", "full"));
+        assertTrue(ManagedBlock.read(claude).contains("AGENTS-full.md"));
+        assertFalse(ManagedBlock.read(claude).contains("AGENTS-light.md"));
+        assertTrue(ManagedBlock.read(codex).contains("머리말을 붙인다"));
+        assertFalse(ManagedBlock.read(codex).contains("머리말을 붙이지 않는다"));
+        assertEquals(0, kit("sync"));
+        assertTrue(ManagedBlock.read(claude).contains("AGENTS-full.md"), "업데이트해도 고른 모드 유지");
+
+        captured.reset();
+        assertEquals(0, kit("mode"));
+        assertTrue(output().contains("지침 모드: full"), output());
+        assertEquals(2, kit("mode", "heavy"));
+        assertEquals(0, kit("mode", "light"));
+        assertTrue(ManagedBlock.read(claude).contains("AGENTS-light.md"));
+        captured.reset();
+        assertEquals(0, kit("doctor"));
+        assertTrue(output().contains("지침 모드: light"), output());
+    }
+
+    @Test
     void 완전_삭제는_키트_폴더와_PATH_줄까지_지우고_다른_줄은_남긴다() throws Exception {
         assertEquals(0, kit("install"));
         Path rc = home.resolve(".zshrc");

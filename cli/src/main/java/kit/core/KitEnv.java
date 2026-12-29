@@ -39,6 +39,26 @@ public final class KitEnv {
     public Path lockFile() { return kitDir().resolve("kit.lock.json"); }
     public Path skillsSource() { return repoDir().resolve("kit").resolve("skills"); }
     public Path contextSource() { return repoDir().resolve("kit").resolve("context").resolve("AGENTS.md"); }
+    /** 지침 모드를 적어 둔 파일 (kit mode). 없으면 가벼운 모드 */
+    public Path contextModeFile() { return kitDir().resolve("context-mode"); }
+    /** light(기본) 또는 full */
+    public String contextMode() {
+        try {
+            Path f = contextModeFile();
+            if (java.nio.file.Files.isRegularFile(f)
+                    && "full".equals(new String(java.nio.file.Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8).trim())) {
+                return "full";
+            }
+        } catch (java.io.IOException e) {
+            // 읽지 못하면 기본값
+        }
+        return "light";
+    }
+    /** 모드별 부가 지침 (AGENTS-light.md / AGENTS-full.md). 모드 파일이 없는 옛 버전 키트면 null */
+    public Path contextModeSource() {
+        Path f = contextSource().resolveSibling("AGENTS-" + contextMode() + ".md");
+        return java.nio.file.Files.isRegularFile(f) ? f : null;
+    }
 
     /** 두 번째 출처: 팀 스킬·팀 원칙만 담은 팀 저장소 (kit team source). 키트 프로그램·공용 스킬은 repoDir에서 받는다 */
     public Path teamRepoDir() { return kitDir().resolve("team-repo"); }

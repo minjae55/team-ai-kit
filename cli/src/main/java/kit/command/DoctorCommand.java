@@ -43,6 +43,7 @@ public class DoctorCommand extends Common implements Callable<Integer> {
             warn("설치 기록이 없습니다 → kit install");
         } else {
             ok("설치 기록: 키트 " + lock.version + " (" + lock.commit + "), 방식 " + lock.mode);
+            ok("지침 모드: " + ModeCommand.describe(env.contextMode()));
             if (lock.teamRepo != null) {
                 if (Git.isRepo(env.teamRepoDir())) {
                     ok("팀 저장소 " + lock.teamRepo + " (" + lock.teamCommit + ")");

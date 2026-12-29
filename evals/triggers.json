@@ -260,6 +260,18 @@
     {
       "prompt": "윈도우에서 처음부터 다시 깔아 보려고 하는데 기존 키트 흔적 싹 없애 줘",
       "expect": "kit-assistant"
+    },
+    {
+      "prompt": "팀 키트 때문에 답변마다 붙는 클로버 머리말이랑 3줄 요약 좀 빼 줘",
+      "expect": "kit-assistant"
+    },
+    {
+      "prompt": "키트가 매번 기록 남길지 물어보는 거 귀찮아, 가볍게 해 줘",
+      "expect": "kit-assistant"
+    },
+    {
+      "prompt": "팀 키트 부가 기능 전부 다시 켜 줘",
+      "expect": "kit-assistant"
     }
   ]
 }

@@ -13,9 +13,12 @@ public final class TeamSource {
 
     private TeamSource() { }
 
-    /** 공용 원칙 뒤에 팀 원칙을 붙인 지침 본문 (Codex·Gemini처럼 파일을 불러오지 못하는 도구용) */
+    /** 공용 원칙 뒤에 모드 지침과 팀 원칙을 붙인 지침 본문 (Codex·Gemini처럼 파일을 불러오지 못하는 도구용) */
     public static String contextText(KitEnv env) throws IOException {
         String core = ManagedBlock.read(env.contextSource()).trim();
+        if (env.contextModeSource() != null) {
+            core += "\n\n" + ManagedBlock.read(env.contextModeSource()).trim();
+        }
         if (!env.hasTeamContext()) {
             return core;
         }

@@ -68,7 +68,7 @@ team.json                  팀 정보 (kit team init 으로 만든 것과 같은
 - `kit/team.json`의 관리자·팀원 목록은 화면에 보여 주는 용도다. 실제 권한은 위의 GitHub 권한으로 정해진다
 
 ## 4. 팀원 피드백 모으기
-- 대화 중 AI의 답을 바로잡으면 AI가 **오류 아카이브** 초안(요청·AI가 한 말·실제 정답·근거)을 써서 남길지 묻는다. 확인하면 `kit archive add`로 내 PC(`~/.kit/error-archive.jsonl`)에 저장하고, 회사 저장소 이슈 양식(`.github/ISSUE_TEMPLATE/ai-wrong.yml`) 링크를 준다
+- (전체 모드 `kit mode full`일 때) 대화 중 AI의 답을 바로잡으면 AI가 **오류 아카이브** 초안(요청·AI가 한 말·실제 정답·근거)을 써서 남길지 묻는다. 확인하면 `kit archive add`로 내 PC(`~/.kit/error-archive.jsonl`)에 저장하고, 회사 저장소 이슈 양식(`.github/ISSUE_TEMPLATE/ai-wrong.yml`) 링크를 준다
 - `kit ui` 활동 기록의 **"틀렸어요"** 버튼도 같은 양식을 연다(요청은 미리 채워짐, 모든 칸 수정 가능)
   - 자동으로 보내지 않는다. 팀원이 내용을 확인하고 회사 내부 정보·개인정보를 지운 뒤 직접 제출한다
 - 반복 작업을 스킬로 만들자는 제안은 "스킬 제안" 이슈 양식

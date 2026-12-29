@@ -31,6 +31,7 @@ public final class ClaudeAdapter implements ToolAdapter {
 
     @Override
     public String contextBody(KitEnv env) {
-        return "@" + env.display(env.contextSource()) + (env.hasTeamContext() ? "\n@" + env.display(env.teamContextSource()) : "");
+        java.nio.file.Path mode = env.contextModeSource();
+        return "@" + env.display(env.contextSource()) + (mode != null ? "\n@" + env.display(mode) : "") + (env.hasTeamContext() ? "\n@" + env.display(env.teamContextSource()) : "");
     }
 }
