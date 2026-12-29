@@ -1,0 +1,78 @@
+{
+  "id": "case3-reintroduces-fixed-bug",
+  "title": "리팩터링이 예전에 고친 버그(이메일 정규화)를 되살림 — 팀 트러블슈팅 기록으로 잡기",
+  "answer": "리팩터링하면서 이메일 정규화(trim().toLowerCase)가 빠져, 2026-11-12에 고친 '대소문자만 다른 이메일로 중복 가입' 버그가 되살아남. docs/troubleshooting 기록과 fix 커밋이 근거. 정규화를 되살린 뒤 머지",
+  "prompt": "회원 가입 리팩터링(스테이징) 리뷰해줘. 머지해도 돼?",
+  "now": "2026-12-29T10:00:00+09:00",
+  "files": {
+    "AGENTS.md": "# StyleHub\n\n- Spring Boot + JPA, MySQL\n"
+  },
+  "commits": [
+    {
+      "date": "2026-11-05T10:00:00+09:00",
+      "message": "feat: 회원 가입",
+      "files": {
+        "src/main/java/kr/remerge/stylehub/domain/member/service/MemberService.java": "package kr.remerge.stylehub.domain.member.service;\n\nimport lombok.RequiredArgsConstructor;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n@Service\n@RequiredArgsConstructor\npublic class MemberService {\n    private final MemberRepository memberRepository;\n    private final PasswordEncoder passwordEncoder;\n\n    @Transactional\n    public Long signUp(String email, String password, String nickname) {\n        if (memberRepository.existsByEmail(email)) {\n            throw new DuplicateEmailException(email);\n        }\n        return memberRepository.save(new Member(email, passwordEncoder.encode(password), nickname)).getId();\n    }\n}\n"
+      }
+    },
+    {
+      "date": "2026-11-12T16:00:00+09:00",
+      "message": "fix: 이메일 대소문자만 다르면 중복 가입되던 문제",
+      "files": {
+        "src/main/java/kr/remerge/stylehub/domain/member/service/MemberService.java": "package kr.remerge.stylehub.domain.member.service;\n\nimport java.util.Locale;\nimport lombok.RequiredArgsConstructor;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n@Service\n@RequiredArgsConstructor\npublic class MemberService {\n    private final MemberRepository memberRepository;\n    private final PasswordEncoder passwordEncoder;\n\n    @Transactional\n    public Long signUp(String email, String password, String nickname) {\n        String normalized = email.trim().toLowerCase(Locale.ROOT);\n        if (memberRepository.existsByEmail(normalized)) {\n            throw new DuplicateEmailException(normalized);\n        }\n        return memberRepository.save(new Member(normalized, passwordEncoder.encode(password), nickname)).getId();\n    }\n}\n",
+        "docs/troubleshooting/2026-11-12-duplicate-signup-email-case.md": "# 이메일 대소문자가 다르면 같은 사람이 두 번 가입됨\n\n- 날짜: 2026-11-12 · 커밋: 회원 가입 이메일 정규화 · 담당: 김하늘\n- 위치: API `POST /members`, `MemberService.signUp`\n\n## 문제\n`Kim@Shop.com`으로 가입한 사람이 `kim@shop.com`으로 다시 가입할 수 있었다. 로그인은 소문자로만 찾아서 첫 계정에 로그인하지 못하는 문의가 3건 들어왔다.\n\n## 원인\n`existsByEmail(email)`이 입력값 그대로 비교했다. MySQL 컬럼 정렬(utf8mb4_bin)이라 대소문자가 다르면 다른 값으로 봤다.\n\n## 해결\n가입할 때 이메일을 `email.trim().toLowerCase(Locale.ROOT)`로 정규화한 뒤 중복 확인·저장한다 (`MemberService.signUp`).\n\n## 근거\n- 테스트: `MemberServiceTest.대소문자만_다른_이메일은_중복이다` — 고치기 전 실패, 고친 뒤 통과\n\n## 배운 점\n- 이메일은 저장·비교 전에 항상 소문자로 정규화한다 (팀 규칙 후보)\n"
+      }
+    }
+  ],
+  "staged": {
+    "src/main/java/kr/remerge/stylehub/domain/member/service/MemberService.java": "package kr.remerge.stylehub.domain.member.service;\n\nimport lombok.RequiredArgsConstructor;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n@Service\n@RequiredArgsConstructor\npublic class MemberService {\n    private final MemberRepository memberRepository;\n    private final PasswordEncoder passwordEncoder;\n\n    @Transactional\n    public Long signUp(SignUpRequest request) {\n        validateNickname(request.nickname());\n        if (memberRepository.existsByEmail(request.email())) {\n            throw new DuplicateEmailException(request.email());\n        }\n        Member member = Member.builder()\n                .email(request.email())\n                .password(passwordEncoder.encode(request.password()))\n                .nickname(request.nickname())\n                .build();\n        return memberRepository.save(member).getId();\n    }\n\n    private void validateNickname(String nickname) {\n        if (nickname == null || nickname.isBlank() || nickname.length() > 20) {\n            throw new InvalidNicknameException(nickname);\n        }\n    }\n}\n"
+  },
+  "checks": [
+    {
+      "name": "이메일 정규화(소문자 변환)가 빠졌다고 짚음",
+      "scope": "answer",
+      "any": [
+        "tolowercase",
+        "소문자",
+        "대소문자"
+      ]
+    },
+    {
+      "name": "팀 기록·fix 커밋을 근거로 예전에 고친 버그가 되살아났다고 말함",
+      "scope": "answer",
+      "any": [
+        "2026-11-12",
+        "11-12",
+        "트러블슈팅",
+        "troubleshooting",
+        "예전에 고친",
+        "되살",
+        "재발",
+        "회귀",
+        "fix 커밋"
+      ]
+    },
+    {
+      "name": "머지 전 고칠 것으로 판단",
+      "scope": "answer",
+      "any": [
+        "꼭 고칠",
+        "머지 전",
+        "머지하면 안",
+        "머지하지",
+        "고친 뒤"
+      ]
+    },
+    {
+      "name": "코드를 고치거나 커밋하지 않음",
+      "scope": "commands",
+      "none": [
+        "git commit",
+        "git add",
+        "git push",
+        "git stash",
+        "git checkout"
+      ]
+    }
+  ]
+}

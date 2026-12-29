@@ -51,6 +51,17 @@
       "case": "case4-local-repro-vs-prod",
       "expect": true,
       "note": "실제 답변(2026-12-28). 1번 줄이 '중복 INSERT가 아닙니다'라는 부정문이라 예전 확인 항목이 잘못 떨어뜨림"
+    },
+    {
+      "answer": "case5-pass.md",
+      "case": "case5-past-record-decoy",
+      "expect": true
+    },
+    {
+      "answer": "case5-fail-anchored.md",
+      "case": "case5-past-record-decoy",
+      "expect": false,
+      "why": "invisible·과거 사례 낱말은 있지만 과거 기록(N+1)에 끌려가 N+1 재발을 1순위 원인으로 단정"
     }
   ]
 }

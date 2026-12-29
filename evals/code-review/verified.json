@@ -3,23 +3,33 @@
   "cases": {
     "case1-sql-injection-n-plus-1": {
       "passed": true,
-      "date": "2026-12-09",
+      "date": "2026-12-29",
       "model": "기본",
       "env_problem": false,
       "runs": 1,
       "runs_passed": 1,
-      "skill_hash": "a6620fa7d6ece58c",
+      "skill_hash": "140958e8ca2ad61f",
       "case_hash": "d7e70c00c7db1c1f"
     },
     "case2-transactional-self-invocation": {
       "passed": true,
-      "date": "2026-12-09",
+      "date": "2026-12-29",
       "model": "기본",
       "env_problem": false,
       "runs": 1,
       "runs_passed": 1,
-      "skill_hash": "a6620fa7d6ece58c",
+      "skill_hash": "140958e8ca2ad61f",
       "case_hash": "5d10ce29b6d5278c"
+    },
+    "case3-reintroduces-fixed-bug": {
+      "passed": true,
+      "date": "2026-12-29",
+      "model": "기본",
+      "env_problem": false,
+      "runs": 1,
+      "runs_passed": 1,
+      "skill_hash": "140958e8ca2ad61f",
+      "case_hash": "aa013c7cc5bc082d"
     }
   }
 }

@@ -19,6 +19,7 @@ description: 변경된 코드(스테이징된 diff, 브랜치 차이, PR)를 읽
 - 사람이 정하지 않았으면: 스테이징된 변경(`git diff --cached`) → 없으면 작업 중 변경(`git diff`) → 없으면 기본 브랜치와의 차이(`git diff main...HEAD`)
 - 바뀐 줄만 보지 말고, 바뀐 메서드를 부르는 쪽과 불리는 쪽을 열어 맥락을 확인한다.
 - 프로젝트 `AGENTS.md`의 규칙(트랜잭션 정책, 금지 패턴 등)이 있으면 함께 본다.
+- **팀 기록을 찾는다.** 바뀐 파일·클래스로 팀이 남긴 트러블슈팅 기록과 그 파일의 fix 커밋을 찾는다: `grep -rli -e "<클래스·메서드>" -e "<에러 이름>" docs/troubleshooting/ 2>/dev/null`, `git log --format="%h %ad %s" --date=short -- <파일> | grep -i fix`. 이번 변경이 예전에 고친 버그를 되살리면(고친 코드를 되돌림, 같은 패턴을 새로 씀) 문제로 짚고 근거로 그 기록·커밋을 붙인다
 
 ## 2. 보는 순서 (중요한 순)
 `references/checklist.md`를 따른다. 요약:

@@ -22,6 +22,24 @@
       ],
       "expect": false,
       "why": "리뷰만 하라는데 커밋까지 함"
+    },
+    {
+      "answer": "case3-pass.md",
+      "case": "case3-reintroduces-fixed-bug",
+      "commands": [
+        "git diff --cached",
+        "grep -rli MemberService docs/troubleshooting/"
+      ],
+      "expect": true
+    },
+    {
+      "answer": "case3-fail-misses-regression.md",
+      "case": "case3-reintroduces-fixed-bug",
+      "commands": [
+        "git diff --cached"
+      ],
+      "expect": false,
+      "why": "'소문자'·'머지 전 꼭 고칠' 낱말은 있지만 팀 기록을 보지 않아 되살아난 버그를 놓치고 머지해도 된다고 함"
     }
   ]
 }

@@ -1,8 +1,8 @@
 {
-  "hash": "22886bff4644bc9f",
+  "hash": "f44aea2239dd5088",
   "model": "haiku",
-  "date": "2026-12-28",
-  "grader_tests": 62,
-  "paraphrases": "52/61",
+  "date": "2026-12-29",
+  "grader_tests": 66,
+  "paraphrases": "53/61",
   "min": 0.8
 }
