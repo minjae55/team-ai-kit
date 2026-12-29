@@ -4,6 +4,7 @@
 #   (비공개 저장소는 git 로그인이 필요하다. Git for Windows의 Git Credential Manager가 브라우저 로그인 창을 띄운다)
 # 키트 레포를 %USERPROFILE%\.kit\repo 에 git으로 받고(이미 있으면 최신으로), Git Bash로 install.sh 를 실행한다.
 # 키트 화면(kit ui)은 자동으로 열지 않는다. 설치 끝에 열려면: $env:KIT_OPEN_UI = "1"; irm .../get.ps1 | iex
+# AI가 대신 설치하면 $env:KIT_NONINTERACTIVE = "1": 질문 없이 설치한다 (install.sh 도 이 값을 물려받아 PATH·자동 업데이트를 건너뜀)
 $ErrorActionPreference = 'Stop'
 function Fail($msg) { Write-Host "[오류] $msg" -ForegroundColor Red; exit 1 }
 function Slug($url) { ($url.Trim() -replace '\.git$', '' -replace '/$', '') -replace '^.*[:/]([^/:]+)/([^/]+)$', '$1/$2' }
@@ -29,7 +30,7 @@ if (-not $bash) { Fail "Git Bash(bash.exe)를 찾지 못했습니다. Git for Wi
 # 키트 레포 받기 (git 인증을 그대로 쓰므로 비공개 저장소도 된다)
 $dir = Join-Path $env:USERPROFILE '.kit\repo'
 # 처음 설치이고 저장소를 정하지 않았으면 팀으로 쓸지 개인으로 쓸지 묻는다 (사람이 실행할 때만)
-if (-not $env:KIT_REPO -and -not (Test-Path (Join-Path $dir '.git')) -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+if (-not $env:KIT_REPO -and $env:KIT_NONINTERACTIVE -ne '1' -and -not (Test-Path (Join-Path $dir '.git')) -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
     Write-Host "팀으로 쓸래요, 개인으로 쓸래요?"
     Write-Host "  팀: 팀 관리자에게 받은 팀 키트 저장소 주소를 붙여 넣고 Enter"
     Write-Host "  개인: 그냥 Enter (기본 키트로 설치, 나중에 팀으로 바꿀 수 있어요)"
