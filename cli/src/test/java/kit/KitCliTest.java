@@ -1910,6 +1910,9 @@ class KitCliTest {
             assertFalse(a.contains("이 쿼리 왜 느려?"), "메시지를 명령줄 인자로 넘기지 않는다 (Windows cmd.exe에서 잘리거나 해석됨)");
             String allowed = a.get(a.indexOf("--allowedTools") + 1);
             assertFalse(allowed.contains("Edit"), "읽기만 단계는 수정 도구가 없다: " + allowed);
+            assertTrue(allowed.contains("Bash(~/.kit/bin/kit notices*)") && allowed.contains("Bash(kit archive list*)")
+                    && allowed.contains("Bash(head *)"), "읽기만 단계에서도 키트 안내·출력 자르기 명령은 허용: " + allowed);
+            assertFalse(allowed.contains("kit sync") || allowed.contains("kit uninstall"), "바꾸는 kit 명령은 열지 않는다: " + allowed);
             assertTrue(a.get(a.indexOf("--disallowedTools") + 1).contains("Bash(git push*)"));
             assertEquals("dontAsk", a.get(a.indexOf("--permission-mode") + 1));
             assertFalse(a.contains("--resume"), "첫 메시지는 새 세션");
