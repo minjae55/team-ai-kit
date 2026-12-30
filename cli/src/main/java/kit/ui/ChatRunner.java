@@ -57,6 +57,11 @@ public final class ChatRunner {
 
     /** 권한 단계별 허용 도구. 비밀값 읽기·푸시·삭제는 어느 단계에서도 막는다 */
     String[] tools(String mode) {
+        return tools(mode, null);
+    }
+
+    /** extra: 사람이 화면에서 "이 명령 허용"을 누른 규칙(세션마다). 막는 목록이 우선이라 비밀값·푸시·삭제는 그래도 막힌다 */
+    String[] tools(String mode, List<String> extra) {
         String skills = env.home().resolve(".claude").resolve("skills").toString();
         List<String> allowed = new ArrayList<String>(Arrays.asList(
                 "Read", "Grep", "Glob", "Skill", "TodoWrite",
@@ -77,6 +82,13 @@ public final class ChatRunner {
             allowed.addAll(Arrays.asList("Bash(./gradlew *)", "Bash(sh gradlew *)", "Bash(gradle *)", "Bash(mvn *)",
                     "Bash(./mvnw *)", "Bash(npm test*)", "Bash(npm run *)", "Bash(pnpm test*)", "Bash(yarn test*)"));
         }
+        if (extra != null) {
+            for (String r : extra) {
+                if (r != null && isAllowRule(r)) {
+                    allowed.add(r);
+                }
+            }
+        }
         String denied = String.join(",",
                 "Read(**/.env*)", "Read(**/*.cnf)", "Read(**/application-local*)", "Read(**/*secret*)", "Read(**/*.pem)",
                 "Read(**/compose.override*)", "Bash(git push*)", "Bash(git reset --hard*)", "Bash(rm *)", "Bash(sudo *)",
@@ -86,6 +98,14 @@ public final class ChatRunner {
 
     /** 메시지를 보낸다. 돌려준 id로 진행 과정을 받아 간다 */
     public String send(String dir, String message, String sessionId, String mode) throws IOException {
+        return send(dir, message, sessionId, mode, null);
+    }
+
+    public String send(String dir, String message, String sessionId, String mode, List<String> extraAllow) throws IOException {
+        return send(dir, message, sessionId, mode, extraAllow, null);
+    }
+
+    public String send(String dir, String message, String sessionId, String mode, List<String> extraAllow, String model) throws IOException {
         if (message == null || message.trim().isEmpty()) {
             throw new IllegalArgumentException("메시지가 비어 있어요");
         }
@@ -102,7 +122,7 @@ public final class ChatRunner {
         }
         String path = AlertWatch.withToolPaths(System.getenv("PATH"), env.home());
         String exe = claudeOverride != null ? claudeOverride : AlertWatch.resolveExecutable("claude", path);
-        String[] t = tools(m);
+        String[] t = tools(m, extraAllow);
         // 메시지는 인자가 아니라 표준 입력으로 넘긴다: Windows의 claude.cmd는 cmd.exe를 거쳐
         // 여러 줄 인자가 첫 줄에서 잘리고, & 같은 문자가 명령으로 해석될 수 있다
         List<String> cmd = new ArrayList<String>(Arrays.asList(exe, "-p",
@@ -111,6 +131,10 @@ public final class ChatRunner {
         if (sessionId != null && sessionId.matches("[0-9a-fA-F-]{8,64}")) {
             cmd.add("--resume");
             cmd.add(sessionId);
+        }
+        if (model != null && !model.isEmpty()) {
+            cmd.add("--model");
+            cmd.add(model);
         }
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(project.toFile()).redirectErrorStream(true);
         pb.environment().putAll(AlertWatch.projectEnv(project));   // 팀 스킬 DB·지표 스크립트 접속 설정
@@ -140,8 +164,17 @@ public final class ChatRunner {
 
     /** 고른 AI 도구로 보낸다. claude는 send, codex·gemini는 각 CLI의 JSON 출력을 같은 로그 형식으로 바꿔 쌓는다 */
     public String sendWith(String tool, String dir, String message, String sessionId, String mode) throws IOException {
+        return sendWith(tool, dir, message, sessionId, mode, null);
+    }
+
+    /** extraAllow는 Claude에만 쓴다 (Codex·Gemini는 명령 단위 허용 목록이 없다) */
+    public String sendWith(String tool, String dir, String message, String sessionId, String mode, List<String> extraAllow) throws IOException {
+        return sendWith(tool, dir, message, sessionId, mode, extraAllow, null);
+    }
+
+    public String sendWith(String tool, String dir, String message, String sessionId, String mode, List<String> extraAllow, String model) throws IOException {
         if (tool == null || "claude".equals(tool)) {
-            return send(dir, message, sessionId, mode);
+            return send(dir, message, sessionId, mode, extraAllow, model);
         }
         if (!AgentEvents.TOOLS.contains(tool)) {
             throw new IllegalArgumentException("모르는 AI 도구예요: " + tool);
@@ -162,7 +195,7 @@ public final class ChatRunner {
         }
         String path = AlertWatch.withToolPaths(System.getenv("PATH"), env.home());
         String exe = EXE_OVERRIDE.containsKey(tool) ? EXE_OVERRIDE.get(tool) : AlertWatch.resolveExecutable(tool, path);
-        ProcessBuilder pb = new ProcessBuilder(AgentEvents.command(tool, exe, m, sessionId)).directory(project.toFile());
+        ProcessBuilder pb = new ProcessBuilder(AgentEvents.command(tool, exe, m, sessionId, model)).directory(project.toFile());
         pb.environment().putAll(AlertWatch.projectEnv(project));
         pb.environment().put("PATH", path);
         Chat chat = new Chat();
@@ -296,10 +329,17 @@ public final class ChatRunner {
                     e.put("cost", d.path("total_cost_usd").asDouble(0));
                     e.put("turns", d.path("num_turns").asInt(0));
                     List<String> denials = new ArrayList<String>();
+                    List<String> rules = new ArrayList<String>();
                     for (JsonNode p : d.path("permission_denials")) {
                         denials.add(describe(p.path("tool_name").asText(), p.path("tool_input")));
+                        for (String rule : allowRules(p.path("tool_name").asText(), p.path("tool_input"))) {
+                            if (!rules.contains(rule)) {
+                                rules.add(rule);
+                            }
+                        }
                     }
                     e.put("denials", denials);
+                    e.put("rules", rules);
                     e.put("ok", !d.path("is_error").asBoolean(false));
                     add(chat, e);
                 }
@@ -314,6 +354,42 @@ public final class ChatRunner {
             }
             chat.done = true;
         }
+    }
+
+    /** 어느 단계에서도 열지 않는 명령 (막는 목록과 같은 것) */
+    private static final java.util.regex.Pattern NEVER = java.util.regex.Pattern.compile(
+            "^(git\\s+push|git\\s+reset\\s+--hard|rm|sudo|curl|wget)(\\s|$)");
+
+    /**
+     * 막힌 Bash 명령을 "그 명령 그대로만" 허용하는 규칙으로 바꾼다. 파이프·&&·; 로 이은 명령은 Claude가 하나씩 검사하므로 나눠서 만든다.
+     * 파일 수정처럼 명령이 아닌 도구는 권한 단계를 올려야 하므로 만들지 않는다
+     */
+    static List<String> allowRules(String tool, JsonNode input) {
+        List<String> out = new ArrayList<String>();
+        if (!"Bash".equals(tool)) {
+            return out;
+        }
+        String cmd = input.path("command").asText("").trim();
+        if (cmd.isEmpty() || cmd.length() > 400 || cmd.contains("\n")) {
+            return out;
+        }
+        for (String part : cmd.split("\\s*(?:\\|\\||&&|;|\\|)\\s*")) {
+            String r = "Bash(" + part.trim() + ")";
+            if (!part.trim().isEmpty() && isAllowRule(r)) {
+                out.add(r);
+            }
+        }
+        return out;
+    }
+
+    /** 화면에서 받은 허용 규칙이 안전한 모양인지: Bash(명령) 하나, 쉼표·줄바꿈·와일드카드 없음(목록이 쉼표로 나뉜다), 막는 명령 아님 */
+    static boolean isAllowRule(String r) {
+        if (r.length() > 410 || !r.startsWith("Bash(") || !r.endsWith(")") || r.contains(",") || r.contains("\n") || r.contains("\r")) {
+            return false;
+        }
+        String c = r.substring(5, r.length() - 1).trim();
+        // 괄호가 들어가면 규칙 문법(Bash(...))과 섞여 뜻이 달라질 수 있다
+        return !c.isEmpty() && !c.contains("*") && !c.contains("(") && !c.contains(")") && !NEVER.matcher(c).find();
     }
 
     /** 도구 오류 메시지: 권한 거부는 한국어 한 줄로, 그 밖의 오류는 앞부분만 */
