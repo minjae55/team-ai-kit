@@ -41,6 +41,9 @@ class KitCliTest {
         write(origin.resolve("kit/skills/incident-analysis/SKILL.md"), "---\nname: incident-analysis\ndescription: test\n---\n> 이름: 장애 원인 분석\n");
         write(origin.resolve("kit/context/AGENTS.md"), "# 팀 공통 원칙\n- 운영에는 읽기만 한다\n");
         commitAndTag("v0.1.0");
+        // 실제 시작 메뉴 바로가기와 사용자 PATH(레지스트리)는 건드리지 않는다
+        kit.core.WindowsShortcutTestHook.path(tmp.resolve("start-menu").resolve(kit.core.WindowsShortcut.NAME));
+        kit.command.UninstallCommandTestHook.userPathOff(true);
 
         realOut = System.out;
         captured = new ByteArrayOutputStream();
@@ -50,6 +53,8 @@ class KitCliTest {
     @AfterEach
     void tearDown() {
         System.setOut(realOut);
+        kit.core.WindowsShortcutTestHook.path(null);
+        kit.command.UninstallCommandTestHook.userPathOff(false);
     }
 
     int kit(String... args) {
@@ -106,6 +111,16 @@ class KitCliTest {
                 assertTrue(plain.matches("(?s).*\\R\\s+" + group[i] + "\\s+[^\\r\\n]+.*"), output());
             }
         }
+    }
+
+    /** 화면은 잠겨 있다: 워크스페이스(에이전트 여러 개 실행)도 이 잠금 뒤에만 있다. 풀 때는 이 테스트와 smoke.sh를 함께 바꾼다 */
+    @Test
+    void 화면은_KIT_UI_ENABLE_없이는_열리지_않는다() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("KIT_UI_ENABLE") == null, "이 PC에서 화면 잠금을 풀어 둠");
+        assertEquals(1, kit("ui", "--no-open", "--background"));
+        assertTrue(output().contains("잠시 쉬고"), output());
+        assertFalse(Files.exists(home.resolve(".kit").resolve("ui-server.json")), "서버를 띄우지 않는다");
+        assertFalse(Files.exists(home.resolve(".kit").resolve("workspace")), "워크스페이스 폴더도 만들지 않는다");
     }
 
     @Test
@@ -1267,6 +1282,89 @@ class KitCliTest {
         assertTrue(output().contains("지침 모드: light"), output());
     }
 
+    /** 워크스페이스 세션 하나와 그 worktree를 만든다 (화면이 만드는 것과 같은 위치·상태 파일) */
+    private Path sessionWorktree(Path repo, String id, String task) throws Exception {
+        Path wt = home.resolve(".kit/workspace/worktrees/" + id);
+        Files.createDirectories(wt.getParent());
+        gitRun(repo, "worktree", "add", "-q", "-b", "kit/" + id, wt.toString(), "HEAD");
+        String q = "\"";
+        write(home.resolve(".kit/workspace/" + id + ".config.json"), "{" + q + "id" + q + ":" + q + id + q + "," + q + "task" + q + ":" + q + task + q + "}");
+        write(home.resolve(".kit/workspace/" + id + ".state.json"), "{" + q + "status" + q + ":" + q + "complete" + q + ","
+                + q + "worktree" + q + ":" + new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(wt.toString()) + "," + q + "repoRoot" + q + ":" + new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(repo.toString())
+                + "," + q + "wtBranch" + q + ":" + q + "kit/" + id + q + "}");
+        return wt;
+    }
+
+    private static java.util.Set<String> tree(Path root) throws IOException {
+        java.util.Set<String> out = new java.util.TreeSet<String>();
+        try (java.util.stream.Stream<Path> s = Files.walk(root)) {
+            s.forEach(p -> out.add(root.relativize(p).toString()));
+        }
+        return out;
+    }
+
+    private Path gitRepoWithCommit(String name) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(kit.core.Git.available(), "git 없음");
+        Path repo = Files.createDirectories(home.resolve(name));
+        gitRun(repo, "init", "-q");
+        gitRun(repo, "config", "user.email", "t@example.com");
+        gitRun(repo, "config", "user.name", "t");
+        gitRun(repo, "config", "commit.gpgsign", "false");
+        write(repo.resolve("A.java"), "class A {}\n");
+        gitRun(repo, "add", "-A");
+        gitRun(repo, "commit", "-q", "-m", "init");
+        return repo;
+    }
+
+    @Test
+    void 완전_삭제는_커밋_안_한_코드가_있는_세션_worktree가_있으면_아무것도_지우지_않는다() throws Exception {
+        assertEquals(0, kit("install"));
+        Path repo = gitRepoWithCommit("shop");
+        Path clean = sessionWorktree(repo, "ws-20261230-100000-aaaa", "정리된 세션");
+        Path dirty = sessionWorktree(repo, "ws-20261230-100000-bbbb", "작업 중 세션");
+        write(dirty.resolve("B.java"), "class B {}\n");
+
+        assertEquals(0, kit("uninstall", "--dry-run"));
+        assertTrue(output().contains("세션 worktree 2개는 그대로 둬요"), output());
+
+        captured.reset();
+        assertEquals(0, kit("uninstall", "--purge", "--dry-run"));
+        assertTrue(output().contains("세션 worktree 정리 " + clean), output());
+        assertTrue(output().contains("커밋 안 한 변경이 있는 세션 worktree: " + dirty + " (작업 중 세션)"), output());
+        assertTrue(output().contains("완전 삭제가 멈춰요"), output());
+
+        java.util.Set<String> before = tree(home);
+        captured.reset();
+        assertEquals(1, kit("uninstall", "--purge"));
+        assertTrue(output().contains("아무것도 지우지 않았습니다"), output());
+        assertTrue(Files.exists(dirty.resolve("B.java")), "작업 중 코드는 그대로");
+        assertEquals(before, tree(home), "설치·지침·스킬·기록 어느 파일도 지우지 않음");
+    }
+
+    @Test
+    void 키트_삭제용_worktree_정리는_원래_저장소의_기록을_떼고_브랜치는_남긴다() throws Exception {
+        Path repo = gitRepoWithCommit("shop");
+        Path wt = sessionWorktree(repo, "ws-20261230-100000-cccc", "끝난 세션");
+        Path gone = sessionWorktree(repo, "ws-20261230-100000-dddd", "폴더가 먼저 지워진 세션");
+        try (java.util.stream.Stream<Path> walk = Files.walk(gone)) {   // 사람이 폴더만 지운 경우
+            for (Path p : (Iterable<Path>) walk.sorted(java.util.Comparator.reverseOrder())::iterator) {
+                p.toFile().setWritable(true);
+                Files.delete(p);
+            }
+        }
+
+        java.util.List<kit.ui.WorkspaceWorktrees.Tree> trees = kit.ui.WorkspaceWorktrees.scan(new kit.core.KitEnv(home, "unused"));
+        assertEquals(2, trees.size());
+        for (kit.ui.WorkspaceWorktrees.Tree t : trees) {
+            assertFalse(t.dirty);
+            org.junit.jupiter.api.Assertions.assertNull(kit.ui.WorkspaceWorktrees.remove(t), t.worktree.toString());
+        }
+        assertFalse(Files.exists(wt), "worktree 폴더를 git으로 뗌");
+        String list = gitRun(repo, "worktree", "list");
+        assertFalse(list.contains("cccc") || list.contains("dddd"), "원래 저장소에 죽은 worktree 기록이 남지 않음: " + list);
+        assertTrue(gitRun(repo, "branch", "--list", "kit/*").contains("kit/ws-20261230-100000-cccc"), "세션 브랜치(커밋)는 남김");
+    }
+
     @Test
     void 완전_삭제는_키트_폴더와_PATH_줄까지_지우고_다른_줄은_남긴다() throws Exception {
         assertEquals(0, kit("install"));
@@ -1305,6 +1403,30 @@ class KitCliTest {
         assertFalse(Files.exists(home.resolve(".claude/CLAUDE.md.kit-backup")), "키트가 만든 백업도 지움");
         assertFalse(Files.exists(home.resolve(".claude/settings.json.kit-backup")));
         assertTrue(Files.exists(home.resolve(".claude/CLAUDE.md.before-korean-rule")), "사람이 만든 백업은 그대로");
+    }
+
+    @Test
+    void 완전_삭제는_시험용_바로가기만_지우고_실제_시작_메뉴는_건드리지_않는다() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(kit.core.WindowsShortcut.isWindows(), "Windows에서만");
+        kit.core.WindowsShortcutTestHook.path(null);
+        Path real = kit.core.WindowsShortcut.path();
+        boolean realExisted = real != null && Files.exists(real);
+        long realModified = realExisted ? Files.getLastModifiedTime(real).toMillis() : -1;
+        Path fake = tmp.resolve("start-menu").resolve(kit.core.WindowsShortcut.NAME);
+        kit.core.WindowsShortcutTestHook.path(fake);
+        assertEquals(fake, kit.core.WindowsShortcut.path());
+        write(fake, "가짜 바로가기");
+
+        assertEquals(0, kit("install"));
+        assertEquals(0, kit("uninstall", "--purge"));
+        assertTrue(output().contains("시작 메뉴 바로가기 삭제 " + fake), output());
+        assertFalse(Files.exists(fake), "시험용 경로의 바로가기는 지움");
+        if (real != null) {
+            assertEquals(realExisted, Files.exists(real), "실제 시작 메뉴 바로가기는 그대로");
+            if (realExisted) {
+                assertEquals(realModified, Files.getLastModifiedTime(real).toMillis());
+            }
+        }
     }
 
     @Test
@@ -1752,7 +1874,8 @@ class KitCliTest {
         Files.createDirectories(proj);
         Path args = tmp.resolve("chat-args.txt");
         Path fake = tmp.resolve("fake-claude-chat.sh");
-        Files.write(fake, ("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + args + "\"\npwd >> \"" + args + "\"\ncat <<'J'\n"
+        Path stdin = tmp.resolve("chat-stdin.txt");
+        Files.write(fake, ("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + args + "\"\npwd >> \"" + args + "\"\ncat > \"" + stdin + "\"\ncat <<'J'\n"
                 + "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"11111111-2222-3333-4444-555555555555\"}\n"
                 + "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/x/A.java\"}}]}}\n"
                 + "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/x/A.java\"}}]}}\n"
@@ -1783,7 +1906,8 @@ class KitCliTest {
             assertTrue(events.contains("권한이 없어 막았어요: Edit"), events);
 
             java.util.List<String> a = Files.readAllLines(args, StandardCharsets.UTF_8);
-            assertEquals("이 쿼리 왜 느려?", a.get(a.indexOf("-p") + 1), "메시지는 인자 하나로 그대로");
+            assertEquals("이 쿼리 왜 느려?", new String(Files.readAllBytes(stdin), StandardCharsets.UTF_8), "메시지는 표준 입력으로 그대로");
+            assertFalse(a.contains("이 쿼리 왜 느려?"), "메시지를 명령줄 인자로 넘기지 않는다 (Windows cmd.exe에서 잘리거나 해석됨)");
             String allowed = a.get(a.indexOf("--allowedTools") + 1);
             assertFalse(allowed.contains("Edit"), "읽기만 단계는 수정 도구가 없다: " + allowed);
             assertTrue(a.get(a.indexOf("--disallowedTools") + 1).contains("Bash(git push*)"));

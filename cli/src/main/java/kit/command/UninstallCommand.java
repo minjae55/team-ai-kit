@@ -31,6 +31,24 @@ public class UninstallCommand extends Common implements Callable<Integer> {
             stdout.println("설치 기록이 없어 지울 것이 없습니다");
             return 0;
         }
+        List<kit.ui.WorkspaceWorktrees.Tree> trees = kit.ui.WorkspaceWorktrees.scan(env);
+        List<kit.ui.WorkspaceWorktrees.Tree> dirtyTrees = new ArrayList<kit.ui.WorkspaceWorktrees.Tree>();
+        if (purge) {
+            for (kit.ui.WorkspaceWorktrees.Tree t : trees) {
+                if (t.dirty) {
+                    dirtyTrees.add(t);
+                }
+            }
+        }
+        if (!dryRun && !dirtyTrees.isEmpty()) {
+            // 키트 폴더를 지우면 worktree의 커밋 안 한 코드가 사라진다. 도구 연결 해제를 포함해 아무것도 바꾸기 전에 멈춘다
+            for (kit.ui.WorkspaceWorktrees.Tree t : dirtyTrees) {
+                stdout.println("  ⚠️ 커밋 안 한 변경이 있는 세션 worktree: " + t.worktree + " (" + t.task + ")");
+            }
+            stdout.println("커밋하지 않은 변경이 있는 세션 worktree " + dirtyTrees.size() + "개가 있어 아무것도 지우지 않았습니다. "
+                    + "화면 Workspace에서 합치거나, 그 폴더에서 커밋·되돌린 뒤 다시 하세요");
+            return 1;
+        }
         stdout.println(dryRun ? "[미리보기] 제거" : "제거");
         if (lock != null) {
             Installer inst = new Installer(env, out(), dryRun);
@@ -54,7 +72,21 @@ public class UninstallCommand extends Common implements Callable<Integer> {
         if (watches > 0) {
             stdout.println("  켜진 자동 감시 " + watches + "개 끄기");
         }
+        if (!purge && !trees.isEmpty()) {
+            stdout.println("  워크스페이스 세션 worktree " + trees.size() + "개는 그대로 둬요 (키트 폴더와 함께 지우는 건 --purge)");
+        }
         if (purge) {
+            for (kit.ui.WorkspaceWorktrees.Tree t : trees) {
+                if (t.dirty) {
+                    stdout.println("  ⚠️ 커밋 안 한 변경이 있는 세션 worktree: " + t.worktree + " (" + t.task + ")");
+                } else {
+                    stdout.println("  세션 worktree 정리 " + t.worktree + " (저장소 " + t.repoRoot
+                            + (t.branch == null ? "" : ", 브랜치 " + t.branch + "는 남김") + ")");
+                }
+            }
+            if (!dirtyTrees.isEmpty()) {
+                stdout.println("  → 이대로는 완전 삭제가 멈춰요. 화면 Workspace에서 합치거나, 그 폴더에서 커밋·되돌린 뒤 다시 하세요");
+            }
             for (Path rc : shellPathLines(env)) {
                 stdout.println("  PATH 등록 줄 삭제 " + rc + " (# team-ai-kit 표시 줄)");
             }
@@ -96,7 +128,16 @@ public class UninstallCommand extends Common implements Callable<Integer> {
             if (stopRunningUi(env)) {
                 stdout.println("  뒤에서 켜져 있던 kit 화면을 껐습니다");
             }
+            for (kit.ui.WorkspaceWorktrees.Tree t : trees) {
+                String err = kit.ui.WorkspaceWorktrees.remove(t);
+                if (err != null) {
+                    stdout.println("  세션 worktree를 git에서 떼지 못해 폴더만 지워요: " + t.worktree + (err.isEmpty() ? "" : " (" + err + ")"));
+                }
+            }
             List<Path> locked = deleteWhatWeCan(env.kitDir());
+            for (kit.ui.WorkspaceWorktrees.Tree t : trees) {
+                kit.ui.WorkspaceWorktrees.prune(t);   // 떼지 못하고 폴더만 지운 worktree의 기록까지 치운다
+            }
             if (!locked.isEmpty()) {
                 if (!kit.core.WindowsShortcut.isWindows()) {
                     throw new java.io.IOException("지우지 못한 파일: " + locked);
@@ -212,7 +253,13 @@ public class UninstallCommand extends Common implements Callable<Integer> {
         }
     }
 
+    /** 테스트가 실제 사용자 PATH(레지스트리)를 읽거나 바꾸지 않게 끄는 스위치 */
+    static boolean userPathOff;
+
     private static String userPathScript(KitEnv env, boolean remove) {
+        if (userPathOff) {
+            return null;
+        }
         String bin = env.kitDir().resolve("bin").toString().replace("'", "''");
         String ps = "$p=[Environment]::GetEnvironmentVariable('Path','User'); if($p){"
                 + "$k=@($p -split ';' | Where-Object { $_ -and ($_.TrimEnd('\\') -ieq '" + bin + "') });"

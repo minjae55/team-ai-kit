@@ -1,0 +1,6 @@
+{"type":"init","timestamp":"2026-12-30T02:17:23.488Z","session_id":"556e542a-0915-4028-a6e8-47a819c6a056","model":"auto"}
+{"type":"message","timestamp":"2026-12-30T02:17:23.490Z","role":"user","content":"\n\n\nREADME.md 파일의 첫 줄만 읽어서 알려줘"}
+{"type":"tool_use","timestamp":"2026-12-30T02:17:26.036Z","tool_name":"read_file","tool_id":"read_file__call_11901990947866190272","parameters":{"file_path":"README.md","start_line":1,"end_line":1}}
+{"type":"tool_result","timestamp":"2026-12-30T02:17:26.106Z","tool_id":"read_file__call_11901990947866190272","status":"success","output":"Read lines 1-1 of 4 from README.md"}
+{"type":"message","timestamp":"2026-12-30T02:17:27.392Z","role":"assistant","content":"README.md 파일의 첫 줄은 다음과 같습니다.\n\n```markdown\n# 계산기\n```","delta":true}
+{"type":"result","timestamp":"2026-12-30T02:17:27.441Z","status":"success","stats":{"total_tokens":32506,"input_tokens":32202,"output_tokens":52,"cached":12230,"input":19972,"duration_ms":3954,"tool_calls":1,"models":{"gemini-3.1-pro-preview-customtools":{"total_tokens":0,"input_tokens":0,"output_tokens":0,"cached":0,"input":0},"gemini-3-flash-preview":{"total_tokens":32506,"input_tokens":32202,"output_tokens":52,"cached":12230,"input":19972}}}}

@@ -38,6 +38,9 @@ public final class ChatRunner {
         claudeOverride = exe;
     }
 
+    /** 테스트용: codex·gemini 대신 실행할 파일 */
+    static final Map<String, String> EXE_OVERRIDE = new ConcurrentHashMap<String, String>();
+
     public static final class Chat {
         final List<Map<String, Object>> events = new ArrayList<Map<String, Object>>();
         volatile boolean done;
@@ -91,7 +94,9 @@ public final class ChatRunner {
         String path = AlertWatch.withToolPaths(System.getenv("PATH"), env.home());
         String exe = claudeOverride != null ? claudeOverride : AlertWatch.resolveExecutable("claude", path);
         String[] t = tools(m);
-        List<String> cmd = new ArrayList<String>(Arrays.asList(exe, "-p", message.trim(),
+        // 메시지는 인자가 아니라 표준 입력으로 넘긴다: Windows의 claude.cmd는 cmd.exe를 거쳐
+        // 여러 줄 인자가 첫 줄에서 잘리고, & 같은 문자가 명령으로 해석될 수 있다
+        List<String> cmd = new ArrayList<String>(Arrays.asList(exe, "-p",
                 "--output-format", "stream-json", "--verbose", "--max-turns", "40",
                 "--permission-mode", "dontAsk", "--allowedTools", t[0], "--disallowedTools", t[1]));
         if (sessionId != null && sessionId.matches("[0-9a-fA-F-]{8,64}")) {
@@ -113,11 +118,130 @@ public final class ChatRunner {
             chat.done = true;
             return id;
         }
-        chat.process.getOutputStream().close();
+        try (java.io.OutputStream in = chat.process.getOutputStream()) {
+            in.write(message.trim().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            add(chat, event("error", "메시지를 Claude Code에 넘기지 못했어요 (" + e.getMessage() + ")"));
+        }
         Thread reader = new Thread(() -> read(chat), "kit-chat-" + id);
         reader.setDaemon(true);
         reader.start();
         return id;
+    }
+
+    /** 고른 AI 도구로 보낸다. claude는 send, codex·gemini는 각 CLI의 JSON 출력을 같은 로그 형식으로 바꿔 쌓는다 */
+    public String sendWith(String tool, String dir, String message, String sessionId, String mode) throws IOException {
+        if (tool == null || "claude".equals(tool)) {
+            return send(dir, message, sessionId, mode);
+        }
+        if (!AgentEvents.TOOLS.contains(tool)) {
+            throw new IllegalArgumentException("모르는 AI 도구예요: " + tool);
+        }
+        if (message == null || message.trim().isEmpty()) {
+            throw new IllegalArgumentException("메시지가 비어 있어요");
+        }
+        if (message.length() > 8000) {
+            throw new IllegalArgumentException("메시지가 너무 길어요 (8000자까지)");
+        }
+        Path project = Paths.get(dir == null ? "" : dir.trim()).toAbsolutePath().normalize();
+        if (!Files.isDirectory(project)) {
+            throw new IllegalArgumentException("프로젝트 폴더가 없어요: " + project);
+        }
+        String m = mode == null ? "read" : mode;
+        if (!m.matches("read|edit|test")) {
+            throw new IllegalArgumentException("권한 단계는 read, edit, test 중 하나예요");
+        }
+        String path = AlertWatch.withToolPaths(System.getenv("PATH"), env.home());
+        String exe = EXE_OVERRIDE.containsKey(tool) ? EXE_OVERRIDE.get(tool) : AlertWatch.resolveExecutable(tool, path);
+        ProcessBuilder pb = new ProcessBuilder(AgentEvents.command(tool, exe, m, sessionId)).directory(project.toFile());
+        pb.environment().putAll(AlertWatch.projectEnv(project));
+        pb.environment().put("PATH", path);
+        Chat chat = new Chat();
+        chat.sessionId = sessionId;
+        String id = newId();
+        CHATS.put(id, chat);
+        add(chat, event("start", AgentEvents.name(tool) + " · 권한: " + label(m) + " · " + project.getFileName()));
+        try {
+            chat.process = pb.start();
+        } catch (IOException e) {
+            add(chat, event("error", AgentEvents.name(tool) + "를 실행하지 못했어요 (" + e.getMessage() + "). 설치돼 있는지 확인하세요"));
+            chat.done = true;
+            return id;
+        }
+        final StringBuilder err = new StringBuilder();
+        Thread errReader = new Thread(() -> drain(chat.process.getErrorStream(), err), "kit-chat-err-" + id);
+        errReader.setDaemon(true);
+        errReader.start();
+        try (java.io.OutputStream in = chat.process.getOutputStream()) {
+            in.write(message.trim().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            add(chat, event("error", "메시지를 " + AgentEvents.name(tool) + "에 넘기지 못했어요 (" + e.getMessage() + ")"));
+        }
+        Thread reader = new Thread(() -> readJsonl(chat, new AgentEvents.Parser(tool), err), "kit-chat-" + id);
+        reader.setDaemon(true);
+        reader.start();
+        return id;
+    }
+
+    private void readJsonl(Chat chat, AgentEvents.Parser parser, StringBuilder err) {
+        StringBuilder raw = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(chat.process.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                JsonNode d = null;
+                try {
+                    d = line.trim().startsWith("{") ? JSON.readTree(line) : null;
+                } catch (IOException ignored) {
+                    // JSON이 아닌 줄(경고 등)
+                }
+                if (d == null || !d.isObject()) {
+                    if (raw.length() < 2000 && !line.trim().isEmpty()) {
+                        raw.append(line).append('\n');
+                    }
+                    continue;
+                }
+                for (Map<String, Object> e : parser.line(d)) {
+                    add(chat, e);
+                }
+                if (parser.sessionId != null) {
+                    chat.sessionId = parser.sessionId;
+                }
+            }
+            for (Map<String, Object> e : parser.end()) {
+                add(chat, e);
+            }
+            chat.process.waitFor();
+        } catch (IOException | InterruptedException e) {
+            add(chat, event("error", "대화가 중간에 끊겼어요: " + e.getMessage()));
+        } finally {
+            if (!parser.gotResult) {
+                String out = (raw + "\n" + tail(err, 1500)).trim();
+                add(chat, event("error", out.isEmpty() ? "답을 받지 못했어요 (멈췄거나 로그인·사용량 문제일 수 있어요)" : out));
+            }
+            chat.done = true;
+        }
+    }
+
+    private static void drain(java.io.InputStream in, StringBuilder buf) {
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                synchronized (buf) {
+                    buf.append(line).append('\n');
+                    if (buf.length() > 20000) {
+                        buf.delete(0, buf.length() - 10000);
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            // 프로세스가 끝나면 닫힌다
+        }
+    }
+
+    private static String tail(StringBuilder buf, int n) {
+        synchronized (buf) {
+            return buf.length() > n ? buf.substring(buf.length() - n) : buf.toString();
+        }
     }
 
     private void read(Chat chat) {
