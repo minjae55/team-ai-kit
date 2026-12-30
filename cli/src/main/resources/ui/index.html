@@ -569,8 +569,11 @@ body.personal #nav [data-g=team]{display:none}
   .nav{flex-direction:row}.nav a{padding:8px;white-space:nowrap;font-size:13px;justify-content:flex-start;min-height:0}.nav-note{display:none}.nav-h,.side-fold{display:none}.side{scrollbar-width:none}.side::-webkit-scrollbar{display:none}
   .main{padding:15px}.topbar{padding:0 15px}.topbar .sub,.search,.topbar .me>div:last-child{display:none}}
 /* 최초 실행 온보딩 (시안: 실제 GitHub 연동 없이 화면 흐름만) */
-.ob{position:fixed;inset:0;z-index:9;background:#f5f6f8;overflow:auto;padding:48px 20px}
-.ob-box{max-width:860px;margin:0 auto}
+.ob{position:fixed;inset:0;z-index:9;background:#f5f6f8;overflow:auto;padding:48px 20px;display:flex;flex-direction:column}
+.ob-box{max-width:860px;width:100%;margin:auto}
+.ob-start{text-align:center}.ob-start h1{font-size:30px}.ob-start .mark{display:inline-grid;place-items:center;background:#26354e;color:#fff;border-radius:10px;width:44px;height:44px;font-family:monospace;font-weight:700;margin-bottom:16px}
+.ob-start .ob-cards{margin-top:8px}.ob-start .ob-card{padding:26px 22px;min-height:220px;gap:10px}.ob-start .ob-card b{font-size:17px}
+.ob-start .ob-card .tico{width:46px;height:46px;font-size:20px}
 .ob h1{font-size:25px;letter-spacing:-.8px;margin:0 0 5px}.ob>div>p{margin:0 0 22px;color:var(--mut)}
 .ob-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .ob-card{text-align:left;white-space:normal;display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:11px;background:#fff;border:1px solid var(--line)}
@@ -2439,7 +2442,7 @@ async function load() {
 /* 최초 실행 온보딩. 시안이라 GitHub 인증·저장소 생성·초대는 모두 가짜 데이터이고, 선택 결과는 이 브라우저(localStorage)에만 남는다 */
 const OB = { gh: false, invites: [{team: "결제플랫폼팀", from: "kim-lead", state: "대기"}, {team: "데이터팀", from: "park", state: "대기"}] };
 function obTeam() { try { return (JSON.parse(localStorage.getItem("kitOnboard")) || {}).team || ""; } catch (e) { return ""; } }
-function obShow(html) { $("obBody").innerHTML = html; $("onboard").hidden = false; window.scrollTo(0, 0); }
+function obShow(html, start) { $("obBody").innerHTML = html; $("obBody").classList.toggle("ob-start", !!start); $("onboard").hidden = false; window.scrollTo(0, 0); }
 function obDone(kind, team) {
   localStorage.setItem("kitOnboard", JSON.stringify({kind, team: team || "", at: Date.now()}));
   $("onboard").hidden = true;
@@ -2450,12 +2453,12 @@ function obDone(kind, team) {
   toast("👥 " + team, (kind === "create" ? "팀을 만들었어요" : "팀에 참여했어요") + " (시안: 실제 저장소·권한은 바뀌지 않았어요)");
 }
 function obStart() {
-  obShow(`<h1>Team AI Kit 시작하기</h1><p>AI 개발 환경을 어떻게 사용하시겠어요?</p>
+  obShow(`<span class="mark">&gt;_</span><h1>Team AI Kit 시작하기</h1><p>AI 개발 환경을 어떻게 사용하시겠어요?</p>
     <div class="ob-cards">
       <button class="ob-card" onclick="obDone('personal')"><div class="tico">👤</div><b>개인으로 시작하기</b><ul><li>개인 스킬·규칙·AI Workspace 관리</li><li>팀 가입 없이 사용</li><li>GitHub 인증 없어도 돼요</li></ul></button>
       <button class="ob-card" onclick="obCreate()"><div class="tico">＋</div><b>새로운 팀 만들기</b><ul><li>팀 공통 스킬·규칙 구성</li><li>협업 환경 만들기</li></ul></button>
       <button class="ob-card" onclick="obJoin()"><div class="tico">✉</div><b>기존 팀 참여하기</b><ul><li>초대받은 팀에 참여</li><li>팀 공통 스킬·규칙 동기화</li></ul></button>
-    </div><div class="ob-note">팀 생성 및 참여는 나중에도 가능합니다.</div>`);
+    </div><div class="ob-note">팀 생성 및 참여는 나중에도 가능합니다.</div>`, true);
 }
 function obGh() {
   return `<div class="ob-gh"><span>${OB.gh ? "✅ GitHub 계정 연결됨 <span class='mut'>@" + esc(S && S.user || "me") + "</span>" : "GitHub 계정이 연결되지 않았어요"}</span>
