@@ -41,7 +41,9 @@ public final class UiData {
         Profile profile = Profile.read(env);
         m.put("user", profile != null ? profile.name : userName());
         m.put("photo", profile != null ? profile.photo : "");
-        m.put("profileSet", profile != null);   // 처음 화면에 들어오면 이름·사진을 정하게 한다
+        m.put("icon", profile != null ? profile.icon : "");
+        m.put("profileSet", profile != null);
+        m.put("agentNames", AgentNames.read(env));   // 처음 화면에 들어오면 이름·사진을 정하게 한다
         m.put("installed", lock != null);
         m.put("version", lock == null ? null : lock.version);
         String running = UiData.class.getPackage().getImplementationVersion();

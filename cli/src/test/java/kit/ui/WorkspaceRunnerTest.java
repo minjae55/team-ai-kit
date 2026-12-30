@@ -79,6 +79,10 @@ class WorkspaceRunnerTest {
                 ev.add(event("error", "멈췄어요"));
             } else if ("hang".equals(r[0])) {
                 done = false;
+            } else if (r[0].startsWith("ask:")) {   // AI가 답 끝에 질문을 남긴 경우
+                Map<String, Object> res = event("result", "두 가지 방법이 있어요.\nKIT-ASK: " + r[0].substring(4));
+                res.put("ok", true);
+                ev.add(res);
             } else if ("fail".equals(r[0])) {
                 ev.add(event("error", "답을 받지 못했어요"));
             } else if ("limit".equals(r[0])) {
@@ -182,6 +186,57 @@ class WorkspaceRunnerTest {
         assertTrue(agent.prompts.get(3).contains("4단계 \"검토\"만 진행"), agent.prompts.get(3));
         assertEquals("null", agent.sessions.get(0), "첫 단계는 새 대화");
         assertEquals("11111111-aaaa", agent.sessions.get(1), "다음 단계는 같은 대화를 이어 간다");
+    }
+
+    @Test
+    void 끝난_단계마다_걸린_시간을_남기고_실행_중일_때만_시작_시각을_준다() throws Exception {
+        String id = session("end", "read", 0, "분석", "구현");
+        assertNull(w.poll(id, 0).get("runStart"), "실행 전에는 시작 시각이 없다");
+        w.start(id, false);
+        assertEquals("waiting", await(id, "waiting"));
+        assertEquals(2, ((java.util.List<?>) w.poll(id, 0).get("stepMs")).size(), "단계 두 개 시간");
+        assertNull(w.poll(id, 0).get("runStart"), "멈춘 뒤에는 시작 시각이 없다");
+    }
+
+    @Test
+    void 태스크는_만들면_바로_시작하고_끝나면_검토_필요가_된다() throws Exception {
+        String id = ((WorkspaceRunner.Config) w.task(tmp.toString(), "정렬 버그", "최신순이 시간을 안 봐요", "claude").get("config")).id;
+        assertEquals("idle", await(id, "idle"));
+        assertEquals(1, agent.calls());
+        assertTrue(agent.prompts.get(0).startsWith("정렬 버그\n") && agent.prompts.get(0).contains("최신순이 시간을 안 봐요")
+                && agent.prompts.get(0).contains("KIT-ASK"), agent.prompts.get(0));
+        assertEquals(false, w.poll(id, 0).get("reviewed"), "끝나면 사람이 확인할 차례");
+        assertEquals("했어요", ((Map<?, ?>) w.poll(id, 0).get("summary")).get("answer"));
+        w.reviewed(id);
+        assertEquals(true, w.poll(id, 0).get("reviewed"));
+    }
+
+    @Test
+    void AI가_KIT_ASK로_물으면_승인_대기로_멈추고_답하면_같은_대화로_잇는다() throws Exception {
+        agent.outcomes.add("ask:새 상태를 만들까요?");
+        String id = ((WorkspaceRunner.Config) w.task(tmp.toString(), "결제 실패 처리", "", "claude").get("config")).id;
+        assertEquals("waiting", await(id, "waiting"));
+        assertEquals("새 상태를 만들까요?", w.poll(id, 0).get("askText"));
+        assertFalse(String.valueOf(((Map<?, ?>) w.poll(id, 0).get("summary")).get("answer")).contains("KIT-ASK"), "질문 줄은 답에서 뺀다");
+        w.send(id, "기존 CANCELLED를 써 주세요");
+        assertEquals("idle", await(id, "idle"));
+        assertEquals(2, agent.calls());
+        assertTrue(agent.prompts.get(1).startsWith("기존 CANCELLED를 써 주세요"), agent.prompts.get(1));
+        assertEquals("11111111-aaaa", agent.sessions.get(1), "같은 대화를 이어 간다");
+        assertNull(w.poll(id, 0).get("askText"));
+    }
+
+    @Test
+    void 단계_실행_중_질문도_승인_대기가_되고_승인하면_다음_단계로_간다() throws Exception {
+        agent.outcomes.add("ask:인덱스를 추가해도 될까요?");
+        String id = session("none", "read", 0, "분석", "구현");
+        w.start(id, false);
+        assertEquals("waiting", await(id, "waiting"));
+        assertEquals(1, agent.calls());
+        w.approve(id);
+        assertEquals("complete", await(id, "complete"));
+        assertEquals(2, agent.calls());
+        assertEquals(false, w.poll(id, 0).get("reviewed"));
     }
 
     @Test

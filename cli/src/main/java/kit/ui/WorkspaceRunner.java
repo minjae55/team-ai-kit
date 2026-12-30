@@ -72,6 +72,12 @@ public final class WorkspaceRunner {
 
     public static final class State {
         public String status = "idle";
+        /** AI가 답 끝에 KIT-ASK 로 남긴 질문. 있으면 승인 대기로 멈춘다 */
+        public String askText;
+        /** 질문이 자유 지시(대화) 실행에서 나왔는지. 그렇다면 승인·답은 대화로 이어 간다 */
+        public boolean askChat;
+        /** 사람이 마지막 결과를 확인했는지. 실행이 끝나면 false (화면의 "검토 필요") */
+        public boolean reviewed = true;
         public int done;
         public String sessionId;
         public String resumeStatus;
@@ -93,6 +99,8 @@ public final class WorkspaceRunner {
         public List<String> stepNotes = new ArrayList<String>();
         /** worktree 단계 체크포인트: {step, commit, at}. step 0은 worktree를 만든 시점 */
         public List<Map<String, Object>> checkpoints = new ArrayList<Map<String, Object>>();
+        /** 끝난 단계마다 걸린 시간(ms), 최근 것부터 최대 30개. 화면이 남은 시간을 어림한다 */
+        public List<Long> stepMs = new ArrayList<Long>();
         /** 사용량·연결 문제로 실패했을 때 자동으로 다시 할 시각(ms)과 횟수 */
         public Long retryAt;
         public int retries;
@@ -240,6 +248,10 @@ public final class WorkspaceRunner {
         v.put("allow", s.state.allow);
         v.put("checkpoints", s.state.checkpoints);
         v.put("retryAt", s.state.retryAt);
+        v.put("stepMs", s.state.stepMs);
+        v.put("askText", s.state.askText);
+        v.put("reviewed", s.state.reviewed);
+        v.put("runStart", "running".equals(s.state.status) && s.runStartMs > 0 ? s.runStartMs : null);
         return v;
     }
 
@@ -540,6 +552,12 @@ public final class WorkspaceRunner {
             if (!"waiting".equals(s.state.status)) {
                 throw new IllegalArgumentException("승인을 기다리는 단계가 없어요");
             }
+            if (s.state.askChat) {   // 대화 중 AI가 물은 것: 그대로 진행하라고 대화로 답한다
+                ensureSlot(s);
+                chat(s, "그대로 진행해 주세요.");
+                return view(s);
+            }
+            s.state.askText = null;
             if (s.state.done < s.config.steps.size()) {
                 ensureSlot(s);
             }
@@ -565,6 +583,11 @@ public final class WorkspaceRunner {
                 throw new IllegalArgumentException("무엇을 고칠지 적어 주세요");
             }
             ensureSlot(s);
+            if (s.state.askChat) {
+                chat(s, m);
+                return view(s);
+            }
+            s.state.askText = null;
             log(s, "me", m);
             s.state.done = Math.max(0, s.state.done - 1);
             runStep(s, s.state.done, m);
@@ -587,13 +610,126 @@ public final class WorkspaceRunner {
                 return revise(id, m);
             }
             ensureSlot(s);
-            log(s, "me", m);
             s.state.resumeStatus = s.state.status;
-            s.runKind = "chat";
-            s.runStep = -1;
-            launch(s, m);
+            chat(s, m);
             return view(s);
         }
+    }
+
+    /** 자유 지시를 같은 대화로 실행한다. 승인 대기(질문)에서 오면 끝난 뒤 대화 상태(idle)로 돌아간다 */
+    private void chat(Session s, String m) {
+        log(s, "me", m);
+        if ("waiting".equals(s.state.status)) {
+            s.state.resumeStatus = s.config.steps.isEmpty() || s.state.done >= s.config.steps.size() ? "idle" : "ready";
+        }
+        s.state.askText = null;
+        s.state.askChat = false;
+        s.runKind = "chat";
+        s.runStep = -1;
+        launch(s, m + "\n\n" + ASK_RULE);
+    }
+
+    static final String ASK_RULE = "[팀 AI 키트] 끝까지 스스로 진행하세요. 사람이 정해야만 하는 것(되돌리기 어려운 변경, 요구가 모호한 선택)이 있을 때만 멈추고, "
+            + "답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요.";
+
+    /** 태스크: 제목·설명만으로 세션을 만들고 바로 시작한다. 단계는 나누지 않고 AI가 한 대화로 끝까지 하고, 필요하면 묻는다 */
+    public Map<String, Object> task(String dir, String title, String goal, String agentName) throws IOException {
+        Map<String, Object> v = create(dir);
+        String id = ((Config) v.get("config")).id;
+        Config c = new Config();
+        c.task = title;
+        c.goal = goal == null ? "" : goal;
+        c.agent = agentName == null || agentName.isEmpty() ? "claude" : agentName;
+        c.workingDirectory = ((Config) v.get("config")).workingDirectory;
+        c.permission = "test";
+        c.approvalMode = "none";
+        try {
+            save(id, c);
+        } catch (IllegalArgumentException e) {
+            delete(id);
+            throw e;
+        }
+        return startTask(id);
+    }
+
+    /** 아직 시작하지 않은 태스크를 시작한다. 동시 실행 자리가 없으면 시작 전으로 남기고 알린다 */
+    public Map<String, Object> startTask(String id) {
+        Session s = get(id);
+        synchronized (s) {
+            if ("running".equals(s.state.status)) {
+                throw new IllegalArgumentException("이미 실행 중이에요");
+            }
+            try {
+                ensureSlot(s);
+            } catch (IllegalArgumentException e) {
+                log(s, "info", "동시 실행 자리가 없어 아직 시작하지 않았어요. 다른 태스크가 끝나면 ▶ 시작을 누르세요.");
+                persist(s);
+                return view(s);
+            }
+            Config c = s.config;
+            log(s, "me", c.goal.isEmpty() ? c.task : c.goal);
+            s.state.resumeStatus = "idle";
+            s.state.askText = null;
+            s.state.askChat = false;
+            s.runKind = "chat";
+            s.runStep = -1;
+            launch(s, taskPrompt(c));
+            return view(s);
+        }
+    }
+
+    static String taskPrompt(Config c) {
+        // 첫 줄이 AI 도구의 대화 제목이 된다
+        StringBuilder p = new StringBuilder(c.task + "\n[팀 AI 키트 · 태스크]\n");
+        if (!c.goal.isEmpty()) {
+            p.append(c.goal).append('\n');
+        }
+        if (c.issueNumber > 0) {
+            p.append("맡은 GitHub Issue: #").append(c.issueNumber).append(c.issueUrl.isEmpty() ? "" : " " + c.issueUrl).append('\n');
+        }
+        p.append("\n끝나면 한 일과 결과(바꾼 파일, 확인한 것, 남은 문제)를 짧게 정리하세요. 커밋·푸시는 하지 마세요.\n").append(ASK_RULE);
+        return p.toString();
+    }
+
+    /** 사람이 결과를 확인했다 (화면의 "확인 완료") */
+    public Map<String, Object> reviewed(String id) {
+        Session s = get(id);
+        synchronized (s) {
+            s.state.reviewed = true;
+            log(s, "info", "결과를 확인했어요.");
+            persist(s);
+            return view(s);
+        }
+    }
+
+    private void askHuman(Session s, String ask, boolean fromChat) {
+        s.state.status = "waiting";
+        s.state.askText = ask;
+        s.state.askChat = fromChat;
+        log(s, "ask", ask);
+    }
+
+    private static final Pattern ASK_LINE = Pattern.compile("(?m)^\\s*`?KIT-ASK:\\s*(.+?)`?\\s*$");
+
+    /** AI 답의 KIT-ASK 질문 (마지막 것). 없으면 null */
+    static String askOf(Map<String, Object> result) {
+        if (result == null || result.get("text") == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = ASK_LINE.matcher(String.valueOf(result.get("text")));
+        String q = null;
+        while (m.find()) {
+            q = m.group(1).trim();
+        }
+        return q == null || q.isEmpty() ? null : cut(q, 500);
+    }
+
+    /** 화면 스레드에 보일 AI의 답 (질문 줄은 뺀다) */
+    static String answerOf(Map<String, Object> result) {
+        if (result == null || result.get("text") == null) {
+            return "";
+        }
+        return cut(ASK_LINE.matcher(String.valueOf(result.get("text"))).replaceAll("").trim(), 1500);
     }
 
     public Map<String, Object> stop(String id) {
@@ -714,11 +850,21 @@ public final class WorkspaceRunner {
         }
         Map<String, Object> sum = summarize(s, result, cp);
         s.state.summary = sum;
-        if ("chat".equals(s.runKind)) {
-            if (!((List<?>) sum.get("rules")).isEmpty()) {
-                add(s, sum);
+        String ask = ok ? askOf(result) : null;
+        if (ok && "step".equals(s.runKind) && sum.get("ms") instanceof Number) {
+            s.state.stepMs.add(0, ((Number) sum.get("ms")).longValue());
+            while (s.state.stepMs.size() > 30) {
+                s.state.stepMs.remove(s.state.stepMs.size() - 1);
             }
-            s.state.status = orIdle(s.state.resumeStatus);
+        }
+        if ("chat".equals(s.runKind)) {
+            add(s, sum);
+            if (ask != null) {
+                askHuman(s, ask, true);
+            } else {
+                s.state.status = orIdle(s.state.resumeStatus);
+                s.state.reviewed = !ok;
+            }
             persist(s);
             return;
         }
@@ -735,7 +881,10 @@ public final class WorkspaceRunner {
         log(s, "stepdone", "단계 " + (index + 1) + " 완료: " + s.config.steps.get(index).title);
         Object denials = result == null ? null : result.get("denials");
         boolean denied = denials instanceof List && !((List<?>) denials).isEmpty();
-        if (gate(s.config, index) || denied) {
+        if (ask != null) {
+            askHuman(s, ask, false);
+            persist(s);
+        } else if (gate(s.config, index) || denied) {
             s.state.status = "waiting";
             log(s, "approval", denied ? "권한이 없어 막힌 작업이 있어요. 결과를 확인하고 승인하거나 수정 요청하세요."
                     : s.state.done >= s.config.steps.size() ? "마지막 단계예요. 결과를 확인하고 최종 승인하세요."
@@ -809,6 +958,7 @@ public final class WorkspaceRunner {
         m.put("tokens", result == null ? null : result.get("tokens"));
         m.put("denials", new ArrayList<Object>(denials));
         m.put("rules", new ArrayList<Object>(rules));
+        m.put("answer", answerOf(result));
         return m;
     }
 
@@ -1282,6 +1432,7 @@ public final class WorkspaceRunner {
 
     private void finish(Session s) {
         s.state.status = "complete";
+        s.state.reviewed = false;
         log(s, "complete", "모든 단계를 마쳤어요.");
         persist(s);
     }
@@ -1316,7 +1467,8 @@ public final class WorkspaceRunner {
         }
         p.append("\n지금은 ").append(index + 1).append("단계 \"").append(c.steps.get(index).title).append("\"만 진행하세요.\n")
                 .append("- 다음 단계는 시작하지 마세요. 사람이 확인한 뒤 따로 지시해요.\n")
-                .append("- 끝나면 이 단계에서 한 일과 결과(바꾼 파일, 확인한 것, 남은 문제)를 짧게 정리하세요.\n");
+                .append("- 끝나면 이 단계에서 한 일과 결과(바꾼 파일, 확인한 것, 남은 문제)를 짧게 정리하세요.\n")
+                .append("- 사람이 정해야만 하는 것이 있으면 답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요.\n");
         if (feedback != null) {
             p.append("\n[사람의 수정 요청] 이 단계를 아래 요청대로 고쳐서 다시 하세요:\n").append(feedback).append('\n');
         }
