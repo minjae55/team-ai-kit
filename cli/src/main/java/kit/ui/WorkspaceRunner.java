@@ -64,6 +64,9 @@ public final class WorkspaceRunner {
         public String model = "";
         /** worktree를 처음 만들 때 새 브랜치를 딸 곳. 비우면 원래 폴더의 지금 HEAD */
         public String baseBranch = "";
+        /** 이 세션이 맡은 GitHub Issue (0이면 없음). PR 본문에 Closes #번호로 이어 준다 */
+        public int issueNumber;
+        public String issueUrl = "";
         public List<Step> steps = new ArrayList<Step>();
     }
 
@@ -95,6 +98,9 @@ public final class WorkspaceRunner {
         /** 사용량·연결 문제로 실패했을 때 자동으로 다시 할 시각(ms)과 횟수 */
         public Long retryAt;
         public int retries;
+        /** PR 대상 브랜치: worktree를 딴 기준 브랜치, 없으면 그때 원래 폴더의 브랜치 */
+        public String prBase;
+        public String prUrl;
         public List<Map<String, Object>> events = new ArrayList<Map<String, Object>>();
     }
 
@@ -133,6 +139,7 @@ public final class WorkspaceRunner {
     private final Object slotLock = new Object();
     private volatile Map<String, Object> conflictCache;
     private volatile long conflictAt;
+    GitHubWork github = new GitHubWork();
     long pollMillis = 300;
 
     public WorkspaceRunner(KitEnv env) {
@@ -229,6 +236,7 @@ public final class WorkspaceRunner {
         v.put("wtBranch", s.state.wtBranch);
         v.put("mergedAt", s.state.mergedAt);
         v.put("mergedInto", s.state.mergedInto);
+        v.put("prUrl", s.state.prUrl);
         v.put("updated", s.state.updated);
         v.put("summary", s.state.summary);
         v.put("allow", s.state.allow);
@@ -427,6 +435,8 @@ public final class WorkspaceRunner {
         if (!c.baseBranch.isEmpty() && (!c.baseBranch.matches("[A-Za-z0-9._/-]{1,120}") || c.baseBranch.startsWith("-"))) {
             throw new IllegalArgumentException("기준 브랜치 이름에는 영문·숫자·. _ / - 만 쓸 수 있어요");
         }
+        c.issueNumber = Math.max(0, in.issueNumber);
+        c.issueUrl = in.issueUrl != null && in.issueUrl.matches("https://github\\.com/[\\w.-]+/[\\w.-]+/issues/\\d{1,9}") ? in.issueUrl : "";
         if (in.steps != null && in.steps.size() > 20) {
             throw new IllegalArgumentException("단계는 20개까지예요");
         }
@@ -1297,6 +1307,9 @@ public final class WorkspaceRunner {
         if (!c.goal.isEmpty()) {
             p.append("목표: ").append(c.goal).append('\n');
         }
+        if (c.issueNumber > 0) {
+            p.append("맡은 GitHub Issue: #").append(c.issueNumber).append(c.issueUrl.isEmpty() ? "" : " " + c.issueUrl).append('\n');
+        }
         if ("worktree".equals(c.isolation)) {
             p.append("작업 위치: 이 세션 전용 git worktree (브랜치 ").append(c.branch.isEmpty() ? "kit/" + c.id : c.branch)
                     .append("). 다른 세션이 같은 저장소의 다른 worktree에서 동시에 일하고 있어요. 브랜치를 바꾸지 말고, 커밋은 지시가 있을 때만 하세요.\n");
@@ -1383,6 +1396,7 @@ public final class WorkspaceRunner {
         s.state.worktree = wt.toString();
         s.state.repoRoot = root.toString();
         s.state.wtBranch = branch;
+        s.state.prBase = s.config.baseBranch.isEmpty() ? currentBranch(root) : s.config.baseBranch.replaceFirst("^origin/", "");
         s.state.baseCommit = lastLine(Git.runOrThrow(wt, "rev-parse", "HEAD").out);
         Map<String, Object> cp0 = new LinkedHashMap<String, Object>();
         cp0.put("step", 0);
@@ -1534,6 +1548,243 @@ public final class WorkspaceRunner {
             persist(s);
             return view(s);
         }
+    }
+
+    // ---- GitHub Issue · PR ----
+
+    /** 프로젝트 저장소에서 나한테 배정된 열린 Issue. 이미 세션으로 만든 Issue에는 그 세션 id를 붙인다 */
+    public List<Map<String, Object>> myIssues(String dir) throws IOException {
+        Path d = projectDir(dir);
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        for (GitHubWork.Issue i : github.myIssues(d)) {
+            Map<String, Object> m = GitHubWork.view(i);
+            Session s = issueSession(dir, i.number);
+            m.put("session", s == null ? null : s.config.id);
+            out.add(m);
+        }
+        return out;
+    }
+
+    static final String[] ISSUE_STEPS = {
+            "Issue 내용과 관련 코드를 파악하고 구현 계획 세우기",
+            "구현",
+            "테스트 작성·실행",
+            "바뀐 내용과 남은 문제 정리 (PR 설명용)"};
+
+    /** Issue 하나로 worktree 세션을 만든다. Step 초안과 자동 진행을 기본으로 채우고, 사람이 ⚙ 설정에서 고칠 수 있다 */
+    public Map<String, Object> fromIssue(String dir, int number) throws IOException {
+        Path d = projectDir(dir);
+        if (number <= 0) {
+            throw new IllegalArgumentException("Issue 번호가 잘못됐어요");
+        }
+        Session dup = issueSession(dir, number);
+        if (dup != null) {
+            throw new IllegalArgumentException("Issue #" + number + "로 만든 세션이 이미 있어요: " + dup.config.task);
+        }
+        if (sessions.size() >= MAX_SESSIONS) {
+            throw new IllegalArgumentException("세션은 " + MAX_SESSIONS + "개까지 만들 수 있어요");
+        }
+        GitHubWork.Issue i = github.issue(d, number);
+        Config in = new Config();
+        in.task = cut("#" + i.number + " " + i.title, 100);
+        in.goal = cut(i.body, 2000);
+        in.workingDirectory = dir.trim();
+        in.isolation = "worktree";
+        in.branch = issueBranch(i.number, i.title);
+        in.issueNumber = i.number;
+        in.issueUrl = i.url;
+        in.permission = "test";   // 세션 전용 worktree라 원래 폴더는 안전하다. 승인 없이 고치는 실행은 시작할 때 한 번 확인한다
+        in.approvalMode = "none";
+        for (String t : ISSUE_STEPS) {
+            Step st = new Step();
+            st.title = t;
+            in.steps.add(st);
+        }
+        Config old = new Config();
+        old.id = "ws-" + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()) + "-" + rand(2);
+        Config c = validate(in, old);
+        State st = new State();
+        st.status = c.steps.isEmpty() ? "idle" : "ready";
+        Session s = new Session(c, st);
+        log(s, "info", "GitHub Issue #" + i.number + "로 만든 세션이에요. Step 초안을 확인하고 ▶ 실행하세요. 브랜치 " + c.branch + "에서 일해요.");
+        sessions.put(c.id, s);
+        persist(s);
+        return view(s);
+    }
+
+    /** PR 올리기 전에 보여 줄 초안: 대상 브랜치, 제목, 본문(한 일·바뀐 파일·Closes #번호) */
+    public Map<String, Object> prDraft(String id) throws IOException {
+        Session s = get(id);
+        Map<String, Object> ch = changes(id);
+        synchronized (s) {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> files = (List<Map<String, Object>>) ch.get("files");
+            Map<String, Object> out = new LinkedHashMap<String, Object>();
+            out.put("base", prBase(s));
+            out.put("head", s.state.wtBranch);
+            out.put("title", prTitle(s.config));
+            out.put("body", prBody(s.config, s.state.done, files));
+            out.put("uncommitted", ch.get("uncommitted"));
+            out.put("files", files.size());
+            out.put("prUrl", s.state.prUrl);
+            out.put("gh", github.loggedIn(Paths.get(s.state.worktree)));
+            return out;
+        }
+    }
+
+    /**
+     * 세션 브랜치를 origin에 푸시하고 PR을 만든다. 이미 PR을 만들었으면 푸시만 한다 (열린 PR에 반영). 병합은 하지 않는다.
+     * gh 로그인이 없거나 실패하면 내용이 채워진 PR 링크를 돌려준다 (사람이 열어서 만듦)
+     */
+    public Map<String, Object> openPr(String id, String title, String body, String message, boolean confirmed) throws IOException {
+        Session s = get(id);
+        String t = trim(title, 200, "PR 제목");
+        String b = body == null ? "" : body.trim();
+        if (b.length() > 60_000) {
+            throw new IllegalArgumentException("PR 본문은 60000자까지예요");
+        }
+        String msg = trim(message, 500, "커밋 메시지");
+        synchronized (s) {
+            if ("running".equals(s.state.status)) {
+                throw new IllegalArgumentException("실행 중에는 PR을 올릴 수 없어요. 끝나거나 중단한 뒤 하세요");
+            }
+            if (s.state.worktree == null) {
+                throw new IllegalArgumentException("worktree 세션만 PR을 올릴 수 있어요");
+            }
+            Path wt = Paths.get(s.state.worktree), root = Paths.get(s.state.repoRoot);
+            String head = s.state.wtBranch, base = prBase(s);
+            if (base == null) {
+                throw new IllegalArgumentException("PR 대상 브랜치를 알 수 없어요. 원래 폴더에서 브랜치를 체크아웃한 뒤 하세요");
+            }
+            if (base.equals(head)) {
+                throw new IllegalArgumentException("세션 브랜치와 대상 브랜치가 같아요 (" + head + ")");
+            }
+            GitHubWork.requireGithub(root);
+            boolean update = s.state.prUrl != null;
+            if (!update && t.isEmpty()) {
+                throw new IllegalArgumentException("PR 제목을 적어 주세요");
+            }
+            boolean dirty = !lines(Git.run(wt, "status", "--porcelain")).isEmpty();
+            if (dirty && msg.isEmpty()) {
+                throw new IllegalArgumentException("커밋 메시지를 적어 주세요");
+            }
+            String pushed = "refs/remotes/origin/" + head;   // PR이 있으면 이미 푸시한 것 이후의 커밋만 센다
+            String since = update && Git.run(wt, "rev-parse", "--verify", "-q", pushed).ok() ? pushed : base;
+            if (!dirty && count(Git.run(wt, "rev-list", "--count", since + ".." + head)) == 0) {
+                throw new IllegalArgumentException("PR로 올릴 커밋이 없어요");
+            }
+            if (!confirmed) {
+                throw new NeedsConfirm((update
+                        ? "브랜치 " + head + "의 새 커밋을 origin에 푸시할까요? 열려 있는 PR에 반영돼요.\n" + s.state.prUrl
+                        : "브랜치 " + head + "를 origin에 푸시하고 " + base + " 대상 PR을 만들까요?")
+                        + (dirty ? "\n커밋하지 않은 변경은 먼저 \"" + msg + "\"로 세션 브랜치에 커밋해요." : "")
+                        + "\n병합은 하지 않아요. 리뷰와 병합은 GitHub에서 해요.");
+            }
+            if (dirty) {
+                Git.Result add = Git.run(wt, "add", "-A");
+                Git.Result c = add.ok() ? Git.run(wt, "commit", "-q", "-m", msg) : add;
+                if (!c.ok()) {
+                    throw new IllegalArgumentException("세션 브랜치에 커밋하지 못했어요: " + lastLine(c.out));
+                }
+                log(s, "info", "변경을 세션 브랜치 " + head + "에 커밋했어요: " + msg);
+            }
+            Git.Result push = Git.run(wt, "push", "-u", "origin", head);
+            if (!push.ok()) {
+                log(s, "error", "푸시하지 못했어요: " + lastLine(push.out));
+                persist(s);
+                throw new IllegalArgumentException("푸시하지 못했어요 (" + lastLine(push.out) + "). 저장소 쓰기 권한과 로그인을 확인하세요");
+            }
+            log(s, "info", "브랜치 " + head + "를 origin에 푸시했어요.");
+            String link = null;
+            if (update) {
+                log(s, "complete", "열려 있는 PR에 새 커밋을 반영했어요: " + s.state.prUrl);
+            } else {
+                String why = "gh 로그인이 안 돼 있어요";
+                if (github.loggedIn(wt)) {
+                    try {
+                        s.state.prUrl = github.createPr(wt, base, head, t, b);
+                    } catch (IllegalArgumentException e) {
+                        why = e.getMessage();
+                    }
+                }
+                if (s.state.prUrl != null) {
+                    log(s, "complete", "PR을 만들었어요: " + s.state.prUrl + " (리뷰·병합은 GitHub에서)");
+                } else {
+                    link = GitHubWork.compareUrl(root, base, head, t, b);
+                    log(s, "info", why + ". 브랜치는 푸시했으니 PR 링크를 열어 내용을 확인하고 만드세요.");
+                }
+            }
+            persist(s);
+            Map<String, Object> v = view(s);
+            v.put("link", link);
+            return v;
+        }
+    }
+
+    private String prBase(Session s) throws IOException {
+        return s.state.prBase != null ? s.state.prBase : s.state.repoRoot == null ? null : currentBranch(Paths.get(s.state.repoRoot));
+    }
+
+    static String prTitle(Config c) {
+        return c.task.replaceFirst("^#" + c.issueNumber + "\\s+", "").trim();
+    }
+
+    static String prBody(Config c, int done, List<Map<String, Object>> files) {
+        StringBuilder b = new StringBuilder();
+        if (c.issueNumber <= 0 && !c.goal.isEmpty()) {   // Issue가 있으면 목표는 Issue 본문과 같아서 다시 쓰지 않는다
+            b.append("## 목표\n").append(c.goal).append("\n\n");
+        }
+        if (!c.steps.isEmpty()) {
+            b.append("## 한 일\n");
+            for (int i = 0; i < c.steps.size(); i++) {
+                b.append(i < done ? "- [x] " : "- [ ] ").append(c.steps.get(i).title).append('\n');
+            }
+            b.append('\n');
+        }
+        b.append("## 바뀐 파일 (").append(files.size()).append("개)\n");
+        for (int i = 0; i < files.size() && i < 30; i++) {
+            Map<String, Object> f = files.get(i);
+            b.append("- `").append(f.get("path")).append("` +").append(f.get("added")).append(" −").append(f.get("removed"))
+                    .append("new".equals(f.get("kind")) ? " (새 파일)" : "").append('\n');
+        }
+        if (files.size() > 30) {
+            b.append("- 외 ").append(files.size() - 30).append("개\n");
+        }
+        if (c.issueNumber > 0) {
+            b.append("\nCloses #").append(c.issueNumber).append('\n');
+        }
+        b.append("\n---\n팀 AI 키트 Workspace에서 ").append(AgentEvents.name(c.agent)).append("와 함께 작업한 PR이에요.\n");
+        return b.toString();
+    }
+
+    static String issueBranch(int number, String title) {
+        String slug = (title == null ? "" : title).toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        if (slug.length() > 40) {
+            slug = slug.substring(0, 40).replaceAll("-+$", "");
+        }
+        return "issue-" + number + (slug.isEmpty() ? "" : "-" + slug);
+    }
+
+    private Session issueSession(String dir, int number) {
+        for (Session s : sessions.values()) {
+            if (s.config.issueNumber == number && norm(s.config.workingDirectory).equals(norm(dir.trim()))) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private static Path projectDir(String dir) {
+        String d = dir == null ? "" : dir.trim();
+        if (d.isEmpty() || !Paths.get(d).isAbsolute() || !Files.isDirectory(Paths.get(d))) {
+            throw new IllegalArgumentException("프로젝트 폴더(전체 경로)를 먼저 고르세요");
+        }
+        return Paths.get(d);
+    }
+
+    private static String cut(String v, int max) {
+        String t = v == null ? "" : v.trim();
+        return t.length() > max ? t.substring(0, max - 1) + "…" : t;
     }
 
     private static String currentBranch(Path root) throws IOException {
