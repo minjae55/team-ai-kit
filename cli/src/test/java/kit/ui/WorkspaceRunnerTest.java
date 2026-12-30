@@ -185,6 +185,16 @@ class WorkspaceRunnerTest {
     }
 
     @Test
+    void 끝난_단계마다_걸린_시간을_남기고_실행_중일_때만_시작_시각을_준다() throws Exception {
+        String id = session("end", "read", 0, "분석", "구현");
+        assertNull(w.poll(id, 0).get("runStart"), "실행 전에는 시작 시각이 없다");
+        w.start(id, false);
+        assertEquals("waiting", await(id, "waiting"));
+        assertEquals(2, ((java.util.List<?>) w.poll(id, 0).get("stepMs")).size(), "단계 두 개 시간");
+        assertNull(w.poll(id, 0).get("runStart"), "멈춘 뒤에는 시작 시각이 없다");
+    }
+
+    @Test
     void 최종_승인_방식은_마지막_단계_뒤에_멈춘다() throws Exception {
         String id = session("end", "read", 0, "분석", "구현");
         w.start(id, false);

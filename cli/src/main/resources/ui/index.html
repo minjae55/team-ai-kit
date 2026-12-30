@@ -259,6 +259,72 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .overlay .wt-box{background:#f6f7fa;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12px;display:flex;gap:10px;align-items:center}
 .overlay .wt-box>div{flex:1;min-width:0;overflow-wrap:anywhere}
 #p-workspace .demo-note{font-size:11px;color:var(--mut);margin-top:13px}
+/* Rules: 프로젝트 설명·규칙 */
+.pr-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.pr-bar select{width:auto;max-width:340px;height:34px}
+.pr-add{background:#f6f7fa;border:1px solid var(--line);border-radius:9px;padding:11px;margin-bottom:12px;display:grid;gap:7px}
+.pr-add .pr-act{display:flex;gap:8px;align-items:center}.pr-add .pr-act .mut{flex:1;font-size:12px}
+.pr-desc{background:var(--blue-bg);border-radius:8px;padding:10px 13px;margin-bottom:12px;font-size:14px}
+.pr-desc b{display:block;font-size:12px;color:var(--blue-ink);margin-bottom:2px}
+.pr-body{max-height:60vh;overflow:auto}
+.pr-draft{white-space:pre-wrap;font:12px/1.6 Consolas,"Malgun Gothic",monospace;background:#181b21;color:#cfd8dc;border-radius:8px;padding:12px;max-height:46vh;overflow:auto}
+/* 개인 승인: 목록 + 읽기 쉬운 검토 화면 */
+#p-approvals .ap-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+#p-approvals .ap-head h1{font-size:25px;letter-spacing:-.8px;margin:0}
+#p-approvals.on{display:flex;flex-direction:column;height:calc(100vh - 61px - 51px)}
+.ap-split{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.ap-list{border-right:1px solid var(--line);overflow:auto}
+.ap-li{padding:10px 13px;border-bottom:1px solid var(--line2);cursor:pointer}
+.ap-li:hover{background:#f6f7fa}.ap-li.on{background:var(--blue-bg);box-shadow:inset 3px 0 0 var(--blue)}
+.ap-li b{font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ap-li span{font-size:12px;color:var(--mut)}
+.ap-detail{display:flex;flex-direction:column;min-height:0}
+.ap-top{padding:14px 18px 0}.ap-top h2{margin:0;font-size:17px}.ap-top .mut{font-size:12px}
+.ap-body{flex:1;overflow:auto;padding:14px 18px;font-size:14px}
+.ap-foot{border-top:1px solid var(--line);padding:10px 18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ap-foot input{flex:1;min-width:180px;font-size:13px;padding:7px 10px}
+.ap-track{list-style:none;display:flex;padding:0;margin:0 0 16px}
+.ap-track li{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mut);position:relative;text-align:center;padding:0 4px}
+.ap-track li:before{content:"";position:absolute;top:11px;left:-50%;right:50%;height:2px;background:var(--line)}
+.ap-track li:first-child:before{display:none}
+.ap-track i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--line);font-style:normal;font-weight:700;font-size:11px;z-index:1}
+.ap-track li.ok i{background:var(--green);border-color:var(--green);color:#fff}.ap-track li.ok:before,.ap-track li.now:before{background:var(--green)}
+.ap-track li.now i{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}.ap-track li.now{color:var(--ink);font-weight:650}
+.ap-lead{margin-bottom:14px}.ap-lead .big{font-size:17px;font-weight:700;margin:2px 0}
+.ap-cmp{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:7px;margin-bottom:14px;font-size:13px}
+.ap-cmp th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;padding:8px 12px;border-bottom:1px solid var(--line);background:#fafbfc}
+.ap-cmp td{padding:9px 12px;border-bottom:1px solid var(--line2);vertical-align:top}.ap-cmp tr:last-child td{border-bottom:0}
+.ap-ok{color:var(--green);font-weight:650;white-space:nowrap}.ap-warn-t{color:var(--amber);font-weight:650;white-space:nowrap}
+.ap-warn{background:var(--amber-bg);border:1px solid #f0d9b0;border-radius:7px;padding:10px 13px;margin-bottom:14px;font-size:13px}
+.ap-warn ul{margin:4px 0 0;padding-left:18px}
+.ap-next{background:var(--blue-bg);border-radius:7px;padding:10px 13px;color:var(--blue-ink);font-size:13px}
+.ap-rules{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 14px}.ap-rules button{font-size:12px;padding:4px 9px}
+.ws-waitbar{display:flex;align-items:center;gap:10px;background:#fdf6e7;border:1px solid #e4d0a0;color:#6d4b12;border-radius:9px;padding:8px 13px;font-size:13px;margin-bottom:10px;cursor:pointer}
+.ws-waitbar:empty{display:none}
+@media(max-width:900px){#p-approvals.on{height:auto}.ap-split{grid-template-columns:1fr}.ap-list{max-height:200px;border-right:0;border-bottom:1px solid var(--line)}}
+/* UI 개편: 한 줄 상태, 2×2를 화면 높이에 맞추고 4개씩 넘기기, 카드 최대화 */
+#p-workspace .head p b{color:var(--ink);font-weight:700}
+#p-workspace .head{margin-bottom:10px}
+#p-workspace .ws-filter{width:auto;height:33px;padding:0 8px;font-size:12px}
+#p-workspace .ws-pager{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--mut)}
+#p-workspace .ws-pager:empty{display:none}
+#p-workspace .ws-pager button{padding:4px 10px;font-size:12px}
+#p-workspace .ws-pager button.on{background:var(--blue-bg);border-color:#c9d4f5;color:var(--blue-ink);font-weight:650}
+#p-workspace .ws-time{font-variant-numeric:tabular-nums}
+#p-workspace .session[hidden]{display:none}
+#p-workspace .session.max{position:fixed;inset:72px 24px 20px;z-index:9;display:flex;flex-direction:column;box-shadow:0 18px 60px #1b243340}
+#p-workspace .session.max .term{flex:1;height:auto}
+@media(min-width:901px){
+  #p-workspace.on.fit{display:flex;flex-direction:column;height:calc(100vh - 61px - 51px)}
+  #p-workspace.fit .grid:not(.list){flex:1;min-height:360px;grid-template-rows:repeat(2,minmax(0,1fr));gap:10px}
+  #p-workspace.fit .grid:not(.list) .session{display:flex;flex-direction:column;min-height:0}
+  #p-workspace.fit .grid:not(.list) .session-head{padding:9px 12px 6px}
+  #p-workspace.fit .grid:not(.list) .session h2{font-size:14.5px;margin:2px 0}
+  #p-workspace.fit .grid:not(.list) .state{padding:0 12px 5px}
+  #p-workspace.fit .grid:not(.list) .bar{margin:0 12px 8px}
+  #p-workspace.fit .grid:not(.list) .term{flex:1;height:auto;min-height:70px}
+  #p-workspace.fit .grid:not(.list) .foot{padding:7px 12px;min-height:0}
+  #p-workspace.fit .demo-note{display:none}
+}
 .overlay{position:fixed;inset:0;background:#15203391;z-index:10;display:grid;place-items:center;padding:16px;backdrop-filter:blur(2px)}
 [hidden]{display:none!important}
 .overlay .modal{background:#fff;width:min(630px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;border-radius:14px;box-shadow:0 20px 80px #10182755;overflow:hidden}
@@ -347,7 +413,7 @@ code{background:#eef0f4;border-radius:4px}
 .bell{padding:6px}.bell svg{width:20px;height:20px}.bell .badge{background:#c4453f;top:0;right:-2px}
 .topbar .me{width:auto;background:none;border-radius:8px;padding:5px 8px;gap:8px}.topbar .me:hover{background:#f1f4fb}
 .av{width:30px;height:30px;background:#e3e8f5;color:#324ca5;font-size:12px}
-.app{display:grid;grid-template-columns:175px minmax(0,1fr);min-height:calc(100vh - 61px);padding:0;gap:0}
+.app{display:grid;grid-template-columns:192px minmax(0,1fr);min-height:calc(100vh - 61px);padding:0;gap:0}
 .side{position:sticky;top:61px;width:auto;flex:none;height:calc(100vh - 61px);background:#fff;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;padding:24px 13px;display:block}
 .nav{gap:4px}
 .nav a{min-height:0;display:flex;gap:10px;align-items:center;padding:11px 13px;border-radius:8px;color:#788292;font-size:13px;font-weight:500;margin-bottom:0}
@@ -387,27 +453,58 @@ code{background:#eef0f4;border-radius:4px}
 #modal .card{border-radius:14px;box-shadow:0 20px 80px #10182755}
 #toast{border-radius:8px}
 .mdx blockquote{border-radius:6px}.mdx pre{border-radius:7px}
+/* ===== UI 개편: TEAM / PERSONAL 사이드바, 접기, 아이콘 ===== */
+.nav-h{margin:14px 13px 4px;font-size:11px;font-weight:700;color:#97a0af;letter-spacing:.3px}
+.nav-h:first-child{margin-top:0}
+.nav a .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+body.personal #nav [data-g=team]{display:none}
+.side-fold{display:block;width:100%;margin-top:14px;border:0;background:none;color:var(--mut);font-size:12px;text-align:left;padding:8px 13px}
+.side-fold:hover{background:#f6f7fa}
+.app.col{grid-template-columns:56px minmax(0,1fr)}
+.app.col .side{padding:16px 6px}
+.app.col .nav-h,.app.col .nav a .lb,.app.col .nav-note{display:none}
+.app.col .nav a{justify-content:center;padding:11px 0;position:relative}
+.app.col .nav a .nav-badge{position:absolute;top:2px;right:2px}
+.app.col .side-fold{text-align:center;padding:8px 0}
+.ctx{width:auto;height:34px;padding:0 10px;font-size:13px;font-weight:650;border:1px solid var(--line);background:#fff}
+.av svg{width:78%;height:78%}
+.icpick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:6px}
+.icpick button{padding:5px;display:grid;place-items:center;border-radius:8px}
+.icpick button.on{border-color:var(--blue);background:var(--blue-bg)}
+.icpick svg{width:28px;height:28px}
+.mtable{width:100%;border-collapse:collapse;font-size:13px}
+.mtable th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;padding:7px 10px;border-bottom:1px solid var(--line)}
+.mtable td{padding:8px 10px;border-bottom:1px solid var(--line2)}
+.mtable tr:last-child td{border-bottom:0}
+.mtable .av{width:26px;height:26px;font-size:12px;display:inline-grid;vertical-align:middle;margin-right:6px}
 @media(max-width:800px){.app{grid-template-columns:1fr}.side{position:static;height:auto;display:flex;padding:7px 10px;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}
-  .nav{flex-direction:row}.nav a{padding:8px;white-space:nowrap;font-size:13px;justify-content:flex-start;min-height:0}.nav-note{display:none}.side{scrollbar-width:none}.side::-webkit-scrollbar{display:none}
+  .nav{flex-direction:row}.nav a{padding:8px;white-space:nowrap;font-size:13px;justify-content:flex-start;min-height:0}.nav-note{display:none}.nav-h,.side-fold{display:none}.side{scrollbar-width:none}.side::-webkit-scrollbar{display:none}
   .main{padding:15px}.topbar{padding:0 15px}.topbar .sub,.search,.topbar .me>div:last-child{display:none}}
 </style>
 </head>
 <body>
 <header class="topbar"><span class="mark">&gt;_</span><span class="brand">Team AI Kit</span><span class="sub" id="topSub">개인 / Overview</span><span class="grow"></span>
   <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="스킬, 기능 검색…" autocomplete="off"></label>
+  <select id="ctxSel" class="ctx" aria-label="팀과 개인 모드 전환" onchange="ctxSet(this.value)"></select>
   <button class="bell" title="알림" onclick="openNoti()"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" id="bellBadge">1</span></button>
   <div class="me" onclick="openProfile()" title="프로필 바꾸기"><div class="av" id="meAv">·</div><div style="min-width:0"><div style="font-size:13px;font-weight:700" id="meName">-</div><div class="mut" id="meVer">팀 AI 키트</div></div></div>
 </header>
 <div class="app">
   <aside class="side" aria-label="메뉴">
     <nav class="nav" id="nav">
-      <a data-p="home" class="on"><small>▦</small> Overview</a>
-      <a data-p="library"><small>✧</small> Skills</a>
-      <a data-p="rules"><small>◇</small> Rules</a>
-      <a data-p="workspace"><small>▤</small> Workspace<span class="nav-badge" id="wsNavBadge" title="승인 대기 세션"></span></a>
-      <a data-p="activity"><small>◷</small> History</a>
-      <a data-p="settings"><small>⚙</small> Settings</a>
+      <div class="nav-h" data-g="team">TEAM</div>
+      <a data-p="team" data-g="team" title="팀 현황"><small>◉</small> <span class="lb">팀 현황</span></a>
+      <a data-p="library" data-g="team" title="공통 Skills"><small>✧</small> <span class="lb">공통 Skills</span></a>
+      <a data-p="rules" data-g="team" title="공통 Rules"><small>◇</small> <span class="lb">공통 Rules</span></a>
+      <div class="nav-h">PERSONAL</div>
+      <a data-p="home" class="on" title="Overview"><small>▦</small> <span class="lb">Overview</span></a>
+      <a data-p="workspace" title="AI Workspace"><small>▤</small> <span class="lb">AI Workspace</span><span class="nav-badge" id="wsNavBadge" title="승인 대기 세션"></span></a>
+      <a data-p="approvals" title="개인 승인"><small>⏸</small> <span class="lb">개인 승인</span><span class="nav-badge" id="apNavBadge" title="승인 대기 세션"></span></a>
+      <a data-p="activity" title="실행 기록"><small>◷</small> <span class="lb">실행 기록</span></a>
+      <div class="nav-h"></div>
+      <a data-p="settings" title="설정"><small>⚙</small> <span class="lb">설정</span></a>
     </nav>
+    <button class="side-fold" id="sideFold" onclick="sideFold()" aria-label="사이드바 접기">« 접기</button>
     <div class="nav-note">팀 스킬·규칙은 이 PC의 모든 AI 도구에 자동으로 연결돼요.</div>
   </aside>
 
@@ -441,6 +538,16 @@ code{background:#eef0f4;border-radius:4px}
       <div class="foot">AI Kit · 팀의 반복 업무를 더 간편하게</div>
     </section>
 
+    <section class="page" id="p-team">
+      <div class="hero"><h1>팀 현황</h1><p id="teamSub">팀원과 팀이 함께 쓰는 Skills·Rules예요.</p></div>
+      <div class="card"><div id="teamMembers"></div></div>
+      <div class="g2">
+        <div class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go('library')" onkeydown="if(event.key==='Enter')go('library')"><b style="font-size:16px">공통 Skills <span id="teamSkillN"></span></b><div class="mut">팀원 모두의 AI 도구에 연결된 스킬 →</div></div>
+        <div class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go('rules')" onkeydown="if(event.key==='Enter')go('rules')"><b style="font-size:16px">공통 Rules</b><div class="mut">팀원 AI가 모든 프로젝트에서 읽는 원칙 →</div></div>
+      </div>
+      <div class="card sub" style="margin-top:14px">업무 배정·팀 리뷰 센터는 팀원끼리 진행 상태를 나눌 팀 서버가 있어야 해서 아직 없어요. 지금은 팀원 목록과 공통 Skills·Rules를 함께 봐요.</div>
+    </section>
+
     <section class="page" id="p-library">
       <div class="hero"><h1>Skills</h1><p>팀이 검증해서 배포한 스킬이에요. 카드를 누르면 설명이 펼쳐지고, 끄면 내 AI에서만 빠져요.</p></div>
       <div class="grid-cards" id="skills"></div>
@@ -450,23 +557,38 @@ code{background:#eef0f4;border-radius:4px}
 
 
     <section class="page" id="p-rules">
-      <div class="hero"><h1>Rules</h1><p>팀원 AI가 모든 프로젝트에서 읽는 공통 원칙과 팀 규칙이에요. 바꾸려면 저장소에 PR을 올려요.</p></div>
+      <div class="hero"><h1>공통 Rules</h1><p>팀원 AI가 모든 프로젝트에서 읽는 공통 원칙과 팀 규칙, 그리고 프로젝트별 설명·규칙이에요. 팀 공통 원칙은 저장소에 PR로 바꿔요.</p></div>
       <div class="card" id="rulesMode"></div>
       <div class="h2"><b>팀 공통 원칙</b><span class="mut">kit/context/AGENTS.md</span></div>
       <div class="card"><div id="rulesPrinciples" class="empty">불러오는 중…</div></div>
       <div id="rulesTeamWrap" style="display:none"><div class="h2"><b>우리 팀 원칙</b><span class="mut">팀 저장소 (kit team source)</span></div><div class="card"><div id="rulesTeam"></div></div></div>
       <div class="h2"><b>모드 부가 지침</b><span class="mut" id="rulesModeName"></span></div>
       <div class="card"><div id="rulesModeRules"></div></div>
-      <div class="h2"><b>프로젝트 규칙</b></div>
-      <div class="card sub">프로젝트마다 다른 규칙은 그 프로젝트의 <code>AGENTS.md</code> 규칙 절에 있어요. 대화 중에 AI에게 "이거 팀 규칙으로 넣어줘"라고 하면 승인을 받은 뒤 <code>kit rule --add</code>로 한 줄을 넣고, 푸시 자동 리뷰가 그 규칙을 근거로 확인해요.</div>
+      <div class="h2"><b>프로젝트 설명·규칙</b><span class="mut" id="prFile"></span></div>
+      <div class="card">
+        <div class="pr-bar"><select id="prDir" aria-label="프로젝트" onchange="prLoad(this.value)"></select><button onclick="prPick(this)">📁 폴더 고르기</button><span style="flex:1"></span><button id="prInitBtn" onclick="prDraft(this)" title="프로젝트 폴더를 훑어 AGENTS.md 초안을 만들어요 (기존 파일은 덮어쓰지 않음)">초안 생성</button><button class="primary" onclick="prAddOpen()">+ 규칙 추가</button></div>
+        <div id="prAdd" class="pr-add" hidden>
+          <input id="prRule" placeholder="규칙 한 줄 (예: 예외를 catch해서 삼키지 않는다)" aria-label="규칙 한 줄">
+          <input id="prWhy" placeholder="이유 한 줄 (선택 · 예: 실패한 주문이 성공으로 응답됨)" aria-label="이유">
+          <div class="pr-act"><span class="mut" id="prAddMsg">규칙 절(없으면 새로 만듦)에 한 줄로 들어가요. 커밋은 하지 않아요.</span><button onclick="prAdd(this, true)">미리보기</button><button class="primary" onclick="prAdd(this, false)">추가</button></div>
+        </div>
+        <div id="prBody" class="pr-body"><div class="empty">프로젝트를 골라 주세요</div></div>
+      </div>
+      <div class="card sub">프로젝트마다 다른 규칙은 그 프로젝트의 <code>AGENTS.md</code> 규칙 절에 있어요. 고친 내용은 PR로 올리면 팀원 AI가 읽고, 푸시 자동 리뷰가 그 규칙을 근거로 확인해요. 대화 중에 AI에게 "이거 팀 규칙으로 넣어줘"라고 해도 돼요.</div>
     </section>
 
     <section class="page" id="p-workspace">
-      <div class="head"><div><h1>AI Workspace</h1><p><span id="wsProject">Workspace</span> · <span id="wsCount">0</span> Sessions · 실행 <span id="wsRun">0</span>/4</p></div>
+      <div class="head"><div><h1>AI Workspace</h1><p><span id="wsProject">Workspace</span> · 전체 <b id="wsCount">0</b> · 실행 <b id="wsRun">0</b>/4 · 승인 대기 <b id="wsWaitN">0</b> · 완료 <b id="wsDoneN">0</b></p></div>
         <div class="actions"><div class="switch" aria-label="화면 배치"><button id="wsGridBtn" onclick="wsLayout('grid')">2 × 2</button><button id="wsListBtn" onclick="wsLayout('list')">목록</button></div>
+          <select id="wsFilter" class="ws-filter" aria-label="상태로 거르기" onchange="WS.filter=this.value;WS.page=0;wsRender()"><option value="">전체</option><option value="running">실행 중</option><option value="waiting">승인 대기</option><option value="ready">실행 대기</option><option value="complete">완료</option><option value="failed">실패·중단</option><option value="idle">대화</option></select>
           <button onclick="$('wsImportFile').click()">설정 가져오기</button><input type="file" id="wsImportFile" accept=".json,application/json" hidden onchange="wsImportPick(this)"><button onclick="wsExportAll()">설정 내보내기</button><button id="wsStartBtn" disabled onclick="wsStartMany(WS.sel.size ? [...WS.sel] : WS.list.filter(wsStartable).map(s => s.config.id), this)" title="카드 왼쪽 위를 체크하면 고른 세션만 시작해요">▶ 모두 시작</button><button id="wsSendManyBtn" hidden onclick="wsSendMany(this)" title="체크한 세션에 같은 지시를 한 번에 보내요">✉ 선택에 지시</button><button id="wsStopManyBtn" hidden onclick="wsStopMany(this)">■ 선택 중단</button><button onclick="wsTplOpen()">+ 새 세션</button><button id="wsBell" class="icon-btn ws-bell" onclick="wsNotifyToggle()" title="PC 알림: 세션이 승인 대기·완료·실패가 되면 Windows 알림을 띄워요 (이 화면 탭이 열려 있을 때)" aria-label="PC 알림 켜기">🔔</button></div></div>
-      <div class="metrics" id="wsMetrics"></div><div id="wsInbox" class="ws-inbox" role="region" aria-label="승인 대기"></div><div id="wsAlerts" class="ws-alerts" role="status"></div><div class="grid" id="wsGrid"></div>
+      <div id="wsWaitBar" class="ws-waitbar" role="button" tabindex="0" onclick="go('approvals')" onkeydown="if(event.key==='Enter')go('approvals')"></div><div id="wsAlerts" class="ws-alerts" role="status"></div><div class="grid" id="wsGrid"></div><div class="ws-pager" id="wsPager"></div>
       <p class="demo-note">카드의 <b>▶</b>로 바로 시작하고, 위의 <b>모두 시작</b>은 실행 대기인 세션을 한 번에 시작해요(카드 왼쪽 위를 체크하면 고른 세션만). 세션 헤더나 ⚙를 누르면 Task 설정이 열리고, 터미널 맨 아래 <b>$</b> 줄에 지시를 입력해요. 동시에 4개까지 실행해요. 파일을 고치는 세션을 여러 개 돌릴 때는 ⚙에서 작업 방식을 <b>세션 전용 worktree</b>로 두면 세션마다 다른 폴더·브랜치에서 일하고, 같은 파일을 고치면 위에 알려 줘요.</p>
+    </section>
+
+    <section class="page" id="p-approvals">
+      <div class="ap-head"><h1>개인 승인</h1><span class="mut" id="apStat">내 AI 세션의 단계 승인 · 팀 리뷰와는 따로예요</span></div>
+      <div class="ap-split"><div class="ap-list" id="apList" role="listbox" aria-label="승인 대기 세션"></div><div class="ap-detail" id="apDetail"></div></div>
     </section>
 
     <section class="page" id="p-activity">
@@ -677,12 +799,25 @@ async function saveArchive(btn) {
   finally { btn.disabled = false; load(); }
 }
 /* 프로필: 이름과 사진은 이 PC(~/.kit/profile.json)에만 저장한다. 사진은 192px 정사각형으로 줄여서 보낸다 */
-function setAvatar(el, name, photo) {
+/* 아이콘: 사진이 없을 때 이름 첫 글자 대신 보인다. 키는 Profile.ICONS 와 같게 유지 */
+const AVATARS = {
+  lego: '<svg viewBox="0 0 24 24"><rect x="9" y="1.5" width="6" height="3" rx="1" fill="#e8b500"/><rect x="4" y="4.5" width="16" height="15" rx="4" fill="#f5c518"/><circle cx="9" cy="11" r="1.4" fill="#222"/><circle cx="15" cy="11" r="1.4" fill="#222"/><path d="M8.5 14.5q3.5 3 7 0" stroke="#222" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>',
+  brick: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="5" height="4" rx="1" fill="#c62f2f"/><rect x="15" y="5" width="5" height="4" rx="1" fill="#c62f2f"/><rect x="2" y="8.5" width="20" height="11" rx="1.5" fill="#e03b3b"/><circle cx="9" cy="13.5" r="1.2" fill="#fff"/><circle cx="15" cy="13.5" r="1.2" fill="#fff"/><path d="M10.5 16.3q1.5 1.2 3 0" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>',
+  cat: '<svg viewBox="0 0 24 24"><path d="M4 10L5 3l5 4h4l5-4 1 7v4a8 7 0 0 1-16 0z" fill="#f4a259"/><circle cx="9" cy="12" r="1.3" fill="#222"/><circle cx="15" cy="12" r="1.3" fill="#222"/><path d="M11 14.5h2l-1 1.1z" fill="#d9534f"/><path d="M2.5 14h4M2.5 16.3h4M17.5 14h4M17.5 16.3h4" stroke="#8a5a2b" stroke-width=".8"/></svg>',
+  bear: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3" fill="#94603a"/><circle cx="18" cy="6" r="3" fill="#94603a"/><circle cx="12" cy="13" r="8.5" fill="#b87a47"/><ellipse cx="12" cy="16" rx="4" ry="3" fill="#f1d3b3"/><circle cx="9" cy="11" r="1.2" fill="#222"/><circle cx="15" cy="11" r="1.2" fill="#222"/><circle cx="12" cy="15" r="1.2" fill="#222"/></svg>',
+  robot: '<svg viewBox="0 0 24 24"><path d="M12 2.5V5" stroke="#5a6b8c" stroke-width="1.5"/><circle cx="12" cy="2.5" r="1.5" fill="#ff6b6b"/><rect x="4" y="5" width="16" height="14" rx="3" fill="#8fb3ff"/><rect x="7" y="8.5" width="10" height="5" rx="2.5" fill="#1b2433"/><circle cx="10" cy="11" r="1.2" fill="#6ff"/><circle cx="14" cy="11" r="1.2" fill="#6ff"/><rect x="9" y="15.5" width="6" height="1.5" rx=".7" fill="#5a6b8c"/></svg>',
+  ghost: '<svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5l-2.3-2-2.3 2-2.4-2-2.3 2-2.4-2z" fill="#f2f3ff" stroke="#9aa3d6"/><circle cx="9.5" cy="11" r="1.3" fill="#222"/><circle cx="14.5" cy="11" r="1.3" fill="#222"/><ellipse cx="12" cy="14.5" rx="1.3" ry="1" fill="#222"/></svg>',
+  frog: '<svg viewBox="0 0 24 24"><circle cx="7.5" cy="7" r="3.5" fill="#5cc26b"/><circle cx="16.5" cy="7" r="3.5" fill="#5cc26b"/><ellipse cx="12" cy="14" rx="9" ry="7" fill="#5cc26b"/><circle cx="7.5" cy="7" r="1.5" fill="#222"/><circle cx="16.5" cy="7" r="1.5" fill="#222"/><path d="M7 14.5q5 4 10 0" stroke="#2d6b36" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>',
+  cactus: '<svg viewBox="0 0 24 24"><rect x="10" y="3" width="4" height="14" rx="2" fill="#4caf7a"/><path d="M10 11H7.5A2 2 0 0 1 5.5 9V7M14 13h2.5a2 2 0 0 0 2-2V9" stroke="#4caf7a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M6 17h12l-1.5 5h-9z" fill="#d9825b"/></svg>'
+};
+const ICON_NAMES = {lego: "레고 피규어", brick: "레고 블록", cat: "고양이", bear: "곰", robot: "로봇", ghost: "유령", frog: "개구리", cactus: "선인장"};
+function setAvatar(el, name, photo, icon) {
   if (photo) el.innerHTML = `<img alt="" src="${esc(photo)}">`;
+  else if (AVATARS[icon]) el.innerHTML = AVATARS[icon];
   else el.textContent = (name || "?")[0].toUpperCase();
 }
 function openProfile(first) {
-  window._prof = {photo: S.photo || ""};
+  window._prof = {photo: S.photo || "", icon: S.icon || ""};
   modal(`<b style="font-size:18px">${first ? "반가워요! 👋 프로필을 정해 주세요" : "프로필"}</b>
     <div class="sub" style="margin-top:4px">${first ? "화면에서 부를 이름과 사진이에요. 나중에 오른쪽 위 내 이름을 눌러 바꿀 수 있어요." : "화면에서 부를 이름과 사진이에요."} 이 PC에만 저장해요.</div>
     <div style="display:flex;align-items:center;gap:16px;margin-top:16px">
@@ -693,6 +828,8 @@ function openProfile(first) {
         <input type="file" id="profFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none" onchange="profPick(this)">
       </div>
     </div>
+    <div class="mut" style="margin-top:14px">아이콘 <span style="font-weight:400">· 사진이 없으면 이름 첫 글자 대신 보여요</span></div>
+    <div class="icpick">${Object.keys(AVATARS).map(k => `<button type="button" class="${(S.icon || "") === k ? "on" : ""}" data-ic="${k}" title="${ICON_NAMES[k]}" aria-label="${ICON_NAMES[k]}" onclick="profIcon(this)">${AVATARS[k]}</button>`).join("")}</div>
     ${teamChoice(first)}
     <div class="mut" style="margin-top:14px">이름</div>
     <input id="profName" maxlength="40" value="${esc(S.user || "")}" placeholder="예) 민재" oninput="profPreview()" onkeydown="if(event.key==='Enter')saveProfile(this)"
@@ -737,8 +874,13 @@ async function joinTeam(btn, name) {
   } catch (e) { toast("⚠️ 팀 가입", e.message); }
   finally { if (btn) btn.disabled = false; }
 }
+function profIcon(btn) {
+  window._prof.icon = window._prof.icon === btn.dataset.ic ? "" : btn.dataset.ic;
+  document.querySelectorAll(".icpick button").forEach(b => b.classList.toggle("on", b.dataset.ic === window._prof.icon));
+  profPreview();
+}
 function profPreview() {
-  setAvatar($("profAv"), $("profName").value.trim(), window._prof.photo);
+  setAvatar($("profAv"), $("profName").value.trim(), window._prof.photo, window._prof.icon);
   $("profRm").style.display = window._prof.photo ? "" : "none";
 }
 function profPick(input) {
@@ -761,7 +903,7 @@ async function saveProfile(btn) {
   if (!name) { toast("⚠️ 프로필", "이름을 적어 주세요"); $("profName").focus(); return; }
   btn.disabled = true;
   try {
-    const r = await api("/api/profile", {name, photo: window._prof.photo || ""});
+    const r = await api("/api/profile", {name, photo: window._prof.photo || "", icon: window._prof.icon || ""});
     if (r.code !== 0) { toast("⚠️ 프로필", r.output); return; }
     $("modal").style.display = "none"; toast("✅ 프로필", r.output);
     if ($("profJoin") && $("profJoin").checked) await joinTeam(null, name);
@@ -799,15 +941,42 @@ async function doReset(btn, purge) {
 }
 /** 상단 바 작은 글씨: 팀(없으면 개인) / 지금 화면 */
 function topSub() {
-  const on = document.querySelector("#nav a.on"), team = S && S.team ? (S.team.name || "팀") : "개인";
-  $("topSub").textContent = team + " / " + (on ? on.textContent.replace(/^\S+\s*/, "").trim() : "Overview");
+  const on = document.querySelector("#nav a.on .lb"), team = ctxMode() === "personal" ? "개인" : S && S.team ? (S.team.name || "팀") : "팀 키트";
+  $("topSub").textContent = team + " / " + (on ? on.textContent.trim() : "Overview");
+}
+/* 팀 / 개인 모드: 개인 모드는 TEAM 메뉴를 숨긴다. 이 브라우저에만 기억한다 */
+const ctxMode = () => localStorage.getItem("kitCtx") === "personal" ? "personal" : "team";
+function ctxRender() {
+  const sel = $("ctxSel"); if (!sel) return;
+  sel.innerHTML = `<option value="team">${esc(S && S.team ? (S.team.name || "팀") : "팀 키트")}</option><option value="personal">개인 모드</option>`;
+  sel.value = ctxMode(); document.body.classList.toggle("personal", ctxMode() === "personal");
+}
+function ctxSet(v) {
+  localStorage.setItem("kitCtx", v); ctxRender();
+  const on = document.querySelector("#nav a.on"); if (on && on.dataset.g === "team" && v === "personal") go("home"); else topSub();
+}
+function sideFold(set) {
+  const app = document.querySelector(".app"), col = set === undefined ? !app.classList.contains("col") : set;
+  app.classList.toggle("col", col); localStorage.setItem("kitSideCol", col ? "1" : "0");
+  const b = $("sideFold"); b.textContent = col ? "»" : "« 접기"; b.setAttribute("aria-label", col ? "사이드바 펼치기" : "사이드바 접기");
+}
+sideFold(localStorage.getItem("kitSideCol") === "1");
+function renderTeamPage() {
+  const el = $("teamMembers"); if (!el) return;
+  $("teamSkillN").textContent = String((S.skills || []).length) + "개";
+  const t = S.team;
+  if (!t) { $("teamSub").textContent = "팀 없이 쓰는 키트예요"; el.innerHTML = `<div class="sub"><b>개인으로 쓰는 중이에요</b> (팀 없음). 팀에 들어가거나 만드는 방법은 설정 → 내 팀에 있어요.</div>`; return; }
+  $("teamSub").textContent = `${t.name || "팀"} · 팀원 ${t.members.length}명`;
+  el.innerHTML = `<table class="mtable"><thead><tr><th>이름</th><th>역할</th><th>GitHub</th></tr></thead><tbody>${t.members.map(m =>
+    `<tr><td>${m.me ? `<span class="av">${AVATARS[S.icon] && !S.photo ? AVATARS[S.icon] : S.photo ? `<img alt="" src="${esc(S.photo)}">` : esc((m.name || "?")[0].toUpperCase())}</span>` : `<span class="av">${esc((m.name || "?")[0].toUpperCase())}</span>`}<b>${esc(m.name)}</b>${m.me ? " <span class=\"mut\">(나)</span>" : ""}</td><td>${m.admin ? "관리자" : "팀원"}</td><td class="mut">${m.github ? "@" + esc(m.github) : "-"}</td></tr>`).join("")}</tbody></table>
+    ${t.joined ? "" : `<div class="sub" style="margin-top:8px">나(${esc(S.user || "이름 없음")})는 아직 목록에 없어요. <button onclick="joinTeam(this)">팀 가입 요청…</button></div>`}`;
 }
 function go(p) {
   document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-" + p));
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.p === p));
   window.scrollTo(0, 0);
   topSub();
-  if (p === "workspace") { wsRender(); wsRefresh(); }
+  if (p === "workspace" || p === "approvals") { wsRender(); wsRefresh(); }
   if (p === "rules") loadRules();
 }
 $("nav").addEventListener("click", e => { const a = e.target.closest("a"); if (a) go(a.dataset.p); });
@@ -840,10 +1009,10 @@ function openNews(i) {
 
 function renderHome() {
   $("hello").textContent = `안녕하세요${S.user ? ", " + S.user + "님" : ""}! 👋`;
-  setAvatar($("meAv"), S.user, S.photo);
-  setAvatar($("setAv"), S.user, S.photo); $("setName").textContent = S.user || "사용자";
+  setAvatar($("meAv"), S.user, S.photo, S.icon);
+  setAvatar($("setAv"), S.user, S.photo, S.icon); $("setName").textContent = S.user || "사용자";
   $("meName").textContent = (S.user || "사용자") + "님"; $("meVer").textContent = (S.team ? (S.team.name || "팀") : "개인") + " · 팀 AI 키트 " + (S.version || "미설치"); topSub();
-  renderTeam();
+  renderTeam(); renderTeamPage(); ctxRender();
   bellBadge();
   if (!S.profileSet && !window._profAsked) { window._profAsked = true; openProfile(true); }
   // 지금 버전은 오른쪽 위 프로필 아래에 늘 보이므로, 한 줄 알림은 새 버전이 나왔을 때만 띄운다
@@ -1192,11 +1361,67 @@ async function loadRules() {
     $("rulesTeamWrap").style.display = r.team ? "" : "none";
     if (r.team) $("rulesTeam").innerHTML = mdToHtml(r.team);
   } catch (e) { $("rulesPrinciples").textContent = "불러오지 못했어요: " + e.message; }
+  prInit();
+}
+/* 프로젝트 설명·규칙: 고른 프로젝트의 AGENTS.md(없으면 CLAUDE.md)를 보여 주고, 없으면 kit init 으로 초안 생성, kit rule 로 한 줄 추가 */
+function prInit() {
+  const sel = $("prDir"), cur = localStorage.getItem("prDir") || localStorage.getItem("chatDir") || ((S && S.projects || [])[0] || {}).path || "";
+  const list = (S && S.projects || []).map(p => p.path); if (cur && !list.includes(cur)) list.unshift(cur);
+  sel.innerHTML = list.map(p => `<option value="${esc(p)}">${esc(((S.projects || []).find(x => x.path === p) || {}).name || p.split(/[\\/]/).pop())} · ${esc(p)}</option>`).join("") || `<option value="">프로젝트 없음 · 폴더를 골라 주세요</option>`;
+  sel.value = cur; if (cur) prLoad(cur);
+}
+async function prPick(btn) {
+  btn.disabled = true;
+  try { const r = await api("/api/pick-folder", {}); if (r.code !== 0) toast("⚠️ 폴더 고르기", r.output); else if (r.path) { localStorage.setItem("prDir", r.path); prInit(); } }
+  catch (e) { toast("⚠️ 폴더 고르기", e.message); } finally { btn.disabled = false; }
+}
+/* 프로젝트 설명 = 첫 제목 아래 첫 문단 (kit init 초안과 손으로 쓴 AGENTS.md 모두 그 자리에 둔다) */
+function prDesc(md) {
+  const lines = md.split(/\r?\n/); let i = lines.findIndex(l => /^#\s/.test(l)), out = [];
+  for (i = i + 1; i > 0 && i < lines.length; i++) { const l = lines[i].trim(); if (/^#/.test(l) || /^[|`]/.test(l) || (out.length && !l)) break; if (l && !/^>/.test(l)) out.push(l); }
+  return out.join(" ");
+}
+async function prLoad(dir) {
+  localStorage.setItem("prDir", dir); const body = $("prBody");
+  body.innerHTML = `<div class="empty">불러오는 중…</div>`;
+  try {
+    const r = await api("/api/project-rules", {dir});
+    if (r.code !== 0) { body.innerHTML = `<div class="empty">${esc(r.output)}</div>`; return; }
+    $("prFile").textContent = r.file || "AGENTS.md 없음"; $("prInitBtn").hidden = !!r.file;
+    if (!r.file) { body.innerHTML = `<div class="empty">이 프로젝트에는 AI 작업 지침(AGENTS.md)이 없어요. <b>초안 생성</b>을 누르면 폴더를 훑어 구성·실행·규칙 초안을 보여 주고, 확인한 뒤에 파일로 만들어요.</div>`; return; }
+    const d = prDesc(r.text);
+    body.innerHTML = (d ? `<div class="pr-desc"><b>프로젝트 설명</b>${esc(d)}</div>` : `<div class="pr-desc"><b>프로젝트 설명</b><span class="mut">첫 제목 아래에 한두 줄로 적으면 여기에 보여요</span></div>`) + mdToHtml(r.text);
+  } catch (e) { body.innerHTML = `<div class="empty">불러오지 못했어요: ${esc(e.message)}</div>`; }
+}
+async function prDraft(btn) {
+  const dir = $("prDir").value; if (!dir) { toast("⚠️ 초안 생성", "프로젝트 폴더를 먼저 골라 주세요"); return; }
+  btn.disabled = true; $("prBody").innerHTML = `<div class="empty">폴더를 읽고 초안을 만드는 중…</div>`;
+  try {
+    const r = await api("/api/project-init", {dir});
+    if (r.code !== 0) { $("prBody").innerHTML = `<div class="empty">${esc(r.output)}</div>`; return; }
+    $("prBody").innerHTML = `<div class="mut" style="margin-bottom:8px">아직 파일을 만들지 않았어요. 내용을 보고 <b>AGENTS.md 만들기</b>를 누르세요. 만든 뒤에도 고칠 수 있어요.</div><div class="pr-draft">${esc(r.output)}</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button onclick="prLoad($('prDir').value)">취소</button><button class="primary" onclick="prDraftWrite(this)">AGENTS.md 만들기</button></div>`;
+  } catch (e) { $("prBody").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } finally { btn.disabled = false; }
+}
+async function prDraftWrite(btn) {
+  btn.disabled = true;
+  try { const r = await api("/api/project-init", {dir: $("prDir").value, write: "1"}); toast(r.code === 0 ? "📝 초안 생성" : "⚠️ 초안 생성", (r.output || "").split("\n").filter(Boolean).slice(-2).join(" ")); prLoad($("prDir").value); }
+  catch (e) { toast("⚠️ 초안 생성", e.message); btn.disabled = false; }
+}
+function prAddOpen() { const a = $("prAdd"); a.hidden = !a.hidden; if (!a.hidden) $("prRule").focus(); }
+async function prAdd(btn, dry) {
+  const dir = $("prDir").value, rule = $("prRule").value.trim(); if (!dir || !rule) { $("prAddMsg").textContent = !dir ? "프로젝트 폴더를 먼저 골라 주세요" : "규칙 한 줄을 적어 주세요"; return; }
+  btn.disabled = true;
+  try {
+    const r = await api("/api/project-rule", {dir, rule, why: $("prWhy").value.trim(), dry: dry ? "1" : ""});
+    $("prAddMsg").textContent = (r.output || "").split("\n")[0];
+    if (r.code === 0 && !dry) { $("prRule").value = ""; $("prWhy").value = ""; prLoad(dir); }
+  } catch (e) { $("prAddMsg").textContent = e.message; } finally { btn.disabled = false; }
 }
 
 /* ---- 워크스페이스: 세션 카드(대화 + 실행 로그 + 승인)와 업무 설정 창 ----
    단계 경계와 승인은 서버(WorkspaceRunner)가 지킨다. 화면은 버튼을 보내고 1초마다 상태와 새 로그를 받아 온다 */
-const WS = { sel: new Set(), prev: {}, list: [], logs: {}, next: {}, sig: {}, layout: localStorage.getItem("wsLayout") || "grid", draft: null, tab: "settings", loaded: false, busy: false, focusBefore: null };
+const WS = { sel: new Set(), prev: {}, list: [], logs: {}, next: {}, sig: {}, layout: localStorage.getItem("wsLayout") || "grid", draft: null, tab: "settings", loaded: false, busy: false, focusBefore: null, filter: "", page: 0, max: null };
 const WS_STATUS = {idle: "대화", ready: "실행 대기", running: "실행 중", waiting: "승인 대기", failed: "실패", stopped: "중단", complete: "완료"};
 const WS_MODES = {custom: "지정된 Step 완료 후 승인", all: "모든 Step 완료 후 승인", end: "최종 Step 완료 후 승인", none: "승인 없이 자동 진행"};
 const WS_PERM = {read: "읽기만", edit: "파일 수정 허용", test: "파일 수정·테스트 실행 허용"};
@@ -1244,8 +1469,9 @@ async function wsNotifyToggle() {
 function wsBellRender() { const b = $("wsBell"); if (!b) return; const on = wsNotifyOn(); b.classList.toggle("on", on); b.textContent = on ? "🔔" : "🔕"; b.setAttribute("aria-label", on ? "PC 알림 끄기" : "PC 알림 켜기"); }
 /** 승인 대기 수: 왼쪽 메뉴 배지와 탭 제목에 보인다 (다른 화면에 있어도 알 수 있게) */
 function wsBadge() {
-  const n = WS.list.filter(s => s.status === "waiting").length, b = $("wsNavBadge");
+  const n = WS.list.filter(s => s.status === "waiting").length, b = $("wsNavBadge"), a = $("apNavBadge"), me = WS.list.filter(wsNeedsMe).length;
   if (b) b.textContent = n ? String(n) : "";
+  if (a) a.textContent = me ? String(me) : "";
   document.title = (n ? `(${n}) ` : "") + "AI Kit";
 }
 function wsLine(e) {
@@ -1269,7 +1495,7 @@ function wsLine(e) {
 const wsLines = s => (WS.logs[s.config.id] || []).map(wsLine).join("");
 function wsActions(s) {
   const id = jsq(s.config.id), b = (a, label, cls) => `<button class="${cls || ""}" onclick="wsAct(${id}, '${a}', {}, this)">${label}</button>`;
-  return (wsNeedsMe(s) ? `<button onclick="$('wsInbox').scrollIntoView({behavior:'smooth',block:'center'})" title="요약을 보고 승인·수정 요청">결과 검토</button>` : "")
+  return (wsNeedsMe(s) ? `<button onclick="apGo(${id})" title="개인 승인에서 요약을 보고 승인·수정 요청">결과 검토</button>` : "")
     + (s.worktree ? `<button onclick="wsOpen(${id}, 'changes')">변경사항</button>` : "") + wsMainAction(s, b);
 }
 function wsMainAction(s, b) {
@@ -1324,14 +1550,26 @@ function wsCard(s, n) {
     <div class="session-head" role="button" tabindex="0" aria-label="${esc(c.task)} 설정" onclick="wsOpen(${q})" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();wsOpen(${q})}">
       <input type="checkbox" class="ws-pick" id="wsk-${id}" aria-label="${esc(c.task)} 선택" ${WS.sel.has(id) ? "checked" : ""} onclick="event.stopPropagation()" onchange="wsPick(${q}, this.checked)">
       <div><div class="session-id">SESSION ${String(n + 1).padStart(2, "0")}</div><h2>${esc(c.task)}</h2><div class="meta"><span id="wsm-${id}">${wsMeta(s)}</span><span id="wsx-${id}"></span></div></div>
-      <span id="wsq-${id}"></span><button class="icon-btn" aria-label="Task 설정" onclick="event.stopPropagation();wsOpen(${q})">⚙</button></div>
-    <div class="state"><span class="status" id="wss-${id}"></span><span id="wsn-${id}"></span></div>
+      <span id="wsq-${id}"></span><button class="icon-btn" aria-label="Task 설정" onclick="event.stopPropagation();wsOpen(${q})">⚙</button><button class="icon-btn" id="wsmx-${id}" aria-label="크게 보기" title="크게 보기 (Esc로 닫기)" onclick="event.stopPropagation();wsMax(${q})">⤢</button></div>
+    <div class="state"><span class="status" id="wss-${id}"></span><span><span class="ws-time" id="wse-${id}"></span> <span id="wsn-${id}"></span></span></div>
     <div class="bar" id="wsp-${id}"><span></span></div>
     <div class="term" id="wst-${id}" aria-label="터미널"><div class="term-title"><span class="dot"></span><span class="dot"></span><span class="dot"></span> ${wsAgent(c)} · ${esc(folder || "-")} · ${esc(WS_PERM[c.permission] || c.permission)}</div><div id="wsl-${id}" role="log"></div><div class="prompt">$ <textarea id="wsi-${id}" rows="1" aria-label="지시 입력"></textarea></div></div>
     <div class="foot"><span class="current" id="wsc-${id}"></span><span id="wsa-${id}"></span></div></article>`;
 }
+/* 걸린 시간·남은 시간: 서버가 주는 단계별 걸린 시간(stepMs) 평균으로 어림한다. 기록이 없으면 경과 시간만 */
+const wsDur = ms => { const sec = Math.max(0, Math.round(ms / 1000)); return sec < 60 ? sec + "초" : Math.round(sec / 60) + "분"; };
+function wsTime(s) {
+  const ms = s.stepMs || [], avg = ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length : 0, left = Math.max(0, (s.total || 0) - (s.done || 0));
+  if (s.status === "running" && s.runStart) {
+    const el = Date.now() - s.runStart, rest = avg && s.total ? avg * left - el : 0;
+    return "경과 " + wsDur(el) + (avg && s.total ? " · 남은 약 " + (rest > 0 ? wsDur(rest) : "곧 끝나요") : "");
+  }
+  if (avg && left && ["ready", "waiting", "stopped", "failed"].includes(s.status)) return "남은 약 " + wsDur(avg * left) + " (단계 평균 " + wsDur(avg) + ")";
+  return "";
+}
 function wsUpdate(s) {
   const id = s.config.id, sig = s.status + "|" + (WS.logs[id] || []).length;
+  const tm = $("wse-" + id); if (tm) { const t = wsTime(s); tm.textContent = t ? t + " ·" : ""; }
   if (WS.sig[id] !== sig) {
     const term = $("wst-" + id), atBottom = term.scrollHeight - term.scrollTop - term.clientHeight < 40;
     $("wsl-" + id).innerHTML = wsLines(s); if (atBottom || !WS.sig[id]) term.scrollTop = term.scrollHeight; WS.sig[id] = sig;
@@ -1340,11 +1578,11 @@ function wsUpdate(s) {
   if (card.dataset.h === head) return;   // 바뀐 게 없으면 버튼을 다시 그리지 않는다 (누르는 중인 버튼이 사라지지 않게)
   card.dataset.h = head; $("wsm-" + id).innerHTML = wsMeta(s);
   const st = $("wss-" + id); st.className = "status " + s.status; st.textContent = WS_STATUS[s.status] || s.status;
-  $("wsn-" + id).textContent = s.total ? `${s.done}/${s.total} Steps` : "대화";
+  $("wsn-" + id).textContent = s.total ? `${s.done}/${s.total} Steps · ${Math.round(s.done / s.total * 100)}%` : "대화";
   const p = $("wsp-" + id); p.className = "bar " + s.status; p.firstChild.style.width = (s.total ? Math.round(s.done / s.total * 100) : 0) + "%";
   $("wsc-" + id).textContent = s.current || ""; $("wsc-" + id).title = s.current || "";
   const inp = $("wsi-" + id); inp.disabled = s.status === "running";
-  inp.placeholder = s.status === "running" ? "working…" : s.status === "waiting" ? "수정 요청을 입력하면 이 Step을 다시 실행해요" : "지시 입력 (Enter)";
+  inp.placeholder = s.status === "running" ? "working…" : s.status === "waiting" ? "수정 요청을 입력하면 이 Step을 다시 실행해요" : s.status === "complete" ? "다음 할 일을 적으면 이 세션에서 이어서 해요 (Enter)" : "지시 입력 (Enter)";
   $("wsa-" + id).innerHTML = wsActions(s);
   $("wsq-" + id).innerHTML = wsStartable(s) ? `<button class="icon-btn ws-play" aria-label="${esc(s.config.task)} 바로 시작" title="바로 시작" onclick="event.stopPropagation();wsAct(${jsq(id)}, 'start', {}, this)">▶</button>` : "";
 }
@@ -1398,35 +1636,72 @@ async function wsStartMany(ids, btn) {
 const wsRulesLeft = s => ((s.summary && s.summary.rules) || []).filter(r => !(s.allow || []).includes(r));
 const wsNeedsMe = s => s.status === "waiting" || (["failed", "stopped", "idle", "ready", "complete"].includes(s.status) && wsRulesLeft(s).length > 0 && s.config.agent === "claude");
 function wsInboxRender() {
-  const box = $("wsInbox"); if (!box) return;
+  const list = WS.list.filter(wsNeedsMe), bar = $("wsWaitBar");
+  if (bar) bar.innerHTML = list.length ? `<span>⏸ 나를 기다리는 세션 <b>${list.length}</b>개</span><span class="mut" style="color:inherit">개인 승인에서 요약을 보고 승인하거나 고칠 점을 적어요 →</span>` : "";
+  apRender();
+}
+/* 개인 승인: 나를 기다리는 세션(승인 대기, 막힌 명령이 있는 세션)을 하나씩 골라 읽기 쉽게 검토한다 */
+function apGo(id) { WS.ap = id; go("approvals"); }
+const apBase = f => String(f || "").split(/[\\/]/).pop();
+function apCompare(s) {
+  const m = s.summary || {}, ai = (m.files || []).map(apBase), git = m.gitFiles ? m.gitFiles.map(apBase) : null;
+  const extra = git ? git.filter(f => !ai.includes(f)) : [], miss = git ? ai.filter(f => !git.includes(f)) : [];
+  const scope = m.gitScope === "step" ? "이 단계에서 바뀐 파일" : "커밋 안 된 변경";
+  const rows = [
+    ["바꾼 파일", ai.length ? `${ai.length}개 · ${ai.slice(0, 4).map(esc).join(", ")}${ai.length > 4 ? " 외" : ""}` : "없음",
+      git ? `${scope} ${git.length}개${git.length ? " · " + git.slice(0, 4).map(esc).join(", ") + (git.length > 4 ? " 외" : "") : ""}` : "git으로 확인 못 함",
+      !git ? "" : (extra.length || miss.length) ? "warn" : "ok"],
+    ["테스트", m.tests ? `${m.tests}번 실행 · 마지막 ${m.testOk ? "통과" : "실패"}로 보임` : "돌리지 않음", "키트가 직접 실행하지는 않아요", m.tests ? (m.testOk ? "" : "warn") : "warn"],
+    ["걸린 시간", "", m.ms ? wsDur(m.ms) + (m.cost != null ? ` · API 환산 $${Number(m.cost).toFixed(3)}` : m.tokens ? ` · 토큰 ${Number(m.tokens).toLocaleString()}` : "") : "-", ""]];
+  const risks = [];
+  if (extra.length) risks.push(`AI가 말하지 않았는데 바뀐 파일: ${extra.slice(0, 5).map(esc).join(", ")}${extra.length > 5 ? " 외" : ""}`);
+  if (miss.length && git) risks.push(`AI는 고쳤다고 했지만 git에 변경이 없는 파일: ${miss.slice(0, 5).map(esc).join(", ")}`);
+  if (!m.tests && ai.length) risks.push("파일을 바꿨는데 테스트를 돌리지 않았어요");
+  if (m.tests && !m.testOk) risks.push("마지막 테스트가 실패로 보여요");
+  (m.denials || []).forEach(d => risks.push("막힌 작업: " + esc(d)));
+  return {rows, risks};
+}
+function apRender() {
+  const box = $("apList"), det = $("apDetail"); if (!box || !det) return;
   const list = WS.list.filter(wsNeedsMe);
-  const sig = list.map(s => s.config.id + s.status + s.done + (s.summary ? s.summary.at + s.summary.text : "") + (s.allow || []).length).join("|");
-  if (box.dataset.k === sig) return; box.dataset.k = sig;   // 바뀔 때만 다시 그린다 (입력 중인 수정 요청이 지워지지 않게)
-  const typed = {}; box.querySelectorAll("input[id^=wsr-]").forEach(el => typed[el.id] = el.value);
-  if (!list.length) { box.innerHTML = ""; return; }
-  box.innerHTML = `<div class="ib-head"><span>⏸ 나를 기다리는 세션 ${list.length}개</span><span class="mut" style="font-weight:400">요약을 보고 바로 승인하거나 고칠 점을 적어 다시 실행하세요</span></div>` + list.map(s => {
-    const id = s.config.id, q = jsq(id), sum = s.summary, rules = s.config.agent === "claude" ? wsRulesLeft(s) : [];
-    const cmd = r => r.slice(5, -1);
-    return `<div class="ib-row"><div class="ib-main"><b>${esc(wsNo(id))} · ${esc(s.config.task)}</b> <span class="mut">· ${esc(WS_STATUS[s.status] || s.status)}${s.current ? " · " + esc(s.current) : ""}</span>
-      ${sum ? `<div class="ib-sum">📋 ${esc(sum.text.replace(/^요약 · /, ""))}</div>` : ""}
-      ${(sum && sum.denials && sum.denials.length) ? `<div class="ib-sum" style="color:#9a3412">⛔ ${sum.denials.map(esc).join(" / ")}</div>` : ""}
-      ${rules.length ? `<div class="ib-rules">${rules.map(r => `<button onclick="wsAct(${q}, 'allow', {rule: ${jsq(r)}}, this)" title="이 세션에서만 이 명령을 그대로 허용하고 막혔던 곳부터 다시 해요">허용하고 다시 · <code>${esc(cmd(r))}</code></button>`).join("")}</div>` : ""}</div>
-      <div class="ib-act">${s.worktree ? `<button onclick="wsOpen(${q}, 'changes')">변경 보기</button>` : ""}<button onclick="document.getElementById('ws-${id}').scrollIntoView({behavior:'smooth',block:'center'})">로그</button>
-      ${s.status === "waiting" ? `<input id="wsr-${id}" placeholder="고칠 점 (Enter로 다시 실행)" aria-label="${esc(s.config.task)} 수정 요청" onkeydown="if(event.key==='Enter'&&!event.isComposing&&this.value.trim()){wsAct(${q}, 'revise', {message: this.value.trim()}, this)}"><button class="approve primary" onclick="wsAct(${q}, 'approve', {}, this)">승인 후 진행</button>` : ""}</div></div>`;
-  }).join("");
-  Object.keys(typed).forEach(k => { const el = $(k); if (el) el.value = typed[k]; });
+  if (!list.find(s => s.config.id === WS.ap)) WS.ap = list[0] ? list[0].config.id : null;
+  const s = wsFind(WS.ap);
+  const sig = WS.ap + "|" + list.map(x => x.config.id + x.status + x.done + (x.summary ? x.summary.at + x.summary.text : "") + (x.allow || []).length).join("|");
+  if (det.dataset.k === sig) return; det.dataset.k = sig;   // 바뀔 때만 다시 그린다 (입력 중인 수정 요청이 지워지지 않게)
+  const typed = $("apRevise") ? $("apRevise").value : "";
+  $("apStat").textContent = list.length ? `대기 ${list.length}건 · 내 AI 세션의 단계 승인 (팀 리뷰와는 따로예요)` : "내 AI 세션의 단계 승인 (팀 리뷰와는 따로예요)";
+  box.innerHTML = list.map(x => `<div class="ap-li ${x.config.id === WS.ap ? "on" : ""}" role="option" tabindex="0" aria-selected="${x.config.id === WS.ap}" onclick="WS.ap=${jsq(x.config.id)};apRender()" onkeydown="if(event.key==='Enter'){WS.ap=${jsq(x.config.id)};apRender()}"><b>${esc(x.config.task)}</b><span>${esc(wsAgent(x.config))} · ${x.total ? `Step ${x.done}/${x.total}` : "대화"} · ${esc(WS_STATUS[x.status] || x.status)}</span></div>`).join("")
+    || `<div class="empty" style="margin:12px">기다리는 세션이 없어요</div>`;
+  if (!s) { det.innerHTML = `<div class="empty" style="margin:18px">승인할 단계가 없어요. 세션이 승인을 기다리면 여기에 모여요.</div>`; return; }
+  const c = s.config, q = jsq(c.id), steps = c.steps || [], waiting = s.status === "waiting", cmp = apCompare(s);
+  const now = waiting ? s.done - 1 : -1, title = now >= 0 && steps[now] ? steps[now].title : (s.current || "");
+  const mark = k => k === "ok" ? `<span class="ap-ok">✓ 일치</span>` : k === "warn" ? `<span class="ap-warn-t">⚠ 확인</span>` : `<span class="mut">–</span>`;
+  const rules = c.agent === "claude" ? wsRulesLeft(s) : [];
+  det.innerHTML = `<div class="ap-top"><h2>${esc(c.task)}</h2><div class="mut">${esc(wsAgent(c))} · ${steps.length ? `Step ${s.done}/${steps.length}` : "대화"} · ${esc(WS_STATUS[s.status] || s.status)}${s.wtBranch ? " · " + esc(s.wtBranch) : ""}</div></div>
+    <div class="ap-body">
+      ${steps.length ? `<ol class="ap-track">${steps.map((x, i) => { const k = i === now ? "now" : i < s.done ? "ok" : ""; return `<li class="${k}"><i>${k === "ok" ? "✓" : k === "now" ? "⏸" : i + 1}</i><span>${esc(x.title)}</span></li>`; }).join("")}</ol>` : ""}
+      <div class="ap-lead"><span class="mut">${waiting ? "이번 단계" : "상태"}</span><div class="big">${waiting && now >= 0 ? `Step ${now + 1}: ` : ""}${esc(title || WS_STATUS[s.status] || "")}</div>${c.goal ? `<div class="mut">${esc(c.goal)}</div>` : ""}</div>
+      ${s.summary ? `<table class="ap-cmp"><thead><tr><th style="width:90px">항목</th><th>AI 보고</th><th>시스템 확인</th><th style="width:70px"></th></tr></thead><tbody>${cmp.rows.map(([a, b, d, k]) => `<tr><td><b>${a}</b></td><td>${b || '<span class="mut">-</span>'}</td><td>${d}</td><td>${mark(k)}</td></tr>`).join("")}</tbody></table>`
+        : `<div class="mut" style="margin-bottom:14px">이 단계의 요약이 아직 없어요. 로그에서 확인하세요.</div>`}
+      ${cmp.risks.length ? `<div class="ap-warn"><b>승인 전에 확인할 것</b><ul>${cmp.risks.map(r => `<li>${r}</li>`).join("")}</ul></div>` : (s.summary ? `<div class="mut" style="margin-bottom:14px">눈에 띄는 차이가 없어요</div>` : "")}
+      ${rules.length ? `<div class="ap-rules">${rules.map(r => `<button onclick="wsAct(${q}, 'allow', {rule: ${jsq(r)}}, this)" title="이 세션에서만 이 명령을 허용하고 막혔던 곳부터 다시 해요">허용하고 다시 · <code>${esc(r.slice(5, -1))}</code></button>`).join("")}</div>` : ""}
+      ${waiting ? `<div class="ap-next">${s.done < steps.length ? `승인하면 → <b>Step ${s.done + 1}: ${esc(steps[s.done].title)}</b>을 시작해요${wsTime(s) ? " · " + esc(wsTime(s)) : ""}` : "마지막 단계예요. 승인하면 이 세션이 완료돼요"}</div>` : ""}
+    </div>
+    <div class="ap-foot">${s.worktree ? `<button onclick="wsOpen(${q}, 'changes')">변경 보기</button>` : ""}<button onclick="wsOpen(${q}, 'preview')">미리보기</button><button onclick="go('workspace');WS.max=${q};wsRender()">로그</button>
+      ${waiting ? `<input id="apRevise" placeholder="고칠 점을 적고 Enter → 이 단계를 다시 실행" aria-label="수정 요청" onkeydown="if(event.key==='Enter'&&!event.isComposing&&this.value.trim()){wsAct(${q}, 'revise', {message: this.value.trim()}, this)}">
+        <button class="approve primary" onclick="wsAct(${q}, 'approve', {}, this)">승인 후 진행</button>` : ""}</div>`;
+  if (typed && $("apRevise")) $("apRevise").value = typed;
 }
 function wsRender() {
   const g = $("wsGrid"); if (!g) return;
   g.className = "grid" + (WS.layout === "list" ? " list" : "");
   $("wsGridBtn").classList.toggle("on", WS.layout === "grid"); $("wsListBtn").classList.toggle("on", WS.layout === "list");
   $("wsCount").textContent = WS.list.length;
+  $("wsWaitN").textContent = WS.list.filter(s => s.status === "waiting").length; $("wsDoneN").textContent = WS.list.filter(s => s.status === "complete").length;
+  $("wsFilter").value = WS.filter; $("p-workspace").classList.toggle("fit", WS.layout !== "list");
   $("wsProject").textContent = wsBase((WS.list.find(s => s.config.workingDirectory) || {config: {}}).config.workingDirectory) || "Workspace";
-  const cnt = st => WS.list.filter(s => s.status === st).length;
-  $("wsMetrics").innerHTML = [["전체", WS.list.length], ["실행 중", cnt("running")], ["승인 대기", cnt("waiting")], ["완료", cnt("complete")]]
-    .map(([k, v]) => k === "승인 대기" && v ? `<div class="metric click" role="button" tabindex="0" onclick="$('wsInbox').scrollIntoView({behavior:'smooth',block:'center'})">${k}<b>${v}</b></div>` : `<div class="metric">${k}<b>${v}</b></div>`).join("");
   wsInboxRender(); wsBellRender(); wsBadge();
-  if (!WS.list.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1">아직 세션이 없어요. <b>+ 새 세션</b>을 눌러 시작하세요.</div>`; g.dataset.k = ""; WS.sig = {}; return; }
+  if (!WS.list.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1">아직 세션이 없어요. <b>+ 새 세션</b>을 눌러 시작하세요.</div>`; g.dataset.k = ""; WS.sig = {}; $("wsPager").innerHTML = ""; return; }
   const want = WS.list.map(s => s.config.id + JSON.stringify(s.config)).join("\n");
   if (g.dataset.k !== want) {   // 설정이 바뀔 때만 카드를 새로 그린다 (입력 중인 지시가 지워지지 않게)
     const typed = {}; WS.list.forEach(s => { const el = $("wsi-" + s.config.id); if (el) typed[s.config.id] = el.value; });
@@ -1435,7 +1710,26 @@ function wsRender() {
     wsConflictsRender();
   }
   WS.list.forEach(wsUpdate);
+  wsPage();
   wsSelBar();
+}
+/* 거르기와 넘기기: 카드는 모두 그려 두고(실시간 갱신 유지) 보일 것만 남긴다. 2×2는 4개씩 */
+const wsMatch = s => !WS.filter || s.status === WS.filter || (WS.filter === "failed" && s.status === "stopped");
+function wsPage() {
+  const shown = WS.list.filter(wsMatch), per = WS.layout === "list" ? shown.length || 1 : 4, pages = Math.max(1, Math.ceil(shown.length / per));
+  if (WS.page >= pages) WS.page = pages - 1;
+  const vis = new Set(shown.slice(WS.page * per, WS.page * per + per).map(s => s.config.id));
+  WS.list.forEach(s => { const el = $("ws-" + s.config.id); if (!el) return;
+    el.hidden = !vis.has(s.config.id) && WS.max !== s.config.id;
+    el.classList.toggle("max", WS.max === s.config.id);
+    const b = $("wsmx-" + s.config.id); if (b) { b.textContent = WS.max === s.config.id ? "⤡" : "⤢"; b.setAttribute("aria-label", WS.max === s.config.id ? "원래 크기" : "크게 보기"); } });
+  const p = $("wsPager");
+  if (!shown.length) { p.innerHTML = `<span>이 상태의 세션이 없어요</span> <button onclick="WS.filter='';wsRender()">전체 보기</button>`; return; }
+  p.innerHTML = pages > 1 ? `<span>세션 전환</span>` + Array.from({length: pages}, (_, i) => `<button class="${i === WS.page ? "on" : ""}" onclick="WS.page=${i};wsRender()">${i * per + 1}~${Math.min(shown.length, i * per + per)}</button>`).join("") : "";
+}
+function wsMax(id) {
+  WS.max = WS.max === id ? null : id; wsPage();
+  const t = $("wst-" + id); if (t) t.scrollTop = t.scrollHeight;
 }
 function wsLayout(l) { WS.layout = l; localStorage.setItem("wsLayout", l); wsRender(); }
 async function wsAct(id, action, extra, btn) {
@@ -1454,6 +1748,7 @@ async function wsSend(id) {
 }
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("wsOverlay").hidden) { wsClose(); return; }
+  if (e.key === "Escape" && WS.max && $("wsTplOverlay").hidden) { wsMax(WS.max); return; }
   if (e.key === "Escape" && !$("wsTplOverlay").hidden) { wsTplClose(); return; }
   const t = e.target; if (!t || !t.id || !t.id.startsWith("wsi-") || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
   e.preventDefault(); wsSend(t.id.slice(4));
@@ -1713,7 +2008,7 @@ async function wsImport(btn) {
 function wsExportAll() { if (!WS.list.length) { toast("⚠️ 설정 내보내기", "내보낼 세션이 없어요"); return; } wsExport(WS.list.map(s => s.config), "ai-workspace-config.json"); }
 setInterval(async () => {
   if (WS.busy || TOKEN.startsWith("__")) return;
-  const on = !!document.querySelector("#p-workspace.on");
+  const on = !!document.querySelector("#p-workspace.on,#p-approvals.on");
   if (!on && !WS.list.some(s => s.status === "running")) return;
   WS.busy = true;
   try {

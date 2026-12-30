@@ -90,6 +90,8 @@ public final class WorkspaceRunner {
         public List<String> stepNotes = new ArrayList<String>();
         /** worktree 단계 체크포인트: {step, commit, at}. step 0은 worktree를 만든 시점 */
         public List<Map<String, Object>> checkpoints = new ArrayList<Map<String, Object>>();
+        /** 끝난 단계마다 걸린 시간(ms), 최근 것부터 최대 30개. 화면이 남은 시간을 어림한다 */
+        public List<Long> stepMs = new ArrayList<Long>();
         /** 사용량·연결 문제로 실패했을 때 자동으로 다시 할 시각(ms)과 횟수 */
         public Long retryAt;
         public int retries;
@@ -232,6 +234,8 @@ public final class WorkspaceRunner {
         v.put("allow", s.state.allow);
         v.put("checkpoints", s.state.checkpoints);
         v.put("retryAt", s.state.retryAt);
+        v.put("stepMs", s.state.stepMs);
+        v.put("runStart", "running".equals(s.state.status) && s.runStartMs > 0 ? s.runStartMs : null);
         return v;
     }
 
@@ -704,6 +708,12 @@ public final class WorkspaceRunner {
         }
         Map<String, Object> sum = summarize(s, result, cp);
         s.state.summary = sum;
+        if (ok && "step".equals(s.runKind) && sum.get("ms") instanceof Number) {
+            s.state.stepMs.add(0, ((Number) sum.get("ms")).longValue());
+            while (s.state.stepMs.size() > 30) {
+                s.state.stepMs.remove(s.state.stepMs.size() - 1);
+            }
+        }
         if ("chat".equals(s.runKind)) {
             if (!((List<?>) sum.get("rules")).isEmpty()) {
                 add(s, sum);

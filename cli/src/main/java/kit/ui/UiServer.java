@@ -230,7 +230,7 @@ public final class UiServer {
             if ("/api/profile".equals(path)) {
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 try {
-                    Profile.save(env, form.get("name"), form.get("photo"));
+                    Profile.save(env, form.get("name"), form.get("photo"), form.get("icon"));
                     res.put("code", 0);
                     res.put("output", "프로필을 저장했어요");
                 } catch (IllegalArgumentException e) {
@@ -305,6 +305,10 @@ public final class UiServer {
                 res.put("modeRules", env.contextModeSource() == null ? "" : readText(env.contextModeSource()));
                 res.put("team", env.hasTeamContext() ? readText(env.teamContextSource()) : "");
                 json(ex, 200, res);
+                return;
+            }
+            if (path.startsWith("/api/project-")) {   // Rules 화면의 프로젝트 규칙: 보기, 초안 생성(kit init), 규칙 한 줄 추가(kit rule)
+                json(ex, 200, projectApi(path.substring("/api/project-".length()), form));
                 return;
             }
             if (path.startsWith("/api/ws/")) {
@@ -509,6 +513,54 @@ public final class UiServer {
     }
 
     /** kit 명령을 같은 프로세스에서 실행하고 출력을 돌려준다 */
+    /** 프로젝트 규칙: rules(읽기) · init(초안 보기·만들기, 기존 파일은 덮어쓰지 않음) · rule(한 줄 추가, dry=1이면 미리보기) */
+    private Map<String, Object> projectApi(String op, Map<String, String> form) {
+        Map<String, Object> res = new LinkedHashMap<String, Object>();
+        String dirArg = form.get("dir");
+        Path dir = dirArg == null || dirArg.trim().isEmpty() ? null : Paths.get(dirArg.trim()).toAbsolutePath().normalize();
+        if (dir == null || !Files.isDirectory(dir)) {
+            res.put("code", 1);
+            res.put("output", "프로젝트 폴더를 찾지 못했어요: " + (dirArg == null ? "" : dirArg));
+            return res;
+        }
+        if ("rules".equals(op)) {
+            Path file = Files.isRegularFile(dir.resolve("AGENTS.md")) ? dir.resolve("AGENTS.md")
+                    : Files.isRegularFile(dir.resolve("CLAUDE.md")) ? dir.resolve("CLAUDE.md") : null;
+            res.put("code", 0);
+            res.put("file", file == null ? "" : file.getFileName().toString());
+            res.put("text", file == null ? "" : readText(file));
+            return res;
+        }
+        if ("init".equals(op)) {
+            List<String> args = new ArrayList<String>(java.util.Arrays.asList("init", "--dir", dir.toString()));
+            if (!"1".equals(form.get("write"))) {
+                args.add("--print");
+            }
+            return run(args);
+        }
+        if ("rule".equals(op)) {
+            String rule = form.get("rule");
+            if (rule == null || rule.trim().isEmpty()) {
+                res.put("code", 1);
+                res.put("output", "규칙 한 줄을 적어 주세요");
+                return res;
+            }
+            List<String> args = new ArrayList<String>(java.util.Arrays.asList("rule", "--add", rule.trim(), "--project", dir.toString()));
+            String why = form.get("why");
+            if (why != null && !why.trim().isEmpty()) {
+                args.add("--why");
+                args.add(why.trim());
+            }
+            if ("1".equals(form.get("dry"))) {
+                args.add("--dry-run");
+            }
+            return run(args);
+        }
+        res.put("code", 1);
+        res.put("output", "없는 기능이에요: " + op);
+        return res;
+    }
+
     private synchronized Map<String, Object> run(List<String> args) {
         List<String> all = new ArrayList<String>();
         all.add("--home");
