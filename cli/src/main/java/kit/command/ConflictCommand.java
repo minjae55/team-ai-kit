@@ -121,9 +121,9 @@ public class ConflictCommand extends Common implements Callable<Integer> {
         }
         lines(ReviewCommand.git(dir, "diff", "--name-only", "HEAD"), out);   // 커밋 안 한 변경
         for (String l : ReviewCommand.git(dir, "status", "--porcelain", "--untracked-files=no").split("\n")) {
-            if (l.length() > 3) {
-                String f = l.substring(3);
-                out.add(f.contains(" -> ") ? f.substring(f.indexOf(" -> ") + 4) : f);
+            String f = kit.core.Git.porcelainPath(l);
+            if (!f.isEmpty()) {
+                out.add(f);
             }
         }
         return out;

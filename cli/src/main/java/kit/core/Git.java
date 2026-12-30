@@ -110,4 +110,16 @@ public final class Git {
         }
         return new String(buf.toByteArray(), StandardCharsets.UTF_8);
     }
+
+    /**
+     * {@code git status --porcelain} 한 줄에서 파일 경로를 꺼낸다 (이름이 바뀐 것은 새 이름).
+     * 출력 전체를 trim 하면 첫 줄의 상태 칸 앞 공백(" M a.txt")이 사라져 자리로 자르면 첫 글자가 잘리므로, 상태 칸을 모양으로 떼어 낸다.
+     */
+    public static String porcelainPath(String line) {
+        if (line == null) {
+            return "";
+        }
+        String f = line.replaceFirst("^[ MTADRCU?!]{1,2} ", "").trim();
+        return f.contains(" -> ") ? f.substring(f.indexOf(" -> ") + 4) : f;
+    }
 }
