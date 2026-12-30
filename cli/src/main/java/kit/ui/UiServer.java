@@ -678,6 +678,15 @@ public final class UiServer {
                 case "create":
                     res.put("session", w.create(form.get("dir")));
                     break;
+                case "task":   // 태스크 보드의 새 태스크: 만들고 바로 시작
+                    res.put("session", w.task(form.get("dir"), form.get("title"), form.get("goal"), form.get("agent")));
+                    break;
+                case "task-start":
+                    res.put("session", w.startTask(id));
+                    break;
+                case "reviewed":
+                    res.put("session", w.reviewed(id));
+                    break;
                 case "save":
                     res.put("session", w.save(id, WorkspaceStore.JSON.readValue(String.valueOf(form.get("config")), WorkspaceRunner.Config.class)));
                     break;
