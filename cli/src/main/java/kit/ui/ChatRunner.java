@@ -61,7 +61,15 @@ public final class ChatRunner {
         List<String> allowed = new ArrayList<String>(Arrays.asList(
                 "Read", "Grep", "Glob", "Skill", "TodoWrite",
                 "Bash(bash " + skills + "/*)", "Bash(python3 " + skills + "/*)",
-                "Bash(git log *)", "Bash(git show *)", "Bash(git diff *)", "Bash(git status*)", "Bash(ls *)", "Bash(date *)"));
+                "Bash(git log *)", "Bash(git show *)", "Bash(git diff *)", "Bash(git status*)", "Bash(ls *)", "Bash(date *)",
+                "Bash(head *)", "Bash(tail *)", "Bash(wc *)"));
+        // 키트 안내(kit-assistant)가 부르는 읽기 전용 kit 명령. AI가 쓰는 경로 표기가 여러 가지라 모두 연다
+        String kitAbs = env.home().resolve(".kit").resolve("bin").resolve("kit").toString().replace('\\', '/');
+        for (String kit : Arrays.asList("kit", "kit.cmd", "~/.kit/bin/kit", "~/.kit/bin/kit.cmd", kitAbs, kitAbs + ".cmd")) {
+            for (String sub : Arrays.asList("notices", "status", "conflicts", "archive list")) {
+                allowed.add("Bash(" + kit + " " + sub + "*)");
+            }
+        }
         if ("edit".equals(mode) || "test".equals(mode)) {
             allowed.addAll(Arrays.asList("Edit", "Write", "NotebookEdit", "Bash(mkdir *)"));
         }
