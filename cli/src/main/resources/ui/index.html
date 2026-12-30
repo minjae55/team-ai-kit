@@ -189,10 +189,11 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .page{display:none}.page.on{display:block}
 
 /* 워크스페이스: AI Workspace 인수인계 시안(ai-workspace-preview.html)의 배치·크기·색을 그대로 쓴다 */
-#p-workspace .head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-#p-workspace .head h1{font-size:25px;letter-spacing:-.8px;margin:0 0 5px}
+#p-workspace .head{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+#p-workspace .head>div:first-child{flex:0 0 auto}
+#p-workspace .head h1{font-size:25px;letter-spacing:-.8px;margin:0 0 5px;white-space:nowrap}
 #p-workspace .head p{margin:0;color:var(--mut);font-size:12px}
-#p-workspace .head .actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#p-workspace .head .actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 #p-workspace .switch{display:flex;background:#e9edf3;padding:3px;border-radius:8px}
 #p-workspace .switch button{border:0;background:transparent;padding:6px 10px;font-size:12px;color:var(--mut)}
 #p-workspace .switch button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #1b24331a}
@@ -223,7 +224,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .term-title{display:flex;align-items:center;gap:5px;color:#82909a;font-size:10px;margin-bottom:8px}
 .term-title .dot{width:6px;height:6px;background:#697684;border-radius:50%}
 .term-line:last-child{color:#e4d0a0}
-.term-line.me{color:#86b89f}.term-line.tool{color:#82909a}.term-line.err{color:#e59a9a}.term-line.step{color:#e4d0a0}.term-line.ok{color:#86b89f}.term-line.info{color:#8a979e}.term-line.cost{color:#6c7882;font-size:11px}
+.term-line.me{color:#86b89f}.term-line.tool{color:#82909a}.term-line.err{color:#e59a9a}.term-line.step{color:#e4d0a0}.term-line.ok{color:#86b89f}.term-line.info{color:#8a979e}.term-line.cost{color:#6c7882;font-size:11px}.term-line.sum{color:#b9c6ce;font-size:11px;border-left:2px solid #4b5a63;padding-left:6px;margin:3px 0}
 .prompt{color:#86b89f;margin-top:7px;display:flex;gap:6px;align-items:flex-start}
 .prompt textarea{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#dfe7ea;font:inherit;resize:none;height:20px;padding:0}
 .prompt textarea::placeholder{color:#5f6b73}
@@ -233,6 +234,22 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 #p-workspace .foot button{padding:5px 9px;font-size:11px}
 #p-workspace .foot button.approve{color:#8c5915;border-color:#e9c98d;background:#fffaf0}
 #p-workspace .ws-alerts:empty{display:none}
+#p-workspace .ws-inbox:empty{display:none}
+#p-workspace .ws-inbox{background:#fff;border:1px solid #e4d0a0;border-radius:12px;margin:0 0 14px;overflow:hidden}
+#p-workspace .ib-head{background:#fdf6e7;padding:9px 14px;font-size:13px;font-weight:600;color:#6d4b12;display:flex;justify-content:space-between;align-items:center}
+#p-workspace .ib-row{display:flex;gap:14px;padding:11px 14px;border-top:1px solid var(--line);align-items:flex-start}
+#p-workspace .ib-main{flex:1;min-width:0;font-size:13px}
+#p-workspace .ib-main .mut{font-size:12px}
+#p-workspace .ib-sum{font-size:12px;color:#4b5563;margin-top:3px}
+#p-workspace .ib-rules{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#p-workspace .ib-rules button{font-size:11px;padding:3px 8px}
+#p-workspace .ib-rules code{font-size:11px;background:#f3f4f6;padding:0 4px;border-radius:4px}
+#p-workspace .ib-act{display:flex;gap:6px;align-items:center;flex-shrink:0}
+#p-workspace .ib-act input{width:190px;font-size:12px;padding:5px 8px}
+#p-workspace .metric.click{cursor:pointer}
+#p-workspace .ws-bell.on{background:#edf1fc;color:#324ca5;border-color:#c9d4f5}
+.nav-badge{display:inline-block;min-width:16px;padding:0 5px;margin-left:6px;border-radius:9px;background:#d97706;color:#fff;font-size:10px;line-height:16px;text-align:center;font-weight:700}
+.nav-badge:empty{display:none}
 #p-workspace .ws-alerts{display:flex;flex-direction:column;gap:6px;margin:-4px 0 14px}
 #p-workspace .ws-alert{background:#fffaf0;border:1px solid #e9c98d;color:#7a4f12;border-radius:9px;padding:9px 13px;font-size:12px;line-height:1.55}
 #p-workspace .ws-alert b{color:#5f3c0b}
@@ -264,6 +281,19 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .overlay .step-heading{display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px}
 .overlay .step-heading span{font-size:11px;color:var(--mut)}
 .overlay .step-row{display:grid;grid-template-columns:22px minmax(0,1fr) 24px auto;gap:7px;align-items:center;margin:7px 0}
+.overlay .perm-row{display:grid;grid-template-columns:22px minmax(0,1fr) 128px 150px 24px;gap:7px;align-items:center;margin:6px 0;font-size:12px}
+.overlay .perm-row select{border:1px solid #d9dee7;border-radius:7px;padding:6px 6px;font-size:12px;background:#fff;min-width:0}
+.overlay .perm-row .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.overlay .perm-head{color:var(--mut);font-size:11px}
+.overlay .radio-col{display:flex;flex-direction:column;gap:7px;font-size:13px}.overlay .radio-col label{display:flex;gap:8px;align-items:center;font-weight:400;color:var(--ink);margin:0;cursor:pointer}
+.overlay .radio-col input[type=radio]{width:16px;height:16px;flex:none;margin:0;padding:0;accent-color:var(--blue)}
+.overlay .tabs{overflow-x:auto}
+.overlay .pv-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.overlay .pv-list button.on{background:#edf1fc;border-color:#9fb3ec;color:#324ca5}
+.overlay .pv-frame{width:100%;height:440px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.overlay .pv-md{border:1px solid var(--line);border-radius:8px;padding:12px 16px;max-height:440px;overflow:auto;line-height:1.6}
+.overlay .pv-img{max-width:100%;max-height:440px;border:1px solid var(--line);border-radius:8px;display:block;margin:0 auto}
+.overlay .cp-row{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:12px}.overlay .cp-row span{flex:1}
+.overlay .tpl-row{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13px}.overlay .tpl-row>div{flex:1;min-width:0}
 .overlay .step-n{font-size:11px;text-align:center;color:var(--mut)}
 .overlay .step-row input[type=checkbox]{accent-color:var(--blue);justify-self:center;width:16px;height:16px}
 .overlay .step-actions{display:flex;gap:3px}
@@ -374,7 +404,7 @@ code{background:#eef0f4;border-radius:4px}
       <a data-p="home" class="on"><small>▦</small> Overview</a>
       <a data-p="library"><small>✧</small> Skills</a>
       <a data-p="rules"><small>◇</small> Rules</a>
-      <a data-p="workspace"><small>▤</small> Workspace</a>
+      <a data-p="workspace"><small>▤</small> Workspace<span class="nav-badge" id="wsNavBadge" title="승인 대기 세션"></span></a>
       <a data-p="activity"><small>◷</small> History</a>
       <a data-p="settings"><small>⚙</small> Settings</a>
     </nav>
@@ -434,8 +464,8 @@ code{background:#eef0f4;border-radius:4px}
     <section class="page" id="p-workspace">
       <div class="head"><div><h1>AI Workspace</h1><p><span id="wsProject">Workspace</span> · <span id="wsCount">0</span> Sessions · 실행 <span id="wsRun">0</span>/4</p></div>
         <div class="actions"><div class="switch" aria-label="화면 배치"><button id="wsGridBtn" onclick="wsLayout('grid')">2 × 2</button><button id="wsListBtn" onclick="wsLayout('list')">목록</button></div>
-          <button onclick="$('wsImportFile').click()">설정 가져오기</button><input type="file" id="wsImportFile" accept=".json,application/json" hidden onchange="wsImportPick(this)"><button onclick="wsExportAll()">설정 내보내기</button><button id="wsStartBtn" disabled onclick="wsStartMany(WS.sel.size ? [...WS.sel] : WS.list.filter(wsStartable).map(s => s.config.id), this)" title="카드 왼쪽 위를 체크하면 고른 세션만 시작해요">▶ 모두 시작</button><button onclick="wsIssues(this)" title="이 프로젝트의 GitHub에서 나한테 배정된 Issue로 세션을 만들어요">내 Issue</button><button onclick="wsCreate(this)">+ 새 세션</button></div></div>
-      <div class="metrics" id="wsMetrics"></div><div id="wsAlerts" class="ws-alerts" role="status"></div><div class="grid" id="wsGrid"></div>
+          <button onclick="$('wsImportFile').click()">설정 가져오기</button><input type="file" id="wsImportFile" accept=".json,application/json" hidden onchange="wsImportPick(this)"><button onclick="wsExportAll()">설정 내보내기</button><button id="wsStartBtn" disabled onclick="wsStartMany(WS.sel.size ? [...WS.sel] : WS.list.filter(wsStartable).map(s => s.config.id), this)" title="카드 왼쪽 위를 체크하면 고른 세션만 시작해요">▶ 모두 시작</button><button id="wsSendManyBtn" hidden onclick="wsSendMany(this)" title="체크한 세션에 같은 지시를 한 번에 보내요">✉ 선택에 지시</button><button id="wsStopManyBtn" hidden onclick="wsStopMany(this)">■ 선택 중단</button><button onclick="wsIssues(this)" title="이 프로젝트의 GitHub에서 나한테 배정된 Issue로 세션을 만들어요">내 Issue</button><button onclick="wsTplOpen()">+ 새 세션</button><button id="wsBell" class="icon-btn ws-bell" onclick="wsNotifyToggle()" title="PC 알림: 세션이 승인 대기·완료·실패가 되면 Windows 알림을 띄워요 (이 화면 탭이 열려 있을 때)" aria-label="PC 알림 켜기">🔔</button></div></div>
+      <div class="metrics" id="wsMetrics"></div><div id="wsInbox" class="ws-inbox" role="region" aria-label="승인 대기"></div><div id="wsAlerts" class="ws-alerts" role="status"></div><div class="grid" id="wsGrid"></div>
       <p class="demo-note">카드의 <b>▶</b>로 바로 시작하고, 위의 <b>모두 시작</b>은 실행 대기인 세션을 한 번에 시작해요(카드 왼쪽 위를 체크하면 고른 세션만). 세션 헤더나 ⚙를 누르면 Task 설정이 열리고, 터미널 맨 아래 <b>$</b> 줄에 지시를 입력해요. 동시에 4개까지 실행해요. 파일을 고치는 세션을 여러 개 돌릴 때는 ⚙에서 작업 방식을 <b>세션 전용 worktree</b>로 두면 세션마다 다른 폴더·브랜치에서 일하고, 같은 파일을 고치면 위에 알려 줘요.</p>
     </section>
 
@@ -483,11 +513,15 @@ code{background:#eef0f4;border-radius:4px}
   </main>
 </div>
 
+<div class="overlay" id="wsTplOverlay" hidden onclick="if(event.target===this)wsTplClose()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="wsTplTitle">
+  <div class="modal-header"><div><div class="session-id">AI WORKSPACE</div><h2 id="wsTplTitle">새 세션</h2></div><button class="icon-btn" onclick="wsTplClose()" aria-label="닫기">×</button></div>
+  <div class="modal-body" id="wsTplBody"></div>
+</section></div>
 <div class="overlay" id="wsOverlay" hidden onclick="if(event.target===this)wsClose()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="wsModalTitle">
   <div class="modal-header"><div><div class="session-id" id="wsModalId"></div><h2 id="wsModalTitle">Task 상세</h2></div><button class="icon-btn" onclick="wsClose()" aria-label="설정 닫기">×</button></div>
-  <div class="tabs"><button id="wsSettingsTab" onclick="wsTab('settings')">Task 설정</button><button id="wsLogsTab" onclick="wsTab('logs')">실행 로그</button><button id="wsChangesTab" onclick="wsTab('changes')" hidden>변경 사항</button></div>
+  <div class="tabs" role="tablist"><button id="wsTab-basic" onclick="wsTab('basic')">기본 설정</button><button id="wsTab-steps" onclick="wsTab('steps')">Task &amp; Step</button><button id="wsTab-perm" onclick="wsTab('perm')">권한 및 승인</button><button id="wsTab-logs" onclick="wsTab('logs')">실행 로그</button><button id="wsTab-changes" onclick="wsTab('changes')" hidden>변경 사항</button><button id="wsTab-preview" onclick="wsTab('preview')">미리보기</button></div>
   <div class="modal-body" id="wsModalBody"></div>
-  <div class="modal-footer"><button id="wsExportBtn" onclick="wsExport([wsDraftSync()], WS.draft.id + '.json')" title="이 세션 설정을 파일로 받아 팀원이 '설정 가져오기'로 같은 Task를 만들게 해요">JSON 내보내기</button><button id="wsDeleteBtn" class="danger" onclick="wsDelete()">세션 삭제</button><div class="spacer"></div><button onclick="wsClose()">취소</button><button class="primary" id="wsSaveBtn" onclick="wsSave(this)">설정 완료</button></div>
+  <div class="modal-footer"><button id="wsExportBtn" onclick="wsExport([wsDraftSync()], WS.draft.id + '.json')" title="이 세션 설정을 파일로 받아 팀원이 '설정 가져오기'로 같은 Task를 만들게 해요">JSON 내보내기</button><button onclick="wsTplSave(this)" title="지금 설정(폴더 제외)을 템플릿으로 저장해 다음에 바로 쓰거나 팀에 공유해요">템플릿으로 저장</button><button id="wsDeleteBtn" class="danger" onclick="wsDelete()">세션 삭제</button><div class="spacer"></div><button onclick="wsClose()">취소</button><button class="primary" id="wsSaveBtn" onclick="wsSave(this)">설정 완료</button></div>
 </section></div>
 <div id="modal" onclick="if(event.target===this)this.style.display='none'"><div class="card" id="modalBody"></div></div>
 <div id="toast" class="card" onclick="if(!event.target.closest('.x'))openNoti()" title="눌러서 자세히 보기"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><div id="toastTitle" style="font-weight:600"></div><div id="toastBody" class="sub" style="margin-top:4px;white-space:pre-line"></div><div class="mut" style="margin-top:6px;font-size:12px">오른쪽 위 🔔 알림에서 다시 볼 수 있어요</div></div><button class="x" title="닫기" onclick="$('toast').style.display='none'">×</button></div></div>
@@ -1162,7 +1196,7 @@ async function loadRules() {
 
 /* ---- 워크스페이스: 세션 카드(대화 + 실행 로그 + 승인)와 업무 설정 창 ----
    단계 경계와 승인은 서버(WorkspaceRunner)가 지킨다. 화면은 버튼을 보내고 1초마다 상태와 새 로그를 받아 온다 */
-const WS = { sel: new Set(), list: [], logs: {}, next: {}, sig: {}, layout: localStorage.getItem("wsLayout") || "grid", draft: null, tab: "settings", loaded: false, busy: false, focusBefore: null };
+const WS = { sel: new Set(), prev: {}, list: [], logs: {}, next: {}, sig: {}, layout: localStorage.getItem("wsLayout") || "grid", draft: null, tab: "settings", loaded: false, busy: false, focusBefore: null };
 const WS_STATUS = {idle: "대화", ready: "실행 대기", running: "실행 중", waiting: "승인 대기", failed: "실패", stopped: "중단", complete: "완료"};
 const WS_MODES = {custom: "지정된 Step 완료 후 승인", all: "모든 Step 완료 후 승인", end: "최종 Step 완료 후 승인", none: "승인 없이 자동 진행"};
 const WS_PERM = {read: "읽기만", edit: "파일 수정 허용", test: "파일 수정·테스트 실행 허용"};
@@ -1185,6 +1219,34 @@ async function wsPollOne(id) {
   log.push(...(s.events || [])); if (log.length > 1500) log.splice(0, log.length - 1500);
   WS.next[id] = s.next; delete s.events; delete s.next;
   const i = WS.list.findIndex(x => x.config.id === id); if (i >= 0) WS.list[i] = s; else WS.list.push(s);
+  const before = WS.prev[id]; WS.prev[id] = s.status;
+  if (before && before !== s.status && ["waiting", "complete", "failed"].includes(s.status)) wsNotify(s);
+  wsBadge();
+}
+/* PC 알림: 브라우저 알림(Windows 알림 센터)으로 띄운다. 127.0.0.1은 보안 출처라 허용을 받을 수 있다. 화면 탭이 열려 있어야 한다 */
+const wsNotifyOn = () => localStorage.getItem("wsNotify") === "1" && "Notification" in window && Notification.permission === "granted";
+function wsNotify(s) {
+  const what = {waiting: "승인 대기", complete: "모든 단계 완료", failed: "실패"}[s.status], sum = s.summary && s.summary.text ? "\n" + s.summary.text.replace(/^요약 · /, "") : "";
+  if (!wsNotifyOn()) return;
+  try {
+    const n = new Notification(`${what} · ${s.config.task}`, {body: (s.current || "") + sum, tag: "kit-ws-" + s.config.id});
+    n.onclick = () => { window.focus(); go("workspace"); n.close(); };
+  } catch (e) { /* 알림을 못 띄워도 화면은 그대로 */ }
+}
+async function wsNotifyToggle() {
+  if (!("Notification" in window)) { toast("⚠️ PC 알림", "이 브라우저는 알림을 지원하지 않아요"); return; }
+  if (wsNotifyOn()) { localStorage.setItem("wsNotify", "0"); wsBellRender(); toast("🔕 PC 알림", "껐어요"); return; }
+  const p = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+  if (p !== "granted") { toast("⚠️ PC 알림", "브라우저에서 알림이 막혀 있어요. 주소창 왼쪽 자물쇠 → 알림 허용 뒤 다시 누르세요"); return; }
+  localStorage.setItem("wsNotify", "1"); wsBellRender();
+  try { new Notification("PC 알림을 켰어요", {body: "세션이 승인 대기·완료·실패가 되면 여기로 알려 드려요"}); } catch (e) { /* 무시 */ }
+}
+function wsBellRender() { const b = $("wsBell"); if (!b) return; const on = wsNotifyOn(); b.classList.toggle("on", on); b.textContent = on ? "🔔" : "🔕"; b.setAttribute("aria-label", on ? "PC 알림 끄기" : "PC 알림 켜기"); }
+/** 승인 대기 수: 왼쪽 메뉴 배지와 탭 제목에 보인다 (다른 화면에 있어도 알 수 있게) */
+function wsBadge() {
+  const n = WS.list.filter(s => s.status === "waiting").length, b = $("wsNavBadge");
+  if (b) b.textContent = n ? String(n) : "";
+  document.title = (n ? `(${n}) ` : "") + "AI Kit";
 }
 function wsLine(e) {
   const t = esc(e.text || ""), L = (cls, txt) => `<div class="term-line ${cls}">${txt}</div>`;
@@ -1198,6 +1260,7 @@ function wsLine(e) {
     case "stepdone": case "approved": case "complete": return L("ok", "✔ " + t);
     case "approval": return L("step", "⏸ " + t);
     case "info": return L("info", t);
+    case "summary": return L("sum", "📋 " + t);
     case "result": { const d = e.denials || [];
       return L("cost", `${e.cost != null ? `${e.turns || 0}턴 · API 환산 $${e.cost.toFixed(3)}` : `토큰 ${Number(e.tokens || 0).toLocaleString()}`}${d.length ? ` · 막은 작업 ${d.length}개: ${d.map(esc).join(" / ")}` : ""}`); }
     default: return "";
@@ -1206,6 +1269,10 @@ function wsLine(e) {
 const wsLines = s => (WS.logs[s.config.id] || []).map(wsLine).join("");
 function wsActions(s) {
   const id = jsq(s.config.id), b = (a, label, cls) => `<button class="${cls || ""}" onclick="wsAct(${id}, '${a}', {}, this)">${label}</button>`;
+  return (wsNeedsMe(s) ? `<button onclick="$('wsInbox').scrollIntoView({behavior:'smooth',block:'center'})" title="요약을 보고 승인·수정 요청">결과 검토</button>` : "")
+    + (s.worktree ? `<button onclick="wsOpen(${id}, 'changes')">변경사항</button>` : "") + wsMainAction(s, b);
+}
+function wsMainAction(s, b) {
   switch (s.status) {
     case "ready": return b("start", "실행");
     case "running": return b("stop", "중단");
@@ -1292,6 +1359,26 @@ function wsSelBar() {
   const n = WS.sel.size, ready = WS.list.filter(wsStartable).length, b = $("wsStartBtn"); if (!b) return;
   b.disabled = !n && !ready; b.textContent = n ? `▶ 선택 시작 (${n})` : `▶ 모두 시작${ready ? " (" + ready + ")" : ""}`;
   b.className = n || ready ? "primary" : "";
+  const sm = $("wsSendManyBtn"), st = $("wsStopManyBtn");
+  if (sm) { sm.hidden = !n; st.hidden = !n || !WS.list.some(s => WS.sel.has(s.config.id) && s.status === "running"); }
+}
+/* 공통 지시: 체크한 세션에 같은 지시를 보낸다. 승인 대기 세션은 수정 요청이 되고, 실행 중인 세션은 건너뛴다 */
+async function wsSendMany(btn) {
+  const ids = [...WS.sel], msg = (prompt(`선택한 세션 ${ids.length}개에 보낼 지시 (승인 대기 세션은 수정 요청으로 다시 실행해요)`) || "").trim(); if (!msg) return;
+  btn.disabled = true; const ok = [], skip = [];
+  try {
+    for (const id of ids) { const s = wsFind(id); if (!s) continue;
+      if (s.status === "running") { skip.push(`${s.config.task}: 실행 중`); continue; }
+      const r = await api("/api/ws/send", {id, message: msg}); if (r.code === 0) ok.push(s.config.task); else skip.push(`${s.config.task}: ${r.output}`); }
+    WS.sel.clear(); await wsRefresh();
+    toast("✉ 공통 지시", [`${ok.length}개 세션에 보냈어요`, ...(skip.length ? ["건너뜀 · " + skip.join(" · ")] : [])].join("\n"));
+  } catch (e) { toast("⚠️ 공통 지시", e.message); } finally { btn.disabled = false; wsSelBar(); }
+}
+async function wsStopMany(btn) {
+  const ids = [...WS.sel].filter(id => (wsFind(id) || {}).status === "running"); if (!ids.length || !confirm(`실행 중인 세션 ${ids.length}개를 중단할까요?`)) return;
+  btn.disabled = true;
+  try { for (const id of ids) await api("/api/ws/stop", {id}); WS.sel.clear(); await wsRefresh(); toast("■ 선택 중단", `${ids.length}개를 중단했어요`); }
+  catch (e) { toast("⚠️ 선택 중단", e.message); } finally { btn.disabled = false; wsSelBar(); }
 }
 async function wsStartMany(ids, btn) {
   if (btn) btn.disabled = true;
@@ -1310,6 +1397,28 @@ async function wsStartMany(ids, btn) {
     toast(fail.length ? "⚠️ 세션 시작" : "▶ 세션 시작", [ok.length ? `${ok.length}개 시작했어요` : "시작한 세션이 없어요", ...fail, ...(skip.length ? ["건너뜀 · " + skip.join(" · ")] : [])].join("\n"));
   } catch (e) { toast("⚠️ 세션 시작", e.message); } finally { wsSelBar(); }
 }
+/* 승인 대기 모아 보기: 나를 기다리는 세션(승인 대기, 막힌 명령이 있는 실패·중단)을 한곳에서 요약을 보고 바로 승인·수정 요청·허용한다 */
+const wsRulesLeft = s => ((s.summary && s.summary.rules) || []).filter(r => !(s.allow || []).includes(r));
+const wsNeedsMe = s => s.status === "waiting" || (["failed", "stopped", "idle", "ready", "complete"].includes(s.status) && wsRulesLeft(s).length > 0 && s.config.agent === "claude");
+function wsInboxRender() {
+  const box = $("wsInbox"); if (!box) return;
+  const list = WS.list.filter(wsNeedsMe);
+  const sig = list.map(s => s.config.id + s.status + s.done + (s.summary ? s.summary.at + s.summary.text : "") + (s.allow || []).length).join("|");
+  if (box.dataset.k === sig) return; box.dataset.k = sig;   // 바뀔 때만 다시 그린다 (입력 중인 수정 요청이 지워지지 않게)
+  const typed = {}; box.querySelectorAll("input[id^=wsr-]").forEach(el => typed[el.id] = el.value);
+  if (!list.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="ib-head"><span>⏸ 나를 기다리는 세션 ${list.length}개</span><span class="mut" style="font-weight:400">요약을 보고 바로 승인하거나 고칠 점을 적어 다시 실행하세요</span></div>` + list.map(s => {
+    const id = s.config.id, q = jsq(id), sum = s.summary, rules = s.config.agent === "claude" ? wsRulesLeft(s) : [];
+    const cmd = r => r.slice(5, -1);
+    return `<div class="ib-row"><div class="ib-main"><b>${esc(wsNo(id))} · ${esc(s.config.task)}</b> <span class="mut">· ${esc(WS_STATUS[s.status] || s.status)}${s.current ? " · " + esc(s.current) : ""}</span>
+      ${sum ? `<div class="ib-sum">📋 ${esc(sum.text.replace(/^요약 · /, ""))}</div>` : ""}
+      ${(sum && sum.denials && sum.denials.length) ? `<div class="ib-sum" style="color:#9a3412">⛔ ${sum.denials.map(esc).join(" / ")}</div>` : ""}
+      ${rules.length ? `<div class="ib-rules">${rules.map(r => `<button onclick="wsAct(${q}, 'allow', {rule: ${jsq(r)}}, this)" title="이 세션에서만 이 명령을 그대로 허용하고 막혔던 곳부터 다시 해요">허용하고 다시 · <code>${esc(cmd(r))}</code></button>`).join("")}</div>` : ""}</div>
+      <div class="ib-act">${s.worktree ? `<button onclick="wsOpen(${q}, 'changes')">변경 보기</button>` : ""}<button onclick="document.getElementById('ws-${id}').scrollIntoView({behavior:'smooth',block:'center'})">로그</button>
+      ${s.status === "waiting" ? `<input id="wsr-${id}" placeholder="고칠 점 (Enter로 다시 실행)" aria-label="${esc(s.config.task)} 수정 요청" onkeydown="if(event.key==='Enter'&&!event.isComposing&&this.value.trim()){wsAct(${q}, 'revise', {message: this.value.trim()}, this)}"><button class="approve primary" onclick="wsAct(${q}, 'approve', {}, this)">승인 후 진행</button>` : ""}</div></div>`;
+  }).join("");
+  Object.keys(typed).forEach(k => { const el = $(k); if (el) el.value = typed[k]; });
+}
 function wsRender() {
   const g = $("wsGrid"); if (!g) return;
   g.className = "grid" + (WS.layout === "list" ? " list" : "");
@@ -1318,7 +1427,8 @@ function wsRender() {
   $("wsProject").textContent = wsBase((WS.list.find(s => s.config.workingDirectory) || {config: {}}).config.workingDirectory) || "Workspace";
   const cnt = st => WS.list.filter(s => s.status === st).length;
   $("wsMetrics").innerHTML = [["전체", WS.list.length], ["실행 중", cnt("running")], ["승인 대기", cnt("waiting")], ["완료", cnt("complete")]]
-    .map(([k, v]) => `<div class="metric">${k}<b>${v}</b></div>`).join("");
+    .map(([k, v]) => k === "승인 대기" && v ? `<div class="metric click" role="button" tabindex="0" onclick="$('wsInbox').scrollIntoView({behavior:'smooth',block:'center'})">${k}<b>${v}</b></div>` : `<div class="metric">${k}<b>${v}</b></div>`).join("");
+  wsInboxRender(); wsBellRender(); wsBadge();
   if (!WS.list.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1">아직 세션이 없어요. <b>+ 새 세션</b>을 눌러 시작하세요.</div>`; g.dataset.k = ""; WS.sig = {}; return; }
   const want = WS.list.map(s => s.config.id + JSON.stringify(s.config)).join("\n");
   if (g.dataset.k !== want) {   // 설정이 바뀔 때만 카드를 새로 그린다 (입력 중인 지시가 지워지지 않게)
@@ -1347,68 +1457,161 @@ async function wsSend(id) {
 }
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("wsOverlay").hidden) { wsClose(); return; }
+  if (e.key === "Escape" && !$("wsTplOverlay").hidden) { wsTplClose(); return; }
   const t = e.target; if (!t || !t.id || !t.id.startsWith("wsi-") || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
   e.preventDefault(); wsSend(t.id.slice(4));
 });
-async function wsCreate(btn) {
+async function wsCreate(btn, dirArg) {
   btn.disabled = true;
   try {
-    const dir = localStorage.getItem("chatDir") || ((S && S.projects || [])[0] || {}).path || "";
+    const dir = dirArg || localStorage.getItem("chatDir") || ((S && S.projects || [])[0] || {}).path || "";
     const r = await api("/api/ws/create", {dir}); if (r.code !== 0) { toast("⚠️ 새 세션", r.output); return; }
     await wsRefresh(); wsOpen(r.session.config.id);
   } catch (e) { toast("⚠️ 새 세션", e.message); } finally { btn.disabled = false; }
 }
 function wsOpen(id, tab) {
   const s = wsFind(id); if (!s) return;
-  WS.draft = JSON.parse(JSON.stringify(s.config)); WS.tab = tab || "settings"; WS.focusBefore = document.activeElement;
+  WS.draft = JSON.parse(JSON.stringify(s.config)); WS.tab = tab || "basic"; WS.focusBefore = document.activeElement;
   $("wsOverlay").hidden = false; wsModal(); const t = $("wsTask"); if (t) t.focus();
 }
 function wsClose() { WS.draft = null; $("wsOverlay").hidden = true; if (WS.focusBefore && WS.focusBefore.isConnected) WS.focusBefore.focus(); }
-function wsTab(which) { if (WS.tab === "settings") wsDraftSync(); WS.tab = which; wsModal(); }
-/** 창의 입력값을 초안에 옮긴다 (시안의 syncFields) */
+function wsTab(which) { wsDraftSync(); WS.tab = which; wsModal(); }
+const WS_EDIT_TABS = ["basic", "steps", "perm"];
+const WS_MODEL_HINT = {claude: ["opus", "sonnet", "haiku"], codex: [], gemini: []};
+/** 창의 입력값을 초안에 옮긴다. 탭마다 보이는 칸이 달라서 있는 칸만 읽는다 */
 function wsDraftSync() {
-  const d = WS.draft; if (!d || !$("wsTask")) return d;
-  d.task = $("wsTask").value.trim(); d.goal = $("wsGoal").value.trim(); d.agent = $("wsAgent").value;
-  if ($("wsBranch")) d.branch = $("wsBranch").value.trim(); else if ($("wsIso").value !== "worktree") d.branch = "";   // 원래 폴더 방식에서는 브랜치를 쓰지 않는다
-  d.workingDirectory = $("wsDir").value.trim(); d.permission = $("wsPerm").value; d.approvalMode = $("wsMode").value; d.isolation = $("wsIso").value; d.agent = $("wsAgent").value;
+  const d = WS.draft; if (!d) return d;
+  const val = id => $(id) ? $(id).value.trim() : null, set = (k, id) => { const v = val(id); if (v !== null) d[k] = v; };
+  set("task", "wsTask"); set("goal", "wsGoal"); set("agent", "wsAgent"); set("model", "wsModel"); set("workingDirectory", "wsDir"); set("isolation", "wsIso");
+  set("branch", "wsBranch"); set("baseBranch", "wsBase"); set("approvalMode", "wsMode");
+  const pr = document.querySelector("input[name=wsPerm]:checked"); if (pr) d.permission = pr.value;
+  if (d.isolation !== "worktree") { d.branch = ""; d.baseBranch = ""; }   // 원래 폴더 방식에서는 브랜치를 쓰지 않는다
   document.querySelectorAll("#wsStepList [data-step]").forEach(el => { d.steps[+el.dataset.step].title = el.value; });
-  if (d.approvalMode === "custom") document.querySelectorAll("#wsStepList [data-check]").forEach(el => { d.steps[+el.dataset.check].requiresApproval = el.checked; });
+  document.querySelectorAll("[data-sperm]").forEach(el => { d.steps[+el.dataset.sperm].permission = el.value; });
+  document.querySelectorAll("[data-sagent]").forEach(el => { d.steps[+el.dataset.sagent].agent = el.value; });
+  if (d.approvalMode === "custom") document.querySelectorAll("[data-check]").forEach(el => { d.steps[+el.dataset.check].requiresApproval = el.checked; });
   return d;
 }
 function wsModal() {
   const d = WS.draft, s = d && wsFind(d.id); if (!s) return;
+  d.steps.forEach(st => { st.permission = st.permission || ""; st.agent = st.agent || ""; });
   const custom = d.approvalMode === "custom", running = s.status === "running", opt = (o, v) => Object.entries(o).map(([k, t]) => `<option value="${k}" ${v === k ? "selected" : ""}>${t}</option>`).join("");
-  $("wsModalId").textContent = d.id.toUpperCase() + " / Task 상세"; $("wsExportBtn").hidden = !!d.issueNumber;   // Issue 세션은 GitHub Issue가 공유 원본 $("wsModalTitle").textContent = d.task || "Task 상세";
-  if (WS.tab === "changes" && !s.worktree) WS.tab = "settings";
-  $("wsSettingsTab").classList.toggle("on", WS.tab === "settings"); $("wsLogsTab").classList.toggle("on", WS.tab === "logs");
-  $("wsChangesTab").hidden = !s.worktree; $("wsChangesTab").classList.toggle("on", WS.tab === "changes");
-  if (WS.tab === "changes") { $("wsSaveBtn").hidden = true; $("wsDeleteBtn").disabled = running; wsChanges(); return; }
-  $("wsSaveBtn").hidden = WS.tab !== "settings"; $("wsSaveBtn").disabled = running; $("wsDeleteBtn").disabled = running;
+  $("wsModalId").textContent = d.id.toUpperCase() + " / 세션 설정"; $("wsExportBtn").hidden = !!d.issueNumber;   // Issue 세션은 GitHub Issue가 공유 원본 $("wsModalTitle").textContent = d.task || "세션 설정";
+  if (WS.tab === "changes" && !s.worktree) WS.tab = "basic";
+  ["basic", "steps", "perm", "logs", "changes", "preview"].forEach(t => $("wsTab-" + t).classList.toggle("on", WS.tab === t));
+  $("wsTab-changes").hidden = !s.worktree;
+  $("wsSaveBtn").hidden = !WS_EDIT_TABS.includes(WS.tab); $("wsSaveBtn").disabled = running; $("wsDeleteBtn").disabled = running;
+  if (WS.tab === "changes") { wsChanges(); return; }
+  if (WS.tab === "preview") { wsPreview(); return; }
   if (WS.tab === "logs") { $("wsModalBody").innerHTML = `<div class="term log-panel" role="log">${wsLines(s) || `<div class="term-line info">아직 로그가 없어요</div>`}</div><p class="hint">실행 로그는 이 PC의 <code>~/.kit/workspace</code>에만 저장되고, JSON 내보내기에는 들어가지 않아요.</p>`; return; }
-  const steps = d.steps.map((st, i) => `<div class="step-row"><span class="step-n">${String(i + 1).padStart(2, "0")}</span>
-      <input type="text" aria-label="Step ${i + 1} 제목" data-step="${i}" value="${esc(st.title)}">
-      <input type="checkbox" aria-label="Step ${i + 1} 승인 필요" data-check="${i}" ${wsGate(d, i) ? "checked" : ""} ${custom ? "" : "disabled"}>
-      <div class="step-actions"><button aria-label="위로" ${i ? "" : "disabled"} onclick="wsStepMove(${i},-1)">↑</button><button aria-label="아래로" ${i < d.steps.length - 1 ? "" : "disabled"} onclick="wsStepMove(${i},1)">↓</button><button aria-label="삭제" onclick="wsStepDel(${i})">×</button></div></div>`).join("");
-  $("wsModalBody").innerHTML = `
-    <div class="field"><label for="wsTask">Task 제목</label><input id="wsTask" maxlength="100" value="${esc(d.task)}" oninput="$('wsModalTitle').textContent=this.value||'Task 상세'"></div>
-    <div class="field"><label for="wsGoal">작업 목표</label><textarea id="wsGoal" rows="2" maxlength="2000">${esc(d.goal)}</textarea></div>
-    <div class="field"><label for="wsAgent">AI Agent</label><select id="wsAgent" onchange="wsDraftSync();wsModal()">${Object.entries(WS_AGENT).map(([k, n]) => { const have = !S || !S.agentsCli || S.agentsCli.some(a => a.id === k); return `<option value="${k}" ${d.agent === k ? "selected" : ""} ${have || d.agent === k ? "" : "disabled"}>${n}${have ? "" : " (이 PC에 없음)"}</option>`; }).join("")}</select></div>
+  const foot = `<p class="hint">${running ? "실행 중에는 저장할 수 없어요. 카드에서 중단한 뒤 바꾸세요." : s.done > 0 ? "실행 계획(Step·승인 방식·권한·폴더·단계별 도구)을 바꿔 저장하면 진행 상태가 처음으로 돌아가요. 제목·목표·모델만 바꾸면 그대로 유지해요." : ""}</p><div id="wsError" class="error" role="alert"></div>`;
+  const agentOpts = (v, withDefault) => (withDefault ? `<option value="" ${!v ? "selected" : ""}>세션 도구 (${esc(wsAgent(d))})</option>` : "") + Object.entries(WS_AGENT).map(([k, n]) => { const have = !S || !S.agentsCli || S.agentsCli.some(a => a.id === k); return `<option value="${k}" ${v === k ? "selected" : ""} ${have || v === k ? "" : "disabled"}>${n}${have ? "" : " (이 PC에 없음)"}</option>`; }).join("");
+  let body = "";
+  if (WS.tab === "basic") {
+    body = `
+    <div class="field"><label for="wsTask">세션 이름 (Task 제목)</label><input id="wsTask" maxlength="100" value="${esc(d.task)}" oninput="$('wsModalTitle').textContent=this.value||'세션 설정'"></div>
+    <div class="field"><label for="wsAgent">AI 도구</label><select id="wsAgent" onchange="wsDraftSync();wsModal()">${agentOpts(d.agent, false)}</select></div>
+    <div class="field"><label for="wsModel">모델</label><input id="wsModel" maxlength="80" list="wsModelList" placeholder="비우면 ${esc(wsAgent(d))} 기본 모델" value="${esc(d.model || "")}"><datalist id="wsModelList">${(WS_MODEL_HINT[d.agent] || []).map(m => `<option value="${m}">`).join("")}</datalist>
+      <div class="hint">${d.agent === "claude" ? "opus · sonnet · haiku 같은 별칭이나 전체 모델 이름을 적어요." : "그 도구가 받는 모델 이름을 그대로 적어요."} 단계마다 다른 도구를 쓰면 같은 이름을 모든 도구에 넘겨요.</div></div>
     ${d.issueNumber ? `<div class="field"><label>작업 위치</label><input type="hidden" id="wsDir" value="${esc(d.workingDirectory)}"><input type="hidden" id="wsIso" value="worktree"><div class="wt-box"><div>${wsGhChip(d.issueUrl, "Issue #" + d.issueNumber)} ${WS_BR}<b>${esc(s.wtBranch || d.branch)}</b> · 세션 전용 worktree<br><span class="hint">${esc(s.worktree || d.workingDirectory)}</span></div>${s.worktree ? `<button onclick="wsCleanup(this)" ${running ? "disabled" : ""}>worktree 정리</button>` : ""}</div><div class="hint">Issue로 만든 세션은 이 프로젝트의 전용 worktree와 브랜치에서 일해요. 원래 폴더와 다른 세션은 건드리지 않아요.</div></div>` : `
     <div class="field"><label for="wsDir">작업 폴더</label><div class="with-btn"><input id="wsDir" placeholder="프로젝트 폴더 전체 경로" value="${esc(d.workingDirectory)}" ${s.worktree ? "disabled" : ""}><button onclick="wsPickDir(this)" ${s.worktree ? "disabled" : ""}>폴더 고르기</button></div></div>
-    <div class="field"><label for="wsIso">작업 방식</label><select id="wsIso" onchange="wsDraftSync();wsModal()" ${s.worktree ? "disabled" : ""}>
-        <option value="shared" ${d.isolation !== "worktree" ? "selected" : ""}>원래 폴더에서 바로</option><option value="worktree" ${d.isolation === "worktree" ? "selected" : ""}>세션 전용 worktree (git 브랜치 분리)</option></select>
-      <div class="hint">${d.isolation === "worktree" ? `첫 실행 때 이 저장소의 git worktree를 키트 폴더(<code>~/.kit/workspace/worktrees</code>)에 만들고 브랜치 <b>${esc(d.branch || "kit/" + d.id)}</b>에서 일해요. 원래 폴더와 다른 세션은 건드리지 않아요.` : "작업 폴더에서 바로 일해요. 파일을 고치는 세션을 여러 개 함께 돌리면 서로 덮어쓸 수 있어요."}</div>
-      ${d.isolation === "worktree" && !s.worktree ? `<details class="hint" ${d.branch ? "open" : ""}><summary style="cursor:pointer">브랜치 이름 직접 정하기 (선택)</summary><input id="wsBranch" maxlength="120" style="margin-top:6px" placeholder="비우면 kit/${esc(d.id)}" value="${esc(d.branch)}" aria-label="작업 브랜치"></details>` : ""}
-      ${s.worktree ? `<div class="wt-box"><div>${WS_BR}<b>${esc(s.wtBranch)}</b><br><span class="hint">${esc(s.worktree)}</span></div><button onclick="wsCleanup(this)" ${running ? "disabled" : ""}>worktree 정리</button></div><div class="hint">정리하면 폴더만 지우고 브랜치는 남겨요. 커밋하지 않은 변경이 있으면 지우지 않아요. 작업 방식·폴더·브랜치는 정리한 뒤에 바꿀 수 있어요.</div>` : ""}</div>`}
-    <div class="field"><label for="wsPerm">AI 권한</label><select id="wsPerm">${opt(WS_PERM, d.permission)}</select><div class="hint ${d.agent !== "claude" ? "warn" : ""}">${WS_PERM_HINT[d.agent] || WS_PERM_HINT.claude}</div></div>
-    <div class="rule"></div>
-    <div class="field"><label for="wsMode">승인 방식</label><select id="wsMode" onchange="wsDraftSync();wsModal()">${opt(WS_MODES, d.approvalMode)}</select>
-      <div class="hint">${custom ? "체크한 Step이 끝난 뒤 다음 실행을 차단합니다." : "선택한 정책에 따라 승인 지점이 자동으로 설정됩니다."}</div>
-      ${d.approvalMode === "none" && d.permission !== "read" ? `<div class="hint warn">승인 없이 파일 수정까지 허용하면 실행할 때 한 번 더 확인해요.</div>` : ""}</div>
-    <div class="step-heading"><b class="step-label">세부 실행 단계</b><span>승인 · 순서 · 삭제</span></div><div id="wsStepList">${steps || `<p class="hint">Step이 없으면 터미널에서 대화만 하는 세션이에요.</p>`}</div>
-    <div class="add-row"><input id="wsNewStep" placeholder="새 Step 입력" aria-label="새 Step" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();wsStepAdd()}"><button onclick="wsStepAdd()">+ 추가</button></div>
-    <p class="hint">${running ? "실행 중에는 저장할 수 없어요. 카드에서 중단한 뒤 바꾸세요." : s.done > 0 ? "실행 계획(Step·승인 방식·권한·폴더)을 바꿔 저장하면 진행 상태가 처음으로 돌아가요. 제목·목표만 바꾸면 그대로 유지하고, 대화 맥락은 이어져요." : ""}</p>
-    <div id="wsError" class="error" role="alert"></div>`;
+    <div class="field"><label for="wsIso">작업 공간</label><select id="wsIso" onchange="wsDraftSync();wsModal()" ${s.worktree ? "disabled" : ""}>
+        <option value="worktree" ${d.isolation === "worktree" ? "selected" : ""}>세션 전용 worktree (git 브랜치 분리)</option><option value="shared" ${d.isolation !== "worktree" ? "selected" : ""}>기존 폴더에서 바로</option></select>
+      <div class="hint">${d.isolation === "worktree" ? `첫 실행 때 git worktree를 키트 폴더(<code>~/.kit/workspace/worktrees</code>)에 만들고 브랜치 <b>${esc(d.branch || "kit/" + d.id)}</b>에서 일해요. 단계가 끝날 때마다 그 브랜치에 체크포인트 커밋을 남겨 되돌릴 수 있어요.` : "작업 폴더에서 바로 일해요. 파일을 고치는 세션을 여러 개 함께 돌리면 서로 덮어쓸 수 있고, 체크포인트·되돌리기는 없어요."}</div>
+      ${d.isolation === "worktree" ? `<div class="field" style="margin-top:10px"><label for="wsBase">기준 브랜치</label><input id="wsBase" maxlength="120" placeholder="비우면 원래 폴더의 지금 브랜치(HEAD)에서 시작" value="${esc(d.baseBranch || "")}" ${s.worktree ? "disabled" : ""}></div>` : ""}
+      ${d.isolation === "worktree" && !s.worktree ? `<details class="hint" ${d.branch ? "open" : ""}><summary style="cursor:pointer">작업 브랜치 이름 직접 정하기 (선택)</summary><input id="wsBranch" maxlength="120" style="margin-top:6px" placeholder="비우면 kit/${esc(d.id)}" value="${esc(d.branch)}" aria-label="작업 브랜치"></details>` : ""}
+      ${s.worktree ? `<div class="wt-box"><div>${WS_BR}<b>${esc(s.wtBranch)}</b><br><span class="hint">${esc(s.worktree)}</span></div><button onclick="wsCleanup(this)" ${running ? "disabled" : ""}>worktree 정리</button></div><div class="hint">정리하면 폴더만 지우고 브랜치는 남겨요. 커밋하지 않은 변경이 있으면 지우지 않아요. 작업 공간·폴더·브랜치는 정리한 뒤에 바꿀 수 있어요.</div>` : ""}</div>`}`;
+  } else if (WS.tab === "steps") {
+    const steps = d.steps.map((st, i) => `<div class="step-row" style="grid-template-columns:22px minmax(0,1fr) auto"><span class="step-n">${String(i + 1).padStart(2, "0")}</span>
+      <input type="text" aria-label="Step ${i + 1} 제목" data-step="${i}" value="${esc(st.title)}">
+      <div class="step-actions"><button aria-label="위로" ${i ? "" : "disabled"} onclick="wsStepMove(${i},-1)">↑</button><button aria-label="아래로" ${i < d.steps.length - 1 ? "" : "disabled"} onclick="wsStepMove(${i},1)">↓</button><button aria-label="삭제" onclick="wsStepDel(${i})">×</button></div></div>`).join("");
+    body = `
+    <div class="field"><label for="wsTask">Task</label><input id="wsTask" maxlength="100" value="${esc(d.task)}" oninput="$('wsModalTitle').textContent=this.value||'세션 설정'"></div>
+    <div class="field"><label for="wsGoal">목표 (완료 기준)</label><textarea id="wsGoal" rows="2" maxlength="2000" placeholder="예) 동시 결제 요청 시 중복 승인 방지, 테스트 통과까지">${esc(d.goal)}</textarea><div class="hint">단계를 실행할 때마다 지시문에 함께 들어가요.</div></div>
+    <div class="step-heading"><b class="step-label">Steps</b><span>순서 · 삭제 (권한·도구·승인은 '권한 및 승인' 탭)</span></div><div id="wsStepList">${steps || `<p class="hint">Step이 없으면 터미널에서 대화만 하는 세션이에요.</p>`}</div>
+    <div class="add-row"><input id="wsNewStep" placeholder="새 Step 입력" aria-label="새 Step" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();wsStepAdd()}"><button onclick="wsStepAdd()">+ 추가</button></div>`;
+  } else {
+    const permOpts = v => `<option value="" ${!v ? "selected" : ""}>기본 (${esc(WS_PERM[d.permission])})</option>` + Object.entries(WS_PERM).map(([k, t]) => `<option value="${k}" ${v === k ? "selected" : ""}>${t}</option>`).join("");
+    const rows = d.steps.map((st, i) => `<div class="perm-row"><span class="step-n">${String(i + 1).padStart(2, "0")}</span><span class="t" title="${esc(st.title)}">${esc(st.title)}</span>
+      <select data-sperm="${i}" aria-label="Step ${i + 1} 권한">${permOpts(st.permission)}</select><select data-sagent="${i}" aria-label="Step ${i + 1} AI 도구">${agentOpts(st.agent, true)}</select>
+      <input type="checkbox" data-check="${i}" aria-label="Step ${i + 1} 끝나면 사람 승인" title="끝나면 사람 승인" ${wsGate(d, i) ? "checked" : ""} ${custom ? "" : "disabled"}></div>`).join("");
+    const usesOther = d.steps.some(st => st.agent && st.agent !== d.agent);
+    body = `
+    <div class="field"><label>기본 실행 권한</label><div class="radio-col">${Object.entries(WS_PERM).map(([k, t]) => `<label><input type="radio" name="wsPerm" value="${k}" ${d.permission === k ? "checked" : ""}> ${t}</label>`).join("")}</div>
+      <div class="hint ${d.agent !== "claude" || usesOther ? "warn" : ""}">${WS_PERM_HINT[d.agent] || WS_PERM_HINT.claude}${usesOther ? " · 다른 도구를 쓰는 단계는 그 도구의 권한 방식을 따라요." : ""}</div></div>
+    <div class="field"><label for="wsMode">기본 승인 방식</label><select id="wsMode" onchange="wsDraftSync();wsModal()">${opt(WS_MODES, d.approvalMode)}</select>
+      <div class="hint">${custom ? "아래에서 체크한 Step이 끝나면 사람 승인을 기다려요." : "선택한 방식대로 승인 지점이 정해져요. 단계마다 고르려면 '지정된 Step 완료 후 승인'을 고르세요."}</div>
+      ${d.approvalMode === "none" && d.steps.some((st, i) => (st.permission || d.permission) !== "read") ? `<div class="hint warn">승인 없이 파일 수정까지 허용하는 단계가 있으면 실행할 때 한 번 더 확인해요.</div>` : ""}</div>
+    <div class="step-heading"><b class="step-label">단계별 설정</b><span>권한 · AI 도구 · 승인</span></div>
+    ${d.steps.length ? `<div class="perm-row perm-head"><span></span><span>Step</span><span>권한</span><span>AI 도구</span><span>승인</span></div>${rows}` : `<p class="hint">Step이 없어요. 'Task &amp; Step' 탭에서 추가하세요.</p>`}
+    <p class="hint">예) 1단계 Claude로 설계(읽기만) → 2단계 Codex로 구현(파일 수정) → 3단계 Gemini로 리뷰(읽기만). 도구가 바뀌면 그 도구는 새 대화로 시작하고, 앞 단계 결과를 지시문에 넣어 넘겨요.</p>`;
+  }
+  $("wsModalBody").innerHTML = body + foot;
+}
+/* 미리보기 탭: AI가 만들거나 고친 HTML·이미지·Markdown을 본다.
+   HTML은 화면과 다른 포트(출처)의 미리보기 서버에서 sandbox iframe으로 연다 — 그 HTML의 스크립트가 화면 토큰·키트 API에 닿지 않게 */
+async function wsPreview(pick) {
+  const d = WS.draft, body = $("wsModalBody"); body.innerHTML = `<p class="hint">미리볼 파일을 찾는 중…</p>`;
+  let r; try { r = await api("/api/ws/preview", {id: d.id}); } catch (e) { r = {code: 1, output: e.message}; }
+  if (!WS.draft || WS.draft.id !== d.id || WS.tab !== "preview") return;
+  if (r.code !== 0) { body.innerHTML = `<div class="error">${esc(r.output)}</div>`; return; }
+  WS.pvBase = r.base; const files = r.files || [];
+  body.innerHTML = `<div class="pv-list" id="wsPvList">${files.map(f => `<button data-f="${esc(f)}" onclick="wsPvOpen(this.dataset.f)">${esc(f)}</button>`).join("") || `<span class="hint">이 세션이 바꾼 파일 중 미리볼 수 있는 것(HTML·이미지·Markdown·텍스트)이 아직 없어요.</span>`}</div>
+    <div class="with-btn" style="margin-bottom:10px"><input id="wsPvPath" placeholder="다른 파일: 작업 폴더 기준 경로 (예: docs/index.html)" style="flex:1;border:1px solid #d9dee7;border-radius:7px;padding:7px 9px" onkeydown="if(event.key==='Enter'&&this.value.trim())wsPvOpen(this.value.trim())"><button onclick="const v=$('wsPvPath').value.trim(); if(v) wsPvOpen(v)">열기</button></div>
+    <div id="wsPv"></div><p class="hint">HTML은 격리된 미리보기 주소에서 열려 키트 화면·API에 접근하지 못해요. 비밀값처럼 보이는 파일(.env 등)과 작업 폴더 밖 파일은 열지 않아요.</p>`;
+  const first = pick || files[0]; if (first) wsPvOpen(first);
+}
+async function wsPvOpen(path) {
+  const v = $("wsPv"); if (!v) return;
+  document.querySelectorAll("#wsPvList button").forEach(b => b.classList.toggle("on", b.dataset.f === path));
+  const ext = (path.split(".").pop() || "").toLowerCase(), url = WS.pvBase + path.split("/").map(encodeURIComponent).join("/");
+  const open = `<p class="hint" style="text-align:right;margin:4px 0"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">새 창으로 열기 ↗</a></p>`;
+  if (["html", "htm", "svg"].includes(ext)) { v.innerHTML = `<iframe class="pv-frame" sandbox="allow-scripts" referrerpolicy="no-referrer" src="${esc(url)}" title="${esc(path)} 미리보기"></iframe>` + open; return; }
+  if (["png", "jpg", "jpeg", "gif", "webp"].includes(ext)) { v.innerHTML = `<img class="pv-img" src="${esc(url)}" alt="${esc(path)}">` + open; return; }
+  v.innerHTML = `<p class="hint">읽는 중…</p>`;
+  try {
+    const r = await api("/api/ws/filetext", {id: WS.draft.id, path});
+    if (r.code !== 0) { v.innerHTML = `<div class="error">${esc(r.output)}</div>`; return; }
+    v.innerHTML = ["md", "markdown"].includes(ext) ? `<div class="pv-md">${mdToHtml(r.text)}</div>` : `<pre class="diff" style="max-height:440px">${esc(r.text)}</pre>`;
+  } catch (e) { v.innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+}
+/* 되돌리기: worktree 세션은 단계마다 남긴 체크포인트로 세션 브랜치를 되돌린다 (원래 폴더는 그대로) */
+async function wsRestore(step, btn) { const id = WS.draft.id; if (await wsAct(id, "restore", {step: String(step)}, btn)) { WS.draft = JSON.parse(JSON.stringify(wsFind(id).config)); wsModal(); toast("↩ 되돌리기", step ? `단계 ${step}이 끝난 상태로 되돌렸어요` : "처음 상태로 되돌렸어요"); } }
+const wsCheckpoints = s => (s.checkpoints || []).length ? `<div class="step-heading" style="margin-top:14px"><b class="step-label">체크포인트</b><span>단계가 끝날 때마다 세션 브랜치에 남겨요</span></div>`
+  + s.checkpoints.slice().reverse().map(c => `<div class="cp-row"><span>${c.step ? `단계 ${c.step} · ${esc((s.config.steps[c.step - 1] || {}).title || "")}` : "처음 (worktree를 만든 때)"} <span class="mut">· ${esc(c.at || "")} · ${c.step ? `파일 ${(c.files || []).length}개` : ""} <code>${esc(String(c.commit || "").slice(0, 7))}</code></span></span><button onclick="wsRestore(${c.step}, this)" ${s.status === "running" ? "disabled" : ""}>이 시점으로 되돌리기</button></div>`).join("") : "";
+/* 템플릿: + 새 세션에서 빈 세션 또는 내·팀 템플릿으로 만든다 */
+async function wsTplOpen() {
+  $("wsTplOverlay").hidden = false; const b = $("wsTplBody"), dir = localStorage.getItem("chatDir") || ((S && S.projects || [])[0] || {}).path || "";
+  b.innerHTML = `<p class="hint">템플릿을 읽는 중…</p>`;
+  let r; try { r = await api("/api/ws/templates", {}); } catch (e) { r = {code: 1, output: e.message}; }
+  const list = r.code === 0 ? r.templates || [] : [], row = t => `<div class="tpl-row"><div><b>${esc(t.name)}</b> <span class="xchip" style="margin:0">${t.source === "team" ? "팀" : "내 것"}</span><div class="hint" style="margin:2px 0 0">${esc(t.task)} · ${esc(WS_AGENT[t.agent] || t.agent)} · Step ${t.steps}개 · ${esc(WS_PERM[t.permission] || t.permission)}</div></div>
+      <button class="primary" data-n="${esc(t.name)}" data-s="${t.source}" onclick="wsTplUse(this)">이걸로 만들기</button>${t.source === "mine" ? `<button data-n="${esc(t.name)}" onclick="wsTplDel(this)" aria-label="${esc(t.name)} 템플릿 삭제">삭제</button>` : ""}</div>`;
+  b.innerHTML = `<div class="field"><label for="wsTplDir">작업 폴더</label><div class="with-btn"><input id="wsTplDir" value="${esc(dir)}" placeholder="프로젝트 폴더 전체 경로"><button onclick="wsTplPickDir(this)">폴더 고르기</button></div></div>
+    <div class="tpl-row"><div><b>빈 세션</b><div class="hint" style="margin:2px 0 0">설정 창에서 업무와 단계를 직접 정해요</div></div><button class="primary" onclick="const v=$('wsTplDir').value.trim(); wsTplClose(); wsCreate(this, v)">빈 세션 만들기</button></div>
+    ${r.code !== 0 ? `<div class="error">${esc(r.output)}</div>` : list.map(row).join("")}
+    <p class="hint">세션 설정 창의 <b>템플릿으로 저장</b>으로 내 템플릿을 만들어요. 팀에 공유하려면 저장할 때 받은 JSON 파일을 팀 저장소의 <code>workspace-templates/</code> 폴더에 넣어 커밋하세요. 팀원이 <code>kit sync</code>하면 여기 '팀'으로 보여요. 템플릿으로 만든 세션은 바로 실행하지 않으니 권한과 단계를 확인한 뒤 시작하세요.</p>`;
+}
+function wsTplClose() { $("wsTplOverlay").hidden = true; }
+async function wsTplPickDir(btn) { btn.disabled = true; try { const r = await api("/api/pick-folder", {}); if (r.code !== 0) toast("⚠️ 폴더 고르기", r.output); else if (r.path) $("wsTplDir").value = r.path; } catch (e) { toast("⚠️ 폴더 고르기", e.message); } finally { btn.disabled = false; } }
+async function wsTplUse(btn) {
+  btn.disabled = true;
+  try {
+    const r = await api("/api/ws/template-use", {name: btn.dataset.n, source: btn.dataset.s, dir: $("wsTplDir").value.trim()});
+    if (r.code !== 0) { toast("⚠️ 템플릿", r.output); return; }
+    wsTplClose(); await wsRefresh(); wsOpen(r.session.config.id, "perm");
+  } catch (e) { toast("⚠️ 템플릿", e.message); } finally { btn.disabled = false; }
+}
+async function wsTplDel(btn) { if (!confirm(`템플릿 '${btn.dataset.n}'을 지울까요?`)) return; const r = await api("/api/ws/template-delete", {name: btn.dataset.n}); if (r.code !== 0) toast("⚠️ 템플릿", r.output); wsTplOpen(); }
+async function wsTplSave(btn) {
+  const d = WS.draft; if (!d) return;
+  const name = (prompt("템플릿 이름 (같은 이름이 있으면 덮어써요)", d.task) || "").trim(); if (!name) return;
+  btn.disabled = true;
+  try {
+    const r = await api("/api/ws/template-save", {id: d.id, name}); if (r.code !== 0) { toast("⚠️ 템플릿", r.output); return; }
+    if (confirm(`템플릿 '${name}'을 저장했어요. 저장된 설정 기준이에요(저장 안 한 변경은 빠져요).\n\n팀에 공유할 JSON 파일도 받을까요?`)) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([r.json], {type: "application/json"})); a.download = name + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+  } catch (e) { toast("⚠️ 템플릿", e.message); } finally { btn.disabled = false; }
 }
 /* 변경 사항 탭: 세션 브랜치가 바꾼 것을 보고 원래 브랜치로 합친다 (푸시는 안 함) */
 async function wsChanges() {
@@ -1426,7 +1629,8 @@ async function wsChanges() {
       <div class="merge-box"><input id="wsMergeMsg" maxlength="500" aria-label="커밋 메시지" placeholder="커밋 메시지" value="${esc(r.uncommitted ? d.task : "")}" ${r.uncommitted ? "" : "disabled"}>
         <button class="primary" onclick="wsMerge(this)" ${s.status === "running" ? "disabled" : ""}>${esc(r.target || "원래 브랜치")}에 합치기</button></div>
       <p class="hint">커밋 안 한 변경은 이 메시지로 세션 브랜치에 먼저 커밋한 뒤 <code>git merge --no-ff</code>로 합쳐요. 충돌이 나면 합치지 않고 원래 폴더를 그대로 둬요. 푸시는 하지 않아요.</p>`
-    : `<p class="hint">${s.mergedInto ? `${esc(s.mergedInto)}에 합친 뒤로 새로 바꾼 것이 없어요. 이제 worktree를 정리해도 돼요(Task 설정 탭).` : "아직 바꾼 파일이 없어요."}</p>`}
+    : `<p class="hint">${s.mergedInto ? `${esc(s.mergedInto)}에 합친 뒤로 새로 바꾼 것이 없어요. 이제 worktree를 정리해도 돼요(기본 설정 탭).` : "아직 바꾼 파일이 없어요."}</p>`}
+    ${wsCheckpoints(s)}
     <div class="rule"></div>
     <div class="step-heading"><b class="step-label">팀에 PR로 올리기</b><span>푸시 · PR 생성 (병합은 GitHub에서)</span></div>
     ${s.prUrl ? `<p class="hint">PR: ${wsGhChip(s.prUrl, s.prUrl)} 새로 고친 것이 있으면 푸시해서 이 PR에 반영해요.</p>` : `<p class="hint">팀 작업이면 원래 브랜치에 합치는 대신 PR로 올려 리뷰를 받으세요. 누르면 PR 초안을 먼저 보여 줘요.</p>`}
@@ -1506,7 +1710,7 @@ async function wsCleanup(btn) {
     await wsPollOne(d.id); wsRender(); WS.confAt = 0; wsModal(); toast("worktree", "정리했어요. 브랜치는 남겨 뒀어요");
   } catch (e) { $("wsError").textContent = e.message; } finally { btn.disabled = false; }
 }
-function wsStepAdd() { wsDraftSync(); const t = $("wsNewStep").value.trim(); if (!t) return; WS.draft.steps.push({id: null, title: t, requiresApproval: false}); wsModal(); $("wsNewStep").focus(); }
+function wsStepAdd() { wsDraftSync(); const t = $("wsNewStep").value.trim(); if (!t) return; WS.draft.steps.push({id: null, title: t, requiresApproval: false, permission: "", agent: ""}); wsModal(); $("wsNewStep").focus(); }
 function wsStepDel(i) { wsDraftSync(); WS.draft.steps.splice(i, 1); wsModal(); }
 function wsStepMove(i, d) { wsDraftSync(); const a = WS.draft.steps, j = i + d; [a[i], a[j]] = [a[j], a[i]]; wsModal(); }
 async function wsPickDir(btn) {

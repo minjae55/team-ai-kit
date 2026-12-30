@@ -22,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -42,7 +43,14 @@ class WorkspaceRunnerTest {
 
         final List<String> tools = Collections.synchronizedList(new ArrayList<String>());
 
-        public synchronized String start(String tool, String dir, String prompt, String sessionId, String permission) {
+        final List<List<String>> allows = Collections.synchronizedList(new ArrayList<List<String>>());
+        final List<String> models = Collections.synchronizedList(new ArrayList<String>());
+        final List<String> perms = Collections.synchronizedList(new ArrayList<String>());
+
+        public synchronized String start(String tool, String dir, String prompt, String sessionId, String permission, List<String> allow, String model) {
+            models.add(model);
+            perms.add(permission);
+            allows.add(allow);
             tools.add(tool);
             prompts.add(prompt);
             sessions.add(String.valueOf(sessionId));
@@ -73,11 +81,21 @@ class WorkspaceRunnerTest {
                 done = false;
             } else if ("fail".equals(r[0])) {
                 ev.add(event("error", "답을 받지 못했어요"));
+            } else if ("limit".equals(r[0])) {
+                ev.add(event("error", "Claude AI usage limit reached|1767088800"));
             } else {
                 ev.add(event("text", "했어요"));
                 Map<String, Object> res = event("result", "했어요");
                 res.put("ok", true);
-                res.put("denials", "deny".equals(r[0]) ? Arrays.asList("파일 수정: A.java") : new ArrayList<String>());
+                if ("denycmd".equals(r[0])) {   // Claude가 Bash 명령을 막은 경우: 허용할 수 있는 규칙이 함께 온다
+                    ev.add(0, event("tool", "명령 실행: kit notices | head -5"));
+                    ev.add(1, event("denied", "권한이 없어 막았어요: Bash"));
+                    res.put("denials", Arrays.asList("명령 실행: kit notices | head -5"));
+                    res.put("rules", Arrays.asList("Bash(kit notices)", "Bash(head -5)"));
+                } else {
+                    res.put("denials", "deny".equals(r[0]) ? Arrays.asList("파일 수정: A.java") : new ArrayList<String>());
+                }
+                res.put("cost", 0.25);
                 ev.add(res);
             }
             Map<String, Object> out = new LinkedHashMap<String, Object>();
@@ -242,6 +260,191 @@ class WorkspaceRunnerTest {
     }
 
     @Test
+    void 단계가_끝나면_바꾼_파일_테스트_비용_막힌_작업을_한_줄로_남긴다() {
+        List<Map<String, Object>> evs = new ArrayList<Map<String, Object>>();
+        evs.add(FakeAgent.event("tool", "파일 수정: C:\\p\\src\\Order.java"));
+        evs.add(FakeAgent.event("tool", "파일 수정: /p/src/OrderTest.java"));
+        evs.add(FakeAgent.event("tool", "파일 수정: C:\\p\\src\\Order.java"));
+        evs.add(FakeAgent.event("tool", "명령 실행: ./gradlew test"));
+        evs.add(FakeAgent.event("denied", "FAILED: OrderTest > 취소"));
+        evs.add(FakeAgent.event("tool", "명령 실행: ./gradlew test --tests OrderTest"));
+        evs.add(FakeAgent.event("text", "고쳤어요"));
+        Map<String, Object> res = FakeAgent.event("result", "");
+        res.put("cost", 0.1234);
+        res.put("denials", Arrays.asList("명령 실행: curl x"));
+        Map<String, Object> m = WorkspaceRunner.summarize(evs, res);
+        assertEquals("요약 · AI 로그: 바꾼 파일 2개 (Order.java, OrderTest.java) · 테스트 2번 · 마지막 통과로 보임 · $0.123 · 막힌 작업 1개", m.get("text"));
+        assertEquals("요약 · AI 로그: 바꾼 파일 2개 (Order.java, OrderTest.java) · 테스트 2번 · 마지막 통과로 보임 · git 확인: 이 단계 변경 1개 · 2분 5초 · $0.123 · 막힌 작업 1개",
+                WorkspaceRunner.withVerify(WorkspaceRunner.summarize(evs, res), Arrays.asList("src/Order.java"), "step", 125_000).get("text"), "시스템이 확인한 것은 따로 표시");
+        assertEquals(2, m.get("tests"));
+        assertEquals(true, m.get("testOk"));
+
+        evs.remove(evs.size() - 1);
+        evs.add(FakeAgent.event("tool", "명령 실패(코드 1): 1 test failed"));
+        Map<String, Object> codex = FakeAgent.event("result", "");
+        codex.put("tokens", 12345L);
+        assertEquals("요약 · AI 로그: 바꾼 파일 2개 (Order.java, OrderTest.java) · 테스트 2번 · 마지막 실패로 보임 · 토큰 12,345",
+                WorkspaceRunner.summarize(evs, codex).get("text"));
+        assertEquals("요약 · AI 로그: 바꾼 파일 없음 · 테스트 안 돌림", WorkspaceRunner.summarize(new ArrayList<Map<String, Object>>(), null).get("text"));
+    }
+
+    @Test
+    void 막힌_명령은_제안된_것만_이_세션에서_허용하고_그_단계를_다시_한다() throws Exception {
+        String id = session("none", "read", 0, "a", "b");
+        agent.outcomes.add("denycmd");
+        w.start(id, false);
+        assertEquals("waiting", await(id, "waiting"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> sum = (Map<String, Object>) w.poll(id, 0).get("summary");
+        assertEquals(Arrays.asList("Bash(kit notices)", "Bash(head -5)"), sum.get("rules"));
+        assertTrue(String.valueOf(sum.get("text")).contains("막힌 작업 1개"), String.valueOf(sum.get("text")));
+        assertTrue(w.poll(id, 0).get("events").toString().contains("kind=summary"), "요약이 로그에도 남는다");
+
+        assertThrows(IllegalArgumentException.class, () -> w.allow(id, "Bash(rm -rf /)"), "제안하지 않은 규칙은 거부");
+        assertThrows(IllegalArgumentException.class, () -> w.allow(id, "Bash(git status)"), "제안하지 않은 규칙은 거부");
+        w.allow(id, "Bash(kit notices)");
+        assertEquals("complete", await(id, "complete"));
+        assertEquals(3, agent.calls(), "막힌 단계 a를 다시 하고 b까지");
+        assertTrue(agent.prompts.get(1).contains("1단계 \"a\"만 진행") && agent.prompts.get(1).contains("허용했어요: kit notices"), agent.prompts.get(1));
+        assertEquals(Arrays.asList("Bash(kit notices)"), agent.allows.get(1), "다시 할 때 허용한 규칙을 넘긴다");
+        assertEquals(Arrays.asList("Bash(kit notices)"), agent.allows.get(2), "다음 단계에도 계속 적용");
+        assertEquals(Arrays.asList("Bash(kit notices)"), w.poll(id, 0).get("allow"));
+        assertEquals(Arrays.asList("Bash(kit notices)"), newRunner().poll(id, 0).get("allow"), "화면을 다시 켜도 남는다");
+    }
+
+    @Test
+    void 단계마다_AI_도구와_권한을_따로_쓰고_새_도구에는_앞_단계_결과를_넘긴다() throws Exception {
+        String id = session("none", "read", 0, "설계", "구현", "리뷰");
+        WorkspaceRunner.Config c = (WorkspaceRunner.Config) w.poll(id, 0).get("config");
+        c.model = "opus";
+        c.steps.get(1).agent = "codex";
+        c.steps.get(1).permission = "edit";
+        c.steps.get(2).agent = "claude";   // 세션 도구와 같으면 비워서 저장
+        w.save(id, c);
+        assertEquals("", ((WorkspaceRunner.Config) w.poll(id, 0).get("config")).steps.get(2).agent);
+        assertThrows(WorkspaceRunner.NeedsConfirm.class, () -> w.start(id, false), "한 단계라도 수정 권한이면 승인 없이 시작 전에 확인");
+        w.start(id, true);
+        assertEquals("complete", await(id, "complete"));
+        assertEquals(Arrays.asList("claude", "codex", "claude"), agent.tools);
+        assertEquals(Arrays.asList("read", "edit", "read"), agent.perms);
+        assertEquals(Arrays.asList("opus", "opus", "opus"), agent.models);
+        assertEquals(Arrays.asList("null", "null", "11111111-aaaa"), agent.sessions, "Codex는 새 대화, 3단계 Claude는 1단계 대화를 잇는다");
+        assertTrue(agent.prompts.get(1).contains("앞 단계 결과") && agent.prompts.get(1).contains("1단계 \"설계\" (Claude Code): 했어요"), agent.prompts.get(1));
+        assertFalse(agent.prompts.get(2).contains("앞 단계 결과"), "대화를 잇는 도구에는 다시 넣지 않는다");
+
+        WorkspaceRunner.Config bad = (WorkspaceRunner.Config) w.poll(id, 0).get("config");
+        bad.steps.get(0).permission = "all";
+        assertThrows(IllegalArgumentException.class, () -> w.save(id, bad));
+        bad.steps.get(0).permission = "";
+        bad.model = "opus; rm -rf";
+        assertThrows(IllegalArgumentException.class, () -> w.save(id, bad), "모델 이름 검사");
+    }
+
+    @Test
+    void 사용량_제한으로_실패하면_정한_시각에_그_단계를_자동으로_다시_한다() throws Exception {
+        String id = session("none", "read", 0, "a", "b");
+        agent.outcomes.addAll(Arrays.asList("ok", "limit"));
+        w.start(id, false);
+        assertEquals("failed", await(id, "failed"));
+        Map<String, Object> v = w.poll(id, 0);
+        Long at = (Long) v.get("retryAt");
+        assertTrue(at != null && at > System.currentTimeMillis() + 9 * 60_000L, "10분 뒤: " + at);
+        assertTrue(String.valueOf(v.get("current")).startsWith("자동 재개 예정"), String.valueOf(v.get("current")));
+        w.tickRetries(System.currentTimeMillis());
+        assertEquals(2, agent.calls(), "시각 전에는 다시 하지 않는다");
+        w.tickRetries(at + 1);
+        assertEquals("complete", await(id, "complete"));
+        assertEquals(3, agent.calls());
+        assertTrue(agent.prompts.get(2).contains("2단계 \"b\"만 진행"), "실패한 단계부터");
+        assertNull(w.poll(id, 0).get("retryAt"));
+
+        String other = session("none", "read", 0, "a");
+        agent.outcomes.add("fail");
+        w.start(other, false);
+        assertEquals("failed", await(other, "failed"));
+        assertNull(w.poll(other, 0).get("retryAt"), "사용량·연결 문제가 아니면 자동으로 다시 하지 않는다");
+    }
+
+    @Test
+    void worktree는_단계마다_체크포인트를_남기고_되돌리면_다음_단계부터_새_대화로() throws Exception {
+        Path repo = repo();
+        String a = sessionIn(repo.toString(), "worktree", "edit", "", "A 고치기", "B 만들기");
+        agent.outcomes.addAll(Arrays.asList("write:A.java", "write:B.java"));
+        w.start(a, true);
+        assertEquals("complete", await(a, "complete"));
+        Path wt = Paths.get(agent.dirs.get(0));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> cps = (List<Map<String, Object>>) w.poll(a, 0).get("checkpoints");
+        assertEquals(Arrays.asList(0, 1, 2), cps.stream().map(x -> ((Number) x.get("step")).intValue()).collect(java.util.stream.Collectors.toList()));
+        assertEquals(Arrays.asList("B.java"), cps.get(2).get("files"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> sum = (Map<String, Object>) w.poll(a, 0).get("summary");
+        assertTrue(String.valueOf(sum.get("text")).contains("git 확인: 이 단계 변경 1개"), String.valueOf(sum.get("text")));
+
+        Files.write(wt.resolve("tmp.txt"), "x".getBytes("UTF-8"));
+        assertThrows(WorkspaceRunner.NeedsConfirm.class, () -> w.restore(a, 1, false));
+        assertThrows(IllegalArgumentException.class, () -> w.restore(a, 5, true), "없는 체크포인트");
+        w.restore(a, 1, true);
+        assertFalse(Files.exists(wt.resolve("B.java")), "2단계 뒤 변경은 지움");
+        assertFalse(Files.exists(wt.resolve("tmp.txt")), "커밋 안 한 것도 지움");
+        assertTrue(new String(Files.readAllBytes(wt.resolve("A.java")), "UTF-8").contains("// run1"), "1단계 결과는 남김");
+        assertEquals("", Git.runOrThrow(repo, "status", "--porcelain").out, "원래 폴더는 그대로");
+        assertEquals("stopped", w.poll(a, 0).get("status"));
+        assertEquals(1, w.poll(a, 0).get("done"));
+
+        w.start(a, true);
+        assertEquals("complete", await(a, "complete"));
+        assertTrue(agent.prompts.get(2).contains("2단계 \"B 만들기\"만 진행") && agent.prompts.get(2).contains("앞 단계 결과"), agent.prompts.get(2));
+        assertEquals("null", agent.sessions.get(2), "되돌린 뒤에는 새 대화");
+        assertThrows(IllegalArgumentException.class, () -> w.restore(sessionIn(tmp.toString(), "shared", "read", "", "x"), 0, true), "worktree가 아니면 거절");
+    }
+
+    @Test
+    void 미리보기는_작업_폴더_안의_정해진_파일만_연다() throws Exception {
+        Path repo = repo();
+        String a = sessionIn(repo.toString(), "worktree", "edit", "", "시안 만들기");
+        agent.outcomes.add("write:page.html,A.java,.env.local,notes.md");
+        w.start(a, true);
+        assertEquals("complete", await(a, "complete"));
+        Path wt = Paths.get(agent.dirs.get(0));
+        assertEquals(Arrays.asList("notes.md", "page.html"), w.previewFiles(a), "바뀐 파일 중 미리보기할 수 있는 것만 (비밀값·코드 제외)");
+        assertEquals(wt.resolve("page.html").toRealPath(), w.previewFile(a, "page.html"));
+        Files.write(tmp.resolve("outside.html"), "x".getBytes("UTF-8"));
+        for (String bad : Arrays.asList(".env.local", "A.java", "../outside.html", "../../repo/A.java", "", "nope.html")) {
+            assertThrows(IllegalArgumentException.class, () -> w.previewFile(a, bad), bad);
+        }
+    }
+
+    @Test
+    void 템플릿으로_저장하고_내것과_팀것으로_새_세션을_만든다() throws Exception {
+        String id = session("custom", "edit", 2, "분석", "구현");
+        w.saveTemplate(id, "결제 점검");
+        Path f = tmp.resolve("ws").resolve("templates").resolve("결제 점검.json");
+        String json = new String(Files.readAllBytes(f), "UTF-8");
+        assertTrue(json.contains("\"workingDirectory\" : \".\"") && !json.contains(tmp.toString().replace("\\", "\\\\")) && !json.contains("\"id\" : \"ws-"), "폴더·id는 넣지 않는다: " + json);
+        Path team = Files.createDirectories(tmp.resolve("team"));
+        Files.write(team.resolve("팀 리뷰.json"), json.getBytes("UTF-8"));
+        w.teamTemplateDirs.add(team);
+        List<Map<String, Object>> list = w.templates();
+        assertEquals(Arrays.asList("결제 점검:mine", "팀 리뷰:team"), list.stream().map(x -> x.get("name") + ":" + x.get("source")).collect(java.util.stream.Collectors.toList()));
+        assertEquals(2, list.get(0).get("steps"));
+
+        Path dir = Files.createDirectories(tmp.resolve("other-proj"));
+        Map<String, Object> made = w.useTemplate("팀 리뷰", "team", dir.toString());
+        WorkspaceRunner.Config c = (WorkspaceRunner.Config) made.get("config");
+        assertEquals(dir.toString(), c.workingDirectory);
+        assertEquals("ready", made.get("status"), "만들기만 하고 실행하지 않는다");
+        assertEquals("edit", c.permission);
+        assertTrue(c.steps.get(1).requiresApproval);
+        for (String bad : Arrays.asList("", "../x", "a/b", ".hidden")) {
+            assertThrows(IllegalArgumentException.class, () -> w.saveTemplate(id, bad), bad);
+        }
+        assertThrows(IllegalArgumentException.class, () -> w.useTemplate("없음", "mine", dir.toString()));
+        w.deleteTemplate("결제 점검");
+        assertFalse(Files.exists(f));
+    }
+
+    @Test
     void 승인_없이_파일_수정까지면_시작_전에_확인을_받는다() throws Exception {
         String id = session("none", "edit", 0, "a");
         assertThrows(WorkspaceRunner.NeedsConfirm.class, () -> w.start(id, false));
@@ -401,10 +604,12 @@ class WorkspaceRunnerTest {
         WorkspaceRunner.Config c = (WorkspaceRunner.Config) w.poll(a, 0).get("config");
         c.isolation = "shared";
         assertThrows(IllegalArgumentException.class, () -> w.save(a, c), "worktree가 있으면 작업 방식을 못 바꾼다");
+        assertEquals("", Git.runOrThrow(wt, "status", "--porcelain").out, "단계가 끝나면 체크포인트로 커밋돼 있다");
+        Files.write(wt.resolve("D.java"), "class D {}\n".getBytes("UTF-8"));   // 단계 밖에서 생긴 새 파일
         assertThrows(IllegalArgumentException.class, () -> w.cleanup(a), "새 파일이 있으면 지우지 않는다");
-        assertTrue(Files.exists(wt.resolve("C.java")));
+        assertTrue(Files.exists(wt.resolve("D.java")));
 
-        Git.runOrThrow(wt, "add", "C.java");
+        Git.runOrThrow(wt, "add", "D.java");
         Git.runOrThrow(wt, "-c", "user.email=t@example.com", "-c", "user.name=t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "c");
         w.cleanup(a);
         assertFalse(Files.exists(wt));
@@ -442,17 +647,19 @@ class WorkspaceRunnerTest {
         agent.outcomes.add("write:A.java,New.java");
         w.start(a, true);
         await(a, "complete");
+        Files.write(Paths.get(agent.dirs.get(0)).resolve("Extra.java"), "class Extra {}\n".getBytes("UTF-8"));   // 단계 밖에서 생긴 새 파일
         Map<String, Object> c = w.changes(a);
         assertEquals("main", c.get("target"));
         assertEquals(Boolean.TRUE, c.get("uncommitted"));
         List<Map<String, Object>> files = (List<Map<String, Object>>) c.get("files");
-        assertEquals(2, files.size(), String.valueOf(files));
+        assertEquals(3, files.size(), String.valueOf(files));
         assertEquals("A.java", files.get(0).get("path"));
         assertEquals("modified", files.get(0).get("kind"));
-        assertEquals("New.java", files.get(1).get("path"));
-        assertEquals("new", files.get(1).get("kind"));
+        assertEquals("New.java", files.get(1).get("path"), "체크포인트로 커밋된 새 파일도 base 이후 변경으로 보인다");
+        assertEquals("Extra.java", files.get(2).get("path"));
+        assertEquals("new", files.get(2).get("kind"));
         String diff = (String) c.get("diff");
-        assertTrue(diff.contains("-class A {}") && diff.contains("+// run1") && diff.contains("새 파일 New.java"), diff);
+        assertTrue(diff.contains("-class A {}") && diff.contains("+// run1") && diff.contains("New.java") && diff.contains("새 파일 Extra.java"), diff);
         assertThrows(IllegalArgumentException.class, () -> w.changes(sessionIn(tmp.toString(), "shared", "read", "", "x")), "worktree가 아니면 거절");
     }
 
@@ -463,6 +670,9 @@ class WorkspaceRunnerTest {
         agent.outcomes.add("write:A.java");
         w.start(a, true);
         await(a, "complete");
+        Path wt = Paths.get(agent.dirs.get(0));
+        assertTrue(Git.runOrThrow(wt, "log", "--format=%s", "-1").out.startsWith("kit 체크포인트: 단계 1"), "단계마다 세션 브랜치에 체크포인트");
+        Files.write(wt.resolve("Note.md"), "메모\n".getBytes("UTF-8"));
         assertThrows(IllegalArgumentException.class, () -> w.merge(a, "", true), "커밋 안 한 변경이 있으면 메시지가 필요");
         WorkspaceRunner.NeedsConfirm ask = assertThrows(WorkspaceRunner.NeedsConfirm.class, () -> w.merge(a, "A 고침", false));
         assertTrue(ask.getMessage().contains("main") && ask.getMessage().contains("kit/" + a), ask.getMessage());
@@ -668,7 +878,7 @@ class WorkspaceRunnerTest {
         assertTrue(body.contains("- [x] 구현") && body.contains("`A.java`") && body.contains("Closes #12"), body);
         assertFalse(body.contains("## 목표"), "Issue 본문은 다시 쓰지 않음");
 
-        assertThrows(IllegalArgumentException.class, () -> w.openPr(id, "t", body, "", true), "커밋 안 한 변경이 있으면 메시지가 필요");
+        assertEquals(Boolean.FALSE, d.get("uncommitted"), "단계 체크포인트가 세션 브랜치에 커밋해 둔다");
         WorkspaceRunner.NeedsConfirm ask = assertThrows(WorkspaceRunner.NeedsConfirm.class, () -> w.openPr(id, "주문 취소", body, "feat: 주문 취소", false));
         assertTrue(ask.getMessage().contains("main 대상 PR") && ask.getMessage().contains("병합은 하지 않아요"), ask.getMessage());
         Path bare = tmp.resolve("origin.git");

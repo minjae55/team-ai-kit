@@ -124,6 +124,24 @@ class AgentEventsTest {
     }
 
     @Test
+    void 막힌_명령은_그_명령_그대로만_허용_규칙으로_바꾸고_위험한_것은_만들지_않는다() throws Exception {
+        ObjectMapper m = new ObjectMapper();
+        assertEquals(Arrays.asList("Bash(~/.kit/bin/kit notices 2>&1)", "Bash(head -40)", "Bash(echo done)"),
+                ChatRunner.allowRules("Bash", m.readTree("{\"command\":\"~/.kit/bin/kit notices 2>&1 | head -40; echo done\"}")));
+        assertEquals(Arrays.asList("Bash(ls)"), ChatRunner.allowRules("Bash", m.readTree("{\"command\":\"rm -rf build && ls\"}")), "rm은 빼고");
+        assertTrue(ChatRunner.allowRules("Edit", m.readTree("{\"file_path\":\"/a\"}")).isEmpty(), "파일 수정은 권한 단계로");
+        assertTrue(ChatRunner.allowRules("Bash", m.readTree("{\"command\":\"echo a,b\"}")).isEmpty(), "쉼표는 목록을 깨뜨린다");
+        for (String bad : Arrays.asList("Bash(git push origin main)", "Bash(curl http://x)", "Bash(sudo ls)", "Bash(ls *)",
+                "Bash(echo $(cat .env))", "Read(.env)", "Bash()", "Bash(a\nb)")) {
+            assertFalse(ChatRunner.isAllowRule(bad), bad);
+        }
+        String[] t = new ChatRunner(new KitEnv(tmp, "unused")).tools("read", Arrays.asList("Bash(npx tsc --noEmit)", "Bash(rm -rf /)", "Edit"));
+        assertTrue(t[0].contains("Bash(npx tsc --noEmit)"), t[0]);
+        assertFalse(t[0].contains("rm -rf") || t[0].contains(",Edit"), "검사를 통과한 규칙만 더한다: " + t[0]);
+        assertTrue(t[1].contains("Bash(rm *)"), "막는 목록은 그대로");
+    }
+
+    @Test
     void 권한_단계별_명령() {
         List<String> read = AgentEvents.command("codex", "codex", "read", null);
         assertEquals(Arrays.asList("codex", "exec", "--json", "--skip-git-repo-check", "-c", "sandbox_mode=read-only", "-c", "approval_policy=never", "-"), read);

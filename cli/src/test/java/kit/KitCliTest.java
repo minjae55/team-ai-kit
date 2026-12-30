@@ -113,16 +113,6 @@ class KitCliTest {
         }
     }
 
-    /** 화면은 잠겨 있다: 워크스페이스(에이전트 여러 개 실행)도 이 잠금 뒤에만 있다. 풀 때는 이 테스트와 smoke.sh를 함께 바꾼다 */
-    @Test
-    void 화면은_KIT_UI_ENABLE_없이는_열리지_않는다() {
-        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("KIT_UI_ENABLE") == null, "이 PC에서 화면 잠금을 풀어 둠");
-        assertEquals(1, kit("ui", "--no-open", "--background"));
-        assertTrue(output().contains("잠시 쉬고"), output());
-        assertFalse(Files.exists(home.resolve(".kit").resolve("ui-server.json")), "서버를 띄우지 않는다");
-        assertFalse(Files.exists(home.resolve(".kit").resolve("workspace")), "워크스페이스 폴더도 만들지 않는다");
-    }
-
     @Test
     void init_prints_a_draft_without_creating_files() throws IOException {
         Path project = Files.createDirectory(tmp.resolve("project"));

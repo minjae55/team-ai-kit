@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * 워크스페이스: 세션마다 대화를 이어 가고, 업무에 단계가 있으면 단계를 하나씩 AI에게 보낸다.
@@ -30,7 +31,8 @@ public final class WorkspaceRunner {
 
     /** AI 실행 방법. 기본은 화면 대화와 같은 ChatRunner(claude -p), 테스트는 가짜로 바꾼다 */
     public interface Agent {
-        String start(String tool, String dir, String prompt, String sessionId, String permission) throws IOException;
+        /** allow: 이 세션에서 사람이 허용한 명령 규칙 (Claude만 쓴다) */
+        String start(String tool, String dir, String prompt, String sessionId, String permission, List<String> allow, String model) throws IOException;
 
         Map<String, Object> poll(String runId, int from);
 
@@ -41,6 +43,10 @@ public final class WorkspaceRunner {
         public String id;
         public String title = "";
         public boolean requiresApproval;
+        /** 비우면 세션 권한 */
+        public String permission = "";
+        /** 비우면 세션 AI 도구 (예: Claude 설계 → Codex 구현 → Gemini 리뷰) */
+        public String agent = "";
     }
 
     public static final class Config {
@@ -54,6 +60,10 @@ public final class WorkspaceRunner {
         public String approvalMode = "custom";
         /** shared: 작업 폴더에서 바로 · worktree: 세션 전용 git worktree */
         public String isolation = "shared";
+        /** 비우면 각 도구의 기본 모델 */
+        public String model = "";
+        /** worktree를 처음 만들 때 새 브랜치를 딸 곳. 비우면 원래 폴더의 지금 HEAD */
+        public String baseBranch = "";
         /** 이 세션이 맡은 GitHub Issue (0이면 없음). PR 본문에 Closes #번호로 이어 준다 */
         public int issueNumber;
         public String issueUrl = "";
@@ -73,8 +83,21 @@ public final class WorkspaceRunner {
         public String wtBranch;
         public String mergedAt;
         public String mergedInto;
-        /** worktree를 만들 때 원래 폴더의 브랜치. PR의 base */
-        public String baseBranch;
+        /** 사람이 "허용하고 다시"로 연 명령 규칙. 설정(Config)이 아니라 상태에 둬서 내보내기·가져오기로 남에게 넘어가지 않는다 */
+        public List<String> allow = new ArrayList<String>();
+        /** 마지막 실행의 한 줄 요약 (바꾼 파일·테스트·비용·막힌 작업·허용할 수 있는 명령) */
+        public Map<String, Object> summary;
+        /** 세션 도구가 아닌 단계 도구의 대화 id (도구마다 대화가 따로다) */
+        public Map<String, String> toolSessions = new LinkedHashMap<String, String>();
+        /** 단계마다 AI가 남긴 마지막 답 (앞부분). 다른 도구로 넘어갈 때 앞 단계 결과로 넘긴다 */
+        public List<String> stepNotes = new ArrayList<String>();
+        /** worktree 단계 체크포인트: {step, commit, at}. step 0은 worktree를 만든 시점 */
+        public List<Map<String, Object>> checkpoints = new ArrayList<Map<String, Object>>();
+        /** 사용량·연결 문제로 실패했을 때 자동으로 다시 할 시각(ms)과 횟수 */
+        public Long retryAt;
+        public int retries;
+        /** PR 대상 브랜치: worktree를 딴 기준 브랜치, 없으면 그때 원래 폴더의 브랜치 */
+        public String prBase;
         public String prUrl;
         public List<Map<String, Object>> events = new ArrayList<Map<String, Object>>();
     }
@@ -97,6 +120,9 @@ public final class WorkspaceRunner {
         volatile boolean stopRequested;
         String runKind;
         int runStep;
+        int runFrom;
+        long runStartMs;
+        String runTool;
 
         Session(Config c, State s) {
             config = c;
@@ -116,6 +142,26 @@ public final class WorkspaceRunner {
 
     public WorkspaceRunner(KitEnv env) {
         this(new WorkspaceStore(env.kitDir().resolve("workspace")), chatAgent(env));
+        for (Path d : new Path[]{env.teamRepoDir().resolve("workspace-templates"), env.teamRepoDir().resolve("kit").resolve("workspace-templates"),
+                env.repoDir().resolve("kit").resolve("workspace-templates")}) {
+            if (!teamTemplateDirs.contains(d)) {
+                teamTemplateDirs.add(d);
+            }
+        }
+        Thread t = new Thread(() -> {
+            while (true) {
+                try {
+                    Thread.sleep(20_000);
+                    tickRetries(System.currentTimeMillis());
+                } catch (InterruptedException e) {
+                    return;
+                } catch (RuntimeException ignored) {
+                    // 다음 주기에 다시
+                }
+            }
+        }, "kit-ws-retry");
+        t.setDaemon(true);
+        t.start();
     }
 
     WorkspaceRunner(WorkspaceStore store, Agent agent) {
@@ -137,8 +183,8 @@ public final class WorkspaceRunner {
 
     static Agent chatAgent(final KitEnv env) {
         return new Agent() {
-            public String start(String tool, String dir, String prompt, String sessionId, String permission) throws IOException {
-                return new ChatRunner(env).sendWith(tool, dir, prompt, sessionId, permission);
+            public String start(String tool, String dir, String prompt, String sessionId, String permission, List<String> allow, String model) throws IOException {
+                return new ChatRunner(env).sendWith(tool, dir, prompt, sessionId, permission, allow, model);
             }
 
             public Map<String, Object> poll(String runId, int from) {
@@ -190,6 +236,10 @@ public final class WorkspaceRunner {
         v.put("mergedInto", s.state.mergedInto);
         v.put("prUrl", s.state.prUrl);
         v.put("updated", s.state.updated);
+        v.put("summary", s.state.summary);
+        v.put("allow", s.state.allow);
+        v.put("checkpoints", s.state.checkpoints);
+        v.put("retryAt", s.state.retryAt);
         return v;
     }
 
@@ -205,6 +255,11 @@ public final class WorkspaceRunner {
                 return "chat".equals(s.runKind) ? "지시 처리 중" : d < st.size() ? "실행 중 · " + st.get(d).title : "실행 중";
             case "idle":
                 return "대화만 (업무 단계 없음)";
+            case "failed":
+                if (s.state.retryAt != null) {
+                    return "자동 재개 예정 " + new SimpleDateFormat("HH:mm").format(new Date(s.state.retryAt)) + (d < st.size() ? " · " + st.get(d).title : "");
+                }
+                return d < st.size() ? "다음 · " + st.get(d).title : "";
             default:
                 return d < st.size() ? "다음 · " + st.get(d).title : "";
         }
@@ -236,12 +291,13 @@ public final class WorkspaceRunner {
                 throw new IllegalArgumentException("실행 중에는 설정을 바꿀 수 없어요. 먼저 중단하세요");
             }
             if (s.state.worktree != null && (!"worktree".equals(c.isolation) || !c.workingDirectory.equals(s.config.workingDirectory)
-                    || !c.branch.equals(s.config.branch))) {
+                    || !c.branch.equals(s.config.branch) || !c.baseBranch.equals(s.config.baseBranch))) {
                 throw new IllegalArgumentException("이 세션은 이미 worktree(" + s.state.wtBranch + ")에서 일하고 있어요. 작업 방식·폴더·브랜치를 바꾸려면 먼저 worktree를 정리하세요");
             }
             boolean planChanged = !plan(c).equals(plan(s.config));
             if (!c.agent.equals(s.config.agent) && s.state.sessionId != null) {   // 대화 기록은 도구마다 따로라 이어지지 않는다
                 s.state.sessionId = null;
+                s.state.toolSessions.clear();
                 log(s, "info", "AI 도구를 " + AgentEvents.name(c.agent) + "(으)로 바꿔서 새 대화로 시작해요.");
             }
             s.config = c;
@@ -367,6 +423,14 @@ public final class WorkspaceRunner {
         if ("worktree".equals(c.isolation) && !c.branch.isEmpty() && !c.branch.matches("[A-Za-z0-9._/-]{1,120}")) {
             throw new IllegalArgumentException("브랜치 이름에는 영문·숫자·. _ / - 만 쓸 수 있어요");
         }
+        c.model = trim(in.model, 80, "모델");
+        if (!c.model.matches("[A-Za-z0-9._:\\[\\]-]*")) {
+            throw new IllegalArgumentException("모델 이름에는 영문·숫자·. _ : - [ ] 만 쓸 수 있어요");
+        }
+        c.baseBranch = "worktree".equals(c.isolation) ? trim(in.baseBranch, 120, "기준 브랜치") : "";
+        if (!c.baseBranch.isEmpty() && (!c.baseBranch.matches("[A-Za-z0-9._/-]{1,120}") || c.baseBranch.startsWith("-"))) {
+            throw new IllegalArgumentException("기준 브랜치 이름에는 영문·숫자·. _ / - 만 쓸 수 있어요");
+        }
         c.issueNumber = Math.max(0, in.issueNumber);
         c.issueUrl = in.issueUrl != null && in.issueUrl.matches("https://github\\.com/[\\w.-]+/[\\w.-]+/issues/\\d{1,9}") ? in.issueUrl : "";
         if (in.steps != null && in.steps.size() > 20) {
@@ -381,6 +445,14 @@ public final class WorkspaceRunner {
             }
             x.id = st.id != null && st.id.matches("[A-Za-z0-9-]{1,40}") ? st.id : "s" + (++n) + "-" + rand(2);
             x.requiresApproval = st.requiresApproval;
+            x.permission = st.permission == null ? "" : st.permission;
+            if (!x.permission.matches("|read|edit|test")) {
+                throw new IllegalArgumentException("단계 권한은 read, edit, test 중 하나예요");
+            }
+            x.agent = st.agent == null || st.agent.equals(c.agent) ? "" : st.agent;
+            if (!x.agent.isEmpty() && !AgentEvents.TOOLS.contains(x.agent)) {
+                throw new IllegalArgumentException("단계 AI 도구는 claude, codex, gemini 중 하나예요");
+            }
             c.steps.add(x);
         }
         return c;
@@ -388,8 +460,9 @@ public final class WorkspaceRunner {
 
     private static String plan(Config c) {
         StringBuilder sb = new StringBuilder(c.workingDirectory + "|" + c.permission + "|" + c.approvalMode + "|" + c.isolation + "|" + c.agent);
+        sb.append('|').append(c.baseBranch);
         for (Step s : c.steps) {
-            sb.append('|').append(s.title).append(s.requiresApproval ? "*" : "");
+            sb.append('|').append(s.title).append(s.requiresApproval ? "*" : "").append('/').append(s.permission).append('/').append(s.agent);
         }
         return sb.toString();
     }
@@ -420,7 +493,8 @@ public final class WorkspaceRunner {
             if (!st.matches("ready|stopped|failed|complete")) {
                 throw new IllegalArgumentException("지금은 시작할 수 없어요 (" + st + ")");
             }
-            if ("none".equals(s.config.approvalMode) && !"read".equals(s.config.permission) && !confirmed) {
+            s.state.retryAt = null;
+            if ("none".equals(s.config.approvalMode) && writes(s.config) && !confirmed) {
                 throw new NeedsConfirm("승인 없이 끝까지 진행하면서 파일 수정까지 허용돼 있어요. 중간 확인 없이 진행할까요?");
             }
             ensureSlot(s);
@@ -431,6 +505,33 @@ public final class WorkspaceRunner {
             runStep(s, s.state.done, null);
             return view(s);
         }
+    }
+
+    /** 세션이나 어느 단계라도 파일 수정 이상을 허용하는지 */
+    static boolean writes(Config c) {
+        for (Step st : c.steps) {
+            if (!"read".equals(st.permission.isEmpty() ? c.permission : st.permission)) {
+                return true;
+            }
+        }
+        return c.steps.isEmpty() && !"read".equals(c.permission);
+    }
+
+    static String stepTool(Config c, int index) {
+        return index >= 0 && index < c.steps.size() && !c.steps.get(index).agent.isEmpty() ? c.steps.get(index).agent : c.agent;
+    }
+
+    static String stepPermission(Config c, int index) {
+        return index >= 0 && index < c.steps.size() && !c.steps.get(index).permission.isEmpty() ? c.steps.get(index).permission : c.permission;
+    }
+
+    private String sessionFor(Session s, String tool) {
+        return tool.equals(s.config.agent) ? s.state.sessionId : s.state.toolSessions.get(tool);
+    }
+
+    private static void resetSessions(Session s) {
+        s.state.sessionId = null;
+        s.state.toolSessions.clear();
     }
 
     public Map<String, Object> approve(String id) {
@@ -511,17 +612,24 @@ public final class WorkspaceRunner {
         Step st = s.config.steps.get(index);
         s.runKind = "step";
         s.runStep = index;
-        log(s, "step", "단계 " + (index + 1) + " 시작: " + st.title);
-        launch(s, stepPrompt(s.config, index, feedback));
+        String tool = stepTool(s.config, index);
+        log(s, "step", "단계 " + (index + 1) + " 시작: " + st.title + (tool.equals(s.config.agent) ? "" : " · " + AgentEvents.name(tool)));
+        String prior = sessionFor(s, tool) == null ? priorNotes(s, index) : null;
+        launch(s, stepPrompt(s.config, index, feedback, prior));
     }
 
     private void launch(final Session s, String prompt) {
         s.stopRequested = false;
         s.state.status = "running";
+        s.runFrom = s.state.dropped + s.state.events.size();
+        s.runStartMs = System.currentTimeMillis();
+        boolean step = "step".equals(s.runKind);
+        s.runTool = step ? stepTool(s.config, s.runStep) : s.config.agent;
+        String perm = step ? stepPermission(s.config, s.runStep) : s.config.permission;
         active.add(s.config.id);
         try {
             String dir = runDir(s);
-            s.runId = agent.start(s.config.agent, dir, prompt, s.state.sessionId, s.config.permission);
+            s.runId = agent.start(s.runTool, dir, prompt, sessionFor(s, s.runTool), perm, new ArrayList<String>(s.state.allow), s.config.model);
         } catch (IOException | IllegalArgumentException e) {
             s.runId = null;
             active.remove(s.config.id);
@@ -567,7 +675,11 @@ public final class WorkspaceRunner {
                     next = ((Number) r.get("next")).intValue();
                 }
                 if (r.get("sessionId") instanceof String) {
-                    s.state.sessionId = (String) r.get("sessionId");
+                    if (s.runTool == null || s.runTool.equals(s.config.agent)) {
+                        s.state.sessionId = (String) r.get("sessionId");
+                    } else {
+                        s.state.toolSessions.put(s.runTool, (String) r.get("sessionId"));
+                    }
                 }
                 if (Boolean.TRUE.equals(r.get("done"))) {
                     s.runId = null;
@@ -594,15 +706,28 @@ public final class WorkspaceRunner {
             persist(s);
             return;
         }
+        Map<String, Object> cp = null;
+        if (ok && "step".equals(s.runKind)) {
+            cp = checkpoint(s, s.runStep);
+            note(s, s.runStep, result);
+            s.state.retries = 0;
+        }
+        Map<String, Object> sum = summarize(s, result, cp);
+        s.state.summary = sum;
         if ("chat".equals(s.runKind)) {
+            if (!((List<?>) sum.get("rules")).isEmpty()) {
+                add(s, sum);
+            }
             s.state.status = orIdle(s.state.resumeStatus);
             persist(s);
             return;
         }
+        add(s, sum);
         int index = s.runStep;
         if (!ok) {
             s.state.status = "failed";
             log(s, "error", "단계 " + (index + 1) + "이 끝나지 않았어요. 다시 실행하거나 지시를 보내 고칠 수 있어요.");
+            scheduleRetry(s, result);
             persist(s);
             return;
         }
@@ -623,6 +748,538 @@ public final class WorkspaceRunner {
         }
     }
 
+    private static final Pattern TEST_CMD = Pattern.compile(
+            "(gradlew|\\bgradle\\b|\\bmvnw?\\b|\\b(npm|pnpm|yarn)( run)? test|\\bpytest\\b|\\bgo test\\b|\\bcargo test\\b|\\bdotnet test\\b|\\bjest\\b|\\bvitest\\b)");
+
+    /**
+     * 방금 끝난 실행을 한 줄로: 바꾼 파일, 테스트 명령 결과, 비용, 막힌 작업. 로그를 다 읽지 않아도 승인할지 정하게 한다.
+     * 테스트 결과는 그 명령 바로 다음 로그가 오류(도구 실패)인지로만 본다 — 직접 증거가 아니라 "추정"으로 보여 준다
+     */
+    static Map<String, Object> summarize(List<Map<String, Object>> evs, Map<String, Object> result) {
+        java.util.LinkedHashSet<String> files = new java.util.LinkedHashSet<String>();
+        int tests = 0;
+        Boolean testOk = null;
+        for (int i = 0; i < evs.size(); i++) {
+            Map<String, Object> e = evs.get(i);
+            String kind = String.valueOf(e.get("kind")), text = String.valueOf(e.get("text"));
+            if (!"tool".equals(kind)) {
+                continue;
+            }
+            if (text.startsWith("파일 수정: ")) {
+                for (String f : text.substring(7).split(", ")) {
+                    if (!f.trim().isEmpty()) {
+                        files.add(f.trim());
+                    }
+                }
+            } else if (text.startsWith("명령 실행: ") && TEST_CMD.matcher(text).find()) {
+                tests++;
+                Map<String, Object> n = i + 1 < evs.size() ? evs.get(i + 1) : null;
+                String nk = n == null ? "" : String.valueOf(n.get("kind")), nt = n == null ? "" : String.valueOf(n.get("text"));
+                testOk = !("denied".equals(nk) || "error".equals(nk) || ("tool".equals(nk) && nt.startsWith("명령 실패")));
+            }
+        }
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("kind", "summary");
+        List<String> names = new ArrayList<String>();
+        for (String f : files) {
+            String b = f.substring(Math.max(f.lastIndexOf('/'), f.lastIndexOf('\\')) + 1);
+            if (!names.contains(b)) {
+                names.add(b);
+            }
+        }
+        List<?> denials = result != null && result.get("denials") instanceof List ? (List<?>) result.get("denials") : new ArrayList<Object>();
+        List<?> rules = result != null && result.get("rules") instanceof List ? (List<?>) result.get("rules") : new ArrayList<Object>();
+        StringBuilder t = new StringBuilder("요약 · AI 로그: ");
+        t.append(files.isEmpty() ? "바꾼 파일 없음" : "바꾼 파일 " + files.size() + "개 (" + String.join(", ", names.subList(0, Math.min(3, names.size())))
+                + (names.size() > 3 ? " 외 " + (names.size() - 3) + "개" : "") + ")");
+        t.append(" · ").append(tests == 0 ? "테스트 안 돌림" : "테스트 " + tests + "번 · 마지막 " + (testOk ? "통과로 보임" : "실패로 보임"));
+        if (result != null && result.get("cost") instanceof Number) {
+            t.append(" · $").append(String.format(java.util.Locale.ROOT, "%.3f", ((Number) result.get("cost")).doubleValue()));
+        } else if (result != null && result.get("tokens") instanceof Number) {
+            t.append(" · 토큰 ").append(String.format(java.util.Locale.ROOT, "%,d", ((Number) result.get("tokens")).longValue()));
+        }
+        if (!denials.isEmpty()) {
+            t.append(" · 막힌 작업 ").append(denials.size()).append("개");
+        }
+        m.put("text", t.toString());
+        m.put("files", new ArrayList<String>(files));
+        m.put("tests", tests);
+        m.put("testOk", testOk);
+        m.put("cost", result == null ? null : result.get("cost"));
+        m.put("tokens", result == null ? null : result.get("tokens"));
+        m.put("denials", new ArrayList<Object>(denials));
+        m.put("rules", new ArrayList<Object>(rules));
+        return m;
+    }
+
+    private Map<String, Object> summarize(Session s, Map<String, Object> result, Map<String, Object> cp) {
+        int from = Math.max(0, Math.min(s.runFrom - s.state.dropped, s.state.events.size()));
+        Map<String, Object> m = summarize(new ArrayList<Map<String, Object>>(s.state.events.subList(from, s.state.events.size())), result);
+        List<String> git = null;
+        String scope = null;
+        if (cp != null) {
+            @SuppressWarnings("unchecked")
+            List<String> f = (List<String>) cp.get("files");
+            git = f;
+            scope = "step";
+        } else if (s.state.worktree == null && !s.config.workingDirectory.isEmpty()) {
+            Path wd = Paths.get(s.config.workingDirectory);
+            try {
+                if (Git.run(wd, "rev-parse", "--git-dir").ok()) {
+                    git = new ArrayList<String>();
+                    for (String l : lines(Git.run(wd, "-c", "core.quotepath=false", "status", "--porcelain", "--", "."))) {
+                        if (l.length() > 3) {
+                            git.add(l.substring(3).trim());
+                        }
+                    }
+                    scope = "uncommitted";
+                }
+            } catch (IOException e) {
+                git = null;   // git을 못 쓰면 AI 로그만 보여 준다
+            }
+        }
+        return withVerify(m, git, scope, System.currentTimeMillis() - s.runStartMs);
+    }
+
+    /** AI 로그로 본 것에 시스템이 직접 확인한 것(git 변경, 걸린 시간)을 덧붙인다 */
+    static Map<String, Object> withVerify(Map<String, Object> m, List<String> git, String scope, long ms) {
+        String t = String.valueOf(m.get("text"));
+        StringBuilder add = new StringBuilder();
+        if (git != null) {
+            add.append(" · git 확인: ").append("step".equals(scope) ? "이 단계 변경 " : "커밋 안 된 변경 ").append(git.size()).append("개");
+        }
+        if (ms > 0) {
+            long sec = ms / 1000;
+            add.append(" · ").append(sec >= 60 ? sec / 60 + "분 " + sec % 60 + "초" : sec + "초");
+        }
+        int cut = t.indexOf(" · $") >= 0 ? t.indexOf(" · $") : t.indexOf(" · 토큰 ") >= 0 ? t.indexOf(" · 토큰 ") : t.indexOf(" · 막힌 작업") >= 0 ? t.indexOf(" · 막힌 작업") : t.length();
+        m.put("text", t.substring(0, cut) + add + t.substring(cut));
+        m.put("gitFiles", git);
+        m.put("gitScope", scope);
+        m.put("ms", ms);
+        return m;
+    }
+
+    /**
+     * 막힌 명령을 이 세션에서만 허용하고 이어서 다시 한다. 마지막 요약이 제안한 규칙만 받는다 (화면 밖에서 임의 규칙을 넣지 못하게).
+     * 승인 대기면 방금 단계를, 실패·중단이면 그 단계를, 대화였으면 "이어서 하라"는 지시를 다시 보낸다
+     */
+    public Map<String, Object> allow(String id, String rule) {
+        Session s = get(id);
+        synchronized (s) {
+            String st = s.state.status;
+            if ("running".equals(st)) {
+                throw new IllegalArgumentException("AI가 일하는 중이에요. 끝난 뒤 허용하세요");
+            }
+            Object rules = s.state.summary == null ? null : s.state.summary.get("rules");
+            if (rule == null || !(rules instanceof List) || !((List<?>) rules).contains(rule) || !ChatRunner.isAllowRule(rule)) {
+                throw new IllegalArgumentException("방금 막힌 명령만 허용할 수 있어요");
+            }
+            if (!s.state.allow.contains(rule)) {
+                if (s.state.allow.size() >= 30) {
+                    throw new IllegalArgumentException("허용한 명령이 30개를 넘었어요. 권한 단계를 올리는 게 나아요");
+                }
+                s.state.allow.add(rule);
+            }
+            ensureSlot(s);
+            String note = "방금 막힌 명령을 사람이 허용했어요: " + rule.substring(5, rule.length() - 1) + "\n막혔던 부분부터 이어서 다시 진행하세요.";
+            log(s, "info", "이 세션에서 허용: " + rule.substring(5, rule.length() - 1) + " (이 세션에만 적용)");
+            if ("waiting".equals(st) && s.state.done > 0) {
+                s.state.done = s.state.done - 1;
+                runStep(s, s.state.done, note);
+            } else if (st.matches("failed|stopped") && s.state.done < s.config.steps.size()) {
+                runStep(s, s.state.done, note);
+            } else {
+                s.state.resumeStatus = st;
+                s.runKind = "chat";
+                s.runStep = -1;
+                launch(s, note);
+            }
+            return view(s);
+        }
+    }
+
+    // ---- 복구: 자동 재개 · 체크포인트 ----
+
+    static final long[] RETRY_MINUTES = {10, 30, 60};
+    private static final Pattern RETRYABLE = Pattern.compile(
+            "(?i)usage limit|rate limit|limit reached|quota|\\b429\\b|overloaded|too many requests|try again|ECONNRESET|ETIMEDOUT|network|resets? (at|in)|사용량|끊겼");
+
+    /** 사용량 제한·연결 문제로 실패하면 10·30·60분 뒤에 그 단계를 자동으로 다시 한다 (3번까지) */
+    private void scheduleRetry(Session s, Map<String, Object> result) {
+        StringBuilder why = new StringBuilder(result == null ? "" : String.valueOf(result.get("text")));
+        int from = Math.max(0, Math.min(s.runFrom - s.state.dropped, s.state.events.size()));
+        for (Map<String, Object> e : s.state.events.subList(from, s.state.events.size())) {
+            if ("error".equals(e.get("kind"))) {
+                why.append(' ').append(e.get("text"));
+            }
+        }
+        if (!RETRYABLE.matcher(why).find() || s.state.retries >= RETRY_MINUTES.length) {
+            s.state.retryAt = null;
+            return;
+        }
+        long at = System.currentTimeMillis() + RETRY_MINUTES[s.state.retries] * 60_000L;
+        s.state.retries++;
+        s.state.retryAt = at;
+        log(s, "info", "사용량·연결 문제로 멈춘 것 같아요. " + new SimpleDateFormat("HH:mm").format(new Date(at))
+                + "에 이 단계를 자동으로 다시 해요 (" + s.state.retries + "/" + RETRY_MINUTES.length + "). 지금 하려면 재개를 누르세요.");
+    }
+
+    /** 자동 재개할 시각이 된 세션을 시작한다. 자리가 없으면 다음 번에 */
+    void tickRetries(long now) {
+        for (Session s : new ArrayList<Session>(sessions.values())) {
+            synchronized (s) {
+                if (!"failed".equals(s.state.status) || s.state.retryAt == null || s.state.retryAt > now) {
+                    continue;
+                }
+                if (active.size() >= MAX_RUNNING) {
+                    return;
+                }
+                log(s, "info", "자동 재개: 단계 " + (s.state.done + 1) + "을 다시 해요.");
+                try {
+                    int retries = s.state.retries;
+                    start(s.config.id, true);
+                    s.state.retries = retries;
+                } catch (IllegalArgumentException e) {
+                    s.state.retryAt = null;
+                    log(s, "error", "자동 재개를 못 했어요: " + e.getMessage());
+                    persist(s);
+                }
+            }
+        }
+    }
+
+    /** worktree 세션은 단계가 끝날 때마다 세션 브랜치에 체크포인트 커밋을 남긴다. 원래 폴더는 건드리지 않는다 */
+    private Map<String, Object> checkpoint(Session s, int index) {
+        if (s.state.worktree == null || !Files.isDirectory(Paths.get(s.state.worktree))) {
+            return null;
+        }
+        try {
+            return checkpointOrThrow(s, index);
+        } catch (IOException e) {
+            log(s, "info", "체크포인트를 남기지 못했어요 (" + e.getMessage() + ")");
+            return null;
+        }
+    }
+
+    private Map<String, Object> checkpointOrThrow(Session s, int index) throws IOException {
+        Path wt = Paths.get(s.state.worktree);
+        Map<String, Object> cp = new LinkedHashMap<String, Object>();
+        cp.put("step", index + 1);
+        List<String> files = new ArrayList<String>();
+        if (!lines(Git.run(wt, "status", "--porcelain")).isEmpty()) {
+            Git.Result add = Git.run(wt, "add", "-A");
+            Git.Result c = add.ok() ? Git.run(wt, "commit", "-q", "-m", "kit 체크포인트: 단계 " + (index + 1) + " " + s.config.steps.get(index).title) : add;
+            if (!c.ok()) {
+                log(s, "info", "체크포인트 커밋을 못 했어요 (" + lastLine(c.out) + "). 되돌리기는 이 단계를 건너뛰어요.");
+                return null;
+            }
+            files = lines(Git.run(wt, "-c", "core.quotepath=false", "show", "--name-only", "--format=", "HEAD"));
+        }
+        cp.put("commit", lastLine(Git.run(wt, "rev-parse", "HEAD").out));
+        cp.put("files", files);
+        cp.put("at", new SimpleDateFormat("HH:mm:ss").format(new Date()));
+        List<Map<String, Object>> keep = new ArrayList<Map<String, Object>>();
+        for (Map<String, Object> o : s.state.checkpoints) {
+            if (((Number) o.get("step")).intValue() < index + 1) {
+                keep.add(o);
+            }
+        }
+        keep.add(cp);
+        s.state.checkpoints = keep;
+        return cp;
+    }
+
+    /**
+     * 세션 브랜치를 단계 N이 끝난 체크포인트로 되돌린다 (worktree만). 그 뒤 바뀐 것은 지우고, 다음 단계부터 다시 하게 한다.
+     * AI 대화도 새로 시작한다 — 되돌린 뒤의 일을 기억한 채 이어 가지 않게
+     */
+    public Map<String, Object> restore(String id, int step, boolean confirmed) throws IOException {
+        Session s = get(id);
+        synchronized (s) {
+            if ("running".equals(s.state.status)) {
+                throw new IllegalArgumentException("실행 중에는 되돌릴 수 없어요. 먼저 중단하세요");
+            }
+            if (s.state.worktree == null) {
+                throw new IllegalArgumentException("되돌리기는 세션 전용 worktree에서만 돼요");
+            }
+            Map<String, Object> cp = null;
+            for (Map<String, Object> o : s.state.checkpoints) {
+                if (((Number) o.get("step")).intValue() == step) {
+                    cp = o;
+                }
+            }
+            if (cp == null) {
+                throw new IllegalArgumentException("단계 " + step + "의 체크포인트가 없어요");
+            }
+            if (!confirmed) {
+                throw new NeedsConfirm((step == 0 ? "처음(worktree를 만든 때)" : "단계 " + step + "이 끝난 때") + "로 되돌릴까요?\n"
+                        + "그 뒤 세션 브랜치 " + s.state.wtBranch + "에서 바뀐 것(커밋 안 한 것 포함)은 지워져요. 원래 폴더는 그대로예요."
+                        + (s.state.mergedInto != null ? "\n이미 " + s.state.mergedInto + "에 합친 변경은 그쪽에 남아요." : ""));
+            }
+            Path wt = Paths.get(s.state.worktree);
+            Git.Result r = Git.run(wt, "reset", "-q", "--hard", String.valueOf(cp.get("commit")));
+            if (!r.ok()) {
+                throw new IllegalArgumentException("되돌리지 못했어요: " + lastLine(r.out));
+            }
+            Git.run(wt, "clean", "-fdq");
+            List<Map<String, Object>> keep = new ArrayList<Map<String, Object>>();
+            for (Map<String, Object> o : s.state.checkpoints) {
+                if (((Number) o.get("step")).intValue() <= step) {
+                    keep.add(o);
+                }
+            }
+            s.state.checkpoints = keep;
+            while (s.state.stepNotes.size() > step) {
+                s.state.stepNotes.remove(s.state.stepNotes.size() - 1);
+            }
+            s.state.done = Math.min(step, s.config.steps.size());
+            s.state.status = s.state.done >= s.config.steps.size() ? "complete" : "stopped";
+            s.state.retryAt = null;
+            resetSessions(s);
+            conflictAt = 0;
+            log(s, "info", (step == 0 ? "처음" : "단계 " + step) + "으로 되돌렸어요. 재개하면 단계 " + (s.state.done + 1) + "부터 새 대화로 다시 해요.");
+            persist(s);
+            return view(s);
+        }
+    }
+
+    private void note(Session s, int index, Map<String, Object> result) {
+        String t = result == null ? "" : String.valueOf(result.get("text")).trim();
+        while (s.state.stepNotes.size() <= index) {
+            s.state.stepNotes.add("");
+        }
+        s.state.stepNotes.set(index, t.length() > 1500 ? t.substring(0, 1500) + "…" : t);
+    }
+
+    /** 새 대화로 시작하는 단계(다른 AI 도구로 넘어감, 되돌린 뒤)에게 앞 단계 결과를 넘긴다 */
+    private String priorNotes(Session s, int index) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < index && i < s.state.stepNotes.size(); i++) {
+            String n = s.state.stepNotes.get(i);
+            if (!n.isEmpty()) {
+                sb.append("- ").append(i + 1).append("단계 \"").append(s.config.steps.get(i).title).append("\" (")
+                        .append(AgentEvents.name(stepTool(s.config, i))).append("): ").append(n.replace("\n", " ")).append('\n');
+            }
+        }
+        return sb.length() == 0 ? null : sb.toString();
+    }
+
+    // ---- 미리보기 ----
+
+    static final java.util.regex.Pattern PREVIEW_EXT = java.util.regex.Pattern.compile("(?i).*\\.(html?|css|js|svg|png|jpe?g|gif|webp|md|markdown|txt|json|csv)$");
+    private static final java.util.regex.Pattern SECRET_NAME = java.util.regex.Pattern.compile(
+            "(?i)(^|[/\\\\])(\\.env[^/\\\\]*|[^/\\\\]*secret[^/\\\\]*|[^/\\\\]*\\.pem|[^/\\\\]*\\.cnf|application-local[^/\\\\]*|id_[rd]sa[^/\\\\]*|compose\\.override[^/\\\\]*)$");
+
+    /** 미리보기 기준 폴더: AI가 일하는 폴더 (worktree면 worktree). 아직 worktree가 없으면 원래 폴더 */
+    public Path previewRoot(String id) throws IOException {
+        Session s = get(id);
+        synchronized (s) {
+            String wd = s.config.workingDirectory;
+            if (wd.isEmpty()) {
+                throw new IllegalArgumentException("작업 폴더가 없어요");
+            }
+            if (s.state.worktree != null && Files.isDirectory(Paths.get(s.state.worktree))) {
+                Path root = Paths.get(s.state.repoRoot);
+                return Paths.get(s.state.worktree).resolve(root.relativize(Paths.get(wd).toRealPath())).toRealPath();
+            }
+            return Paths.get(wd).toRealPath();
+        }
+    }
+
+    /**
+     * 미리보기로 열어도 되는 파일인지 확인하고 실제 경로를 돌려준다: 기준 폴더 안(링크로 빠져나가지 않음), 정해진 확장자, 비밀값처럼 보이는 이름 아님, 5MB 이하
+     */
+    public Path previewFile(String id, String rel) throws IOException {
+        if (rel == null || rel.trim().isEmpty() || rel.contains("\0")) {
+            throw new IllegalArgumentException("파일을 고르세요");
+        }
+        Path root = previewRoot(id);
+        Path f;
+        try {
+            f = root.resolve(rel.trim().replace('\\', '/')).normalize();
+        } catch (java.nio.file.InvalidPathException e) {
+            throw new IllegalArgumentException("파일 경로가 올바르지 않아요");
+        }
+        if (!f.startsWith(root) || !Files.isRegularFile(f) || !f.toRealPath().startsWith(root)) {
+            throw new IllegalArgumentException("작업 폴더 안의 파일만 볼 수 있어요: " + rel);
+        }
+        String r = root.relativize(f).toString();
+        if (!PREVIEW_EXT.matcher(r).matches() || SECRET_NAME.matcher(r).find()) {
+            throw new IllegalArgumentException("미리보기를 지원하지 않는 파일이에요 (HTML·이미지·Markdown·텍스트만, 비밀값 파일 제외): " + rel);
+        }
+        if (Files.size(f) > 5_000_000) {
+            throw new IllegalArgumentException("5MB가 넘는 파일은 미리보기하지 않아요");
+        }
+        return f;
+    }
+
+    /** 미리보기 후보: 마지막 요약·체크포인트가 말한 파일과 git이 본 변경 중 미리보기할 수 있는 것 */
+    public List<String> previewFiles(String id) throws IOException {
+        Path root = previewRoot(id);
+        Session s = get(id);
+        java.util.LinkedHashSet<String> cand = new java.util.LinkedHashSet<String>();
+        synchronized (s) {
+            if (s.state.summary != null) {
+                for (String k : new String[]{"files", "gitFiles"}) {
+                    if (s.state.summary.get(k) instanceof List) {
+                        for (Object o : (List<?>) s.state.summary.get(k)) {
+                            cand.add(String.valueOf(o));
+                        }
+                    }
+                }
+            }
+            for (Map<String, Object> cp : s.state.checkpoints) {
+                if (cp.get("files") instanceof List) {
+                    for (Object o : (List<?>) cp.get("files")) {
+                        cand.add(String.valueOf(o));
+                    }
+                }
+            }
+        }
+        for (String l : lines(Git.run(root, "-c", "core.quotepath=false", "status", "--porcelain", "--untracked-files=all", "--", "."))) {
+            if (l.length() > 3) {
+                String f = l.substring(3).trim();
+                cand.add(f.contains(" -> ") ? f.substring(f.indexOf(" -> ") + 4) : f);
+            }
+        }
+        Path top = null;
+        Git.Result t = Git.run(root, "rev-parse", "--show-toplevel");
+        if (t.ok()) {
+            top = Paths.get(lastLine(t.out)).toRealPath();
+        }
+        List<String> out = new ArrayList<String>();
+        for (String c : cand) {
+            for (Path base : top == null ? Collections.singletonList(root) : java.util.Arrays.asList(root, top)) {
+                try {
+                    Path p = base.resolve(c).normalize();
+                    if (Paths.get(c).isAbsolute()) {
+                        p = Paths.get(c).normalize();
+                    }
+                    if (p.startsWith(root) && Files.isRegularFile(p)) {
+                        String r = root.relativize(p).toString().replace('\\', '/');
+                        previewFile(id, r);
+                        if (!out.contains(r)) {
+                            out.add(r);
+                        }
+                        break;
+                    }
+                } catch (IllegalArgumentException ignored) {
+                    // 미리보기할 수 없는 파일
+                }
+            }
+            if (out.size() >= 50) {
+                break;
+            }
+        }
+        return out;
+    }
+
+    // ---- 템플릿 ----
+
+    /** 팀이 공유한 템플릿 폴더 (팀 저장소·키트 저장소의 workspace-templates). KitEnv로 만들 때만 채운다 */
+    final List<Path> teamTemplateDirs = new ArrayList<Path>();
+
+    private Path myTemplates() {
+        return store.dir().resolve("templates");
+    }
+
+    static String templateFile(String name) {
+        String n = name == null ? "" : name.trim();
+        if (n.isEmpty() || n.length() > 60 || !n.matches("[^\\\\/:*?\"<>|.][^\\\\/:*?\"<>|]*")) {
+            throw new IllegalArgumentException("템플릿 이름은 60자 이하로, \\ / : * ? \" < > | 없이 적어 주세요");
+        }
+        return n + ".json";
+    }
+
+    public List<Map<String, Object>> templates() {
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        List<Path> dirs = new ArrayList<Path>();
+        dirs.add(myTemplates());
+        dirs.addAll(teamTemplateDirs);
+        for (int d = 0; d < dirs.size(); d++) {
+            Path dir = dirs.get(d);
+            if (!Files.isDirectory(dir)) {
+                continue;
+            }
+            try (java.util.stream.Stream<Path> st = Files.list(dir)) {
+                for (Path f : (Iterable<Path>) st.filter(x -> x.toString().endsWith(".json")).sorted()::iterator) {
+                    try {
+                        com.fasterxml.jackson.databind.JsonNode root = WorkspaceStore.JSON.readTree(f.toFile());
+                        com.fasterxml.jackson.databind.JsonNode c = root.path("sessions").path(0);
+                        Map<String, Object> m = new LinkedHashMap<String, Object>();
+                        String file = f.getFileName().toString();
+                        m.put("name", file.substring(0, file.length() - 5));
+                        m.put("source", d == 0 ? "mine" : "team");
+                        m.put("task", c.path("task").asText(""));
+                        m.put("agent", c.path("agent").asText("claude"));
+                        m.put("steps", c.path("steps").size());
+                        m.put("permission", c.path("permission").asText("read"));
+                        out.add(m);
+                    } catch (IOException ignored) {
+                        // 깨진 템플릿은 건너뛴다
+                    }
+                }
+            } catch (IOException ignored) {
+                // 폴더를 못 읽으면 건너뛴다
+            }
+        }
+        return out;
+    }
+
+    /** 지금 세션 설정을 내 템플릿으로 저장한다. 폴더·세션 id·허용한 명령은 넣지 않는다 (내보내기와 같은 형식) */
+    public Map<String, Object> saveTemplate(String id, String name) throws IOException {
+        String file = templateFile(name);
+        Session s = get(id);
+        Map<String, Object> c;
+        synchronized (s) {
+            c = WorkspaceStore.JSON.convertValue(s.config, LinkedHashMap.class);
+        }
+        c.remove("id");
+        c.put("workingDirectory", ".");
+        Map<String, Object> doc = new LinkedHashMap<String, Object>();
+        doc.put("schemaVersion", 1);
+        doc.put("template", name.trim());
+        doc.put("sessions", Collections.singletonList(c));
+        Files.createDirectories(myTemplates());
+        WorkspaceStore.JSON.writerWithDefaultPrettyPrinter().writeValue(myTemplates().resolve(file).toFile(), doc);
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("name", name.trim());
+        out.put("json", WorkspaceStore.JSON.writerWithDefaultPrettyPrinter().writeValueAsString(doc));
+        return out;
+    }
+
+    /** 템플릿으로 새 세션을 만든다. 가져오기와 같아서 바로 실행하지 않는다 (팀 템플릿의 권한을 확인하게) */
+    public Map<String, Object> useTemplate(String name, String source, String workingDirectory) throws IOException {
+        String file = templateFile(name);
+        Path f = null;
+        if ("team".equals(source)) {
+            for (Path d : teamTemplateDirs) {
+                if (Files.isRegularFile(d.resolve(file))) {
+                    f = d.resolve(file);
+                    break;
+                }
+            }
+        } else {
+            f = myTemplates().resolve(file);
+        }
+        if (f == null || !Files.isRegularFile(f)) {
+            throw new IllegalArgumentException("템플릿이 없어요: " + name);
+        }
+        List<Map<String, Object>> made = importConfigs(new String(Files.readAllBytes(f), "UTF-8"), workingDirectory);
+        Map<String, Object> v = made.get(0);
+        Session s = get(((Config) v.get("config")).id);
+        synchronized (s) {
+            log(s, "info", ("team".equals(source) ? "팀 템플릿" : "내 템플릿") + " '" + name + "'으로 만들었어요.");
+            persist(s);
+            return view(s);
+        }
+    }
+
+    public void deleteTemplate(String name) throws IOException {
+        Files.deleteIfExists(myTemplates().resolve(templateFile(name)));
+    }
+
     private void finish(Session s) {
         s.state.status = "complete";
         log(s, "complete", "모든 단계를 마쳤어요.");
@@ -630,6 +1287,10 @@ public final class WorkspaceRunner {
     }
 
     static String stepPrompt(Config c, int index, String feedback) {
+        return stepPrompt(c, index, feedback, null);
+    }
+
+    static String stepPrompt(Config c, int index, String feedback, String prior) {
         // 첫 줄이 AI 도구의 대화 제목(키트 History 제목)이 되므로 업무와 단계를 맨 앞에 둔다
         StringBuilder p = new StringBuilder(c.task + " · " + (index + 1) + "단계: " + c.steps.get(index).title + "\n");
         p.append("[팀 AI 키트 워크스페이스 · 단계 실행]\n");
@@ -649,6 +1310,9 @@ public final class WorkspaceRunner {
         for (int i = 0; i < c.steps.size(); i++) {
             p.append(i + 1).append(". ").append(c.steps.get(i).title)
                     .append(i < index ? " (완료)" : i == index ? "  ← 지금" : "").append('\n');
+        }
+        if (prior != null) {
+            p.append("\n앞 단계 결과 (다른 대화·다른 AI 도구가 한 일이라 이 대화에는 없어요):\n").append(prior);
         }
         p.append("\n지금은 ").append(index + 1).append("단계 \"").append(c.steps.get(index).title).append("\"만 진행하세요.\n")
                 .append("- 다음 단계는 시작하지 마세요. 사람이 확인한 뒤 따로 지시해요.\n")
@@ -710,18 +1374,28 @@ public final class WorkspaceRunner {
         }
         Files.createDirectories(wt.getParent());
         boolean exists = Git.run(root, "rev-parse", "--verify", "--quiet", "refs/heads/" + branch).ok();
+        String base = s.config.baseBranch.isEmpty() ? "HEAD" : s.config.baseBranch;
+        if (!exists && !base.equals("HEAD") && !Git.run(root, "rev-parse", "--verify", "--quiet", base + "^{commit}").ok()) {
+            throw new IllegalArgumentException("기준 브랜치 " + base + "를 찾지 못했어요. ⚙ 기본 설정에서 고치세요");
+        }
         Git.Result r = exists ? Git.run(root, "worktree", "add", wt.toString(), branch)
-                : Git.run(root, "worktree", "add", "-b", branch, wt.toString(), "HEAD");
+                : Git.run(root, "worktree", "add", "-b", branch, wt.toString(), base);
         if (!r.ok()) {
             throw new IllegalArgumentException("worktree를 만들지 못했어요 (" + lastLine(r.out) + "). 다른 곳에서 쓰는 브랜치면 브랜치 칸을 비우거나 새 이름을 쓰세요");
         }
         s.state.worktree = wt.toString();
         s.state.repoRoot = root.toString();
         s.state.wtBranch = branch;
-        s.state.baseBranch = currentBranch(root);
+        s.state.prBase = s.config.baseBranch.isEmpty() ? currentBranch(root) : s.config.baseBranch.replaceFirst("^origin/", "");
         s.state.baseCommit = lastLine(Git.runOrThrow(wt, "rev-parse", "HEAD").out);
-        if (s.state.sessionId != null) {   // Claude 대화는 폴더별로 저장돼서 새 폴더에서는 이어지지 않는다
-            s.state.sessionId = null;
+        Map<String, Object> cp0 = new LinkedHashMap<String, Object>();
+        cp0.put("step", 0);
+        cp0.put("commit", s.state.baseCommit);
+        cp0.put("files", new ArrayList<String>());
+        cp0.put("at", new SimpleDateFormat("HH:mm:ss").format(new Date()));
+        s.state.checkpoints = new ArrayList<Map<String, Object>>(Collections.singletonList(cp0));
+        if (s.state.sessionId != null || !s.state.toolSessions.isEmpty()) {   // Claude 대화는 폴더별로 저장돼서 새 폴더에서는 이어지지 않는다
+            resetSessions(s);
             log(s, "info", "작업 폴더가 바뀌어 새 대화로 시작해요.");
         }
         log(s, "info", "이 세션 전용 worktree를 만들었어요 · 브랜치 " + branch + (exists ? " (있던 브랜치)" : " (새 브랜치)") + " · " + wt);
@@ -1038,7 +1712,7 @@ public final class WorkspaceRunner {
     }
 
     private String prBase(Session s) throws IOException {
-        return s.state.baseBranch != null ? s.state.baseBranch : s.state.repoRoot == null ? null : currentBranch(Paths.get(s.state.repoRoot));
+        return s.state.prBase != null ? s.state.prBase : s.state.repoRoot == null ? null : currentBranch(Paths.get(s.state.repoRoot));
     }
 
     static String prTitle(Config c) {
@@ -1169,7 +1843,8 @@ public final class WorkspaceRunner {
         s.state.repoRoot = null;
         s.state.baseCommit = null;
         s.state.wtBranch = null;
-        s.state.sessionId = null;
+        s.state.checkpoints = new ArrayList<Map<String, Object>>();
+        resetSessions(s);
         conflictAt = 0;
     }
 

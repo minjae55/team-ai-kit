@@ -34,6 +34,12 @@ final class AgentEvents {
      * -c 값은 따옴표 없이 쓴다: TOML로 못 읽으면 문자열로 쓰는 codex 규칙을 이용해 Windows 따옴표 처리를 피한다
      */
     static List<String> command(String tool, String exe, String mode, String sessionId) {
+        return command(tool, exe, mode, sessionId, null);
+    }
+
+    /** model: 비우면 각 도구의 기본 모델 */
+    static List<String> command(String tool, String exe, String mode, String sessionId, String model) {
+        boolean m = model != null && !model.isEmpty();
         List<String> cmd = new ArrayList<String>();
         cmd.add(exe);
         if ("codex".equals(tool)) {
@@ -45,12 +51,18 @@ final class AgentEvents {
             cmd.addAll(Arrays.asList("--json", "--skip-git-repo-check",
                     "-c", "sandbox_mode=" + ("read".equals(mode) ? "read-only" : "workspace-write"),
                     "-c", "approval_policy=never"));
+            if (m) {
+                cmd.addAll(Arrays.asList("-c", "model=" + model));
+            }
             if (resume) {
                 cmd.add(sessionId);
             }
             cmd.add("-");
         } else if ("gemini".equals(tool)) {
             cmd.addAll(Arrays.asList("-o", "stream-json", "--approval-mode", "read".equals(mode) ? "plan" : "auto_edit"));
+            if (m) {
+                cmd.addAll(Arrays.asList("-m", model));
+            }
             if (sessionId != null && sessionId.matches("[0-9a-fA-F-]{8,64}")) {
                 cmd.add("--resume");
                 cmd.add(sessionId);
