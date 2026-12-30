@@ -434,7 +434,7 @@ code{background:#eef0f4;border-radius:4px}
     <section class="page" id="p-workspace">
       <div class="head"><div><h1>AI Workspace</h1><p><span id="wsProject">Workspace</span> · <span id="wsCount">0</span> Sessions · 실행 <span id="wsRun">0</span>/4</p></div>
         <div class="actions"><div class="switch" aria-label="화면 배치"><button id="wsGridBtn" onclick="wsLayout('grid')">2 × 2</button><button id="wsListBtn" onclick="wsLayout('list')">목록</button></div>
-          <button onclick="$('wsImportFile').click()">설정 가져오기</button><input type="file" id="wsImportFile" accept=".json,application/json" hidden onchange="wsImportPick(this)"><button onclick="wsExportAll()">설정 내보내기</button><button id="wsStartBtn" disabled onclick="wsStartMany(WS.sel.size ? [...WS.sel] : WS.list.filter(wsStartable).map(s => s.config.id), this)" title="카드 왼쪽 위를 체크하면 고른 세션만 시작해요">▶ 모두 시작</button><button onclick="wsCreate(this)">+ 새 세션</button></div></div>
+          <button onclick="$('wsImportFile').click()">설정 가져오기</button><input type="file" id="wsImportFile" accept=".json,application/json" hidden onchange="wsImportPick(this)"><button onclick="wsExportAll()">설정 내보내기</button><button id="wsStartBtn" disabled onclick="wsStartMany(WS.sel.size ? [...WS.sel] : WS.list.filter(wsStartable).map(s => s.config.id), this)" title="카드 왼쪽 위를 체크하면 고른 세션만 시작해요">▶ 모두 시작</button><button onclick="wsIssues(this)" title="이 프로젝트의 GitHub에서 나한테 배정된 Issue로 세션을 만들어요">내 Issue</button><button onclick="wsCreate(this)">+ 새 세션</button></div></div>
       <div class="metrics" id="wsMetrics"></div><div id="wsAlerts" class="ws-alerts" role="status"></div><div class="grid" id="wsGrid"></div>
       <p class="demo-note">카드의 <b>▶</b>로 바로 시작하고, 위의 <b>모두 시작</b>은 실행 대기인 세션을 한 번에 시작해요(카드 왼쪽 위를 체크하면 고른 세션만). 세션 헤더나 ⚙를 누르면 Task 설정이 열리고, 터미널 맨 아래 <b>$</b> 줄에 지시를 입력해요. 동시에 4개까지 실행해요. 파일을 고치는 세션을 여러 개 돌릴 때는 ⚙에서 작업 방식을 <b>세션 전용 worktree</b>로 두면 세션마다 다른 폴더·브랜치에서 일하고, 같은 파일을 고치면 위에 알려 줘요.</p>
     </section>
@@ -487,7 +487,7 @@ code{background:#eef0f4;border-radius:4px}
   <div class="modal-header"><div><div class="session-id" id="wsModalId"></div><h2 id="wsModalTitle">Task 상세</h2></div><button class="icon-btn" onclick="wsClose()" aria-label="설정 닫기">×</button></div>
   <div class="tabs"><button id="wsSettingsTab" onclick="wsTab('settings')">Task 설정</button><button id="wsLogsTab" onclick="wsTab('logs')">실행 로그</button><button id="wsChangesTab" onclick="wsTab('changes')" hidden>변경 사항</button></div>
   <div class="modal-body" id="wsModalBody"></div>
-  <div class="modal-footer"><button onclick="wsExport([wsDraftSync()], WS.draft.id + '.json')">JSON 내보내기</button><button id="wsDeleteBtn" class="danger" onclick="wsDelete()">세션 삭제</button><div class="spacer"></div><button onclick="wsClose()">취소</button><button class="primary" id="wsSaveBtn" onclick="wsSave(this)">설정 완료</button></div>
+  <div class="modal-footer"><button id="wsExportBtn" onclick="wsExport([wsDraftSync()], WS.draft.id + '.json')" title="이 세션 설정을 파일로 받아 팀원이 '설정 가져오기'로 같은 Task를 만들게 해요">JSON 내보내기</button><button id="wsDeleteBtn" class="danger" onclick="wsDelete()">세션 삭제</button><div class="spacer"></div><button onclick="wsClose()">취소</button><button class="primary" id="wsSaveBtn" onclick="wsSave(this)">설정 완료</button></div>
 </section></div>
 <div id="modal" onclick="if(event.target===this)this.style.display='none'"><div class="card" id="modalBody"></div></div>
 <div id="toast" class="card" onclick="if(!event.target.closest('.x'))openNoti()" title="눌러서 자세히 보기"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><div id="toastTitle" style="font-weight:600"></div><div id="toastBody" class="sub" style="margin-top:4px;white-space:pre-line"></div><div class="mut" style="margin-top:6px;font-size:12px">오른쪽 위 🔔 알림에서 다시 볼 수 있어요</div></div><button class="x" title="닫기" onclick="$('toast').style.display='none'">×</button></div></div>
@@ -1248,9 +1248,12 @@ function wsConflictsRender() {
     const el = $("wsx-" + s.config.id); if (!el) return;
     const ch = (r.sessions || {})[s.config.id], n = ch && ch.count;
     el.innerHTML = (n ? `<span class="xchip" role="button" tabindex="0" style="background:#edf1fc;color:#324ca5;cursor:pointer" title="${esc((ch.files || []).join("\n"))}" onclick="event.stopPropagation();wsOpen(${jsq(s.config.id)}, 'changes')">변경 ${n} · 보기</span>` : "")
-      + (s.mergedInto ? `<span class="xchip" style="background:#e6f4ee;color:#19805c">${esc(s.mergedInto)}에 합침</span>` : "") + (hit[s.config.id] ? `<span class="xchip">충돌 주의</span>` : "");
+      + (s.mergedInto ? `<span class="xchip" style="background:#e6f4ee;color:#19805c">${esc(s.mergedInto)}에 합침</span>` : "") + (hit[s.config.id] ? `<span class="xchip">충돌 주의</span>` : "")
+      + (s.config.issueNumber ? wsGhChip(s.config.issueUrl, "Issue #" + s.config.issueNumber) : "") + (s.prUrl ? wsGhChip(s.prUrl, "PR 올림", "background:#e6f4ee;color:#19805c") : "");
   });
 }
+const wsGhChip = (url, text, style) => /^https:\/\/github\.com\//.test(url || "")
+  ? `<a class="xchip" style="text-decoration:none;${style || ""}" href="${esc(url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(text)}</a>` : `<span class="xchip">${esc(text)}</span>`;
 function wsCard(s, n) {
   const c = s.config, id = c.id, q = jsq(id), folder = wsBase(c.workingDirectory);
   return `<article class="session" id="ws-${id}">
@@ -1375,7 +1378,7 @@ function wsDraftSync() {
 function wsModal() {
   const d = WS.draft, s = d && wsFind(d.id); if (!s) return;
   const custom = d.approvalMode === "custom", running = s.status === "running", opt = (o, v) => Object.entries(o).map(([k, t]) => `<option value="${k}" ${v === k ? "selected" : ""}>${t}</option>`).join("");
-  $("wsModalId").textContent = d.id.toUpperCase() + " / Task 상세"; $("wsModalTitle").textContent = d.task || "Task 상세";
+  $("wsModalId").textContent = d.id.toUpperCase() + " / Task 상세"; $("wsExportBtn").hidden = !!d.issueNumber;   // Issue 세션은 GitHub Issue가 공유 원본 $("wsModalTitle").textContent = d.task || "Task 상세";
   if (WS.tab === "changes" && !s.worktree) WS.tab = "settings";
   $("wsSettingsTab").classList.toggle("on", WS.tab === "settings"); $("wsLogsTab").classList.toggle("on", WS.tab === "logs");
   $("wsChangesTab").hidden = !s.worktree; $("wsChangesTab").classList.toggle("on", WS.tab === "changes");
@@ -1390,12 +1393,13 @@ function wsModal() {
     <div class="field"><label for="wsTask">Task 제목</label><input id="wsTask" maxlength="100" value="${esc(d.task)}" oninput="$('wsModalTitle').textContent=this.value||'Task 상세'"></div>
     <div class="field"><label for="wsGoal">작업 목표</label><textarea id="wsGoal" rows="2" maxlength="2000">${esc(d.goal)}</textarea></div>
     <div class="field"><label for="wsAgent">AI Agent</label><select id="wsAgent" onchange="wsDraftSync();wsModal()">${Object.entries(WS_AGENT).map(([k, n]) => { const have = !S || !S.agentsCli || S.agentsCli.some(a => a.id === k); return `<option value="${k}" ${d.agent === k ? "selected" : ""} ${have || d.agent === k ? "" : "disabled"}>${n}${have ? "" : " (이 PC에 없음)"}</option>`; }).join("")}</select></div>
+    ${d.issueNumber ? `<div class="field"><label>작업 위치</label><input type="hidden" id="wsDir" value="${esc(d.workingDirectory)}"><input type="hidden" id="wsIso" value="worktree"><div class="wt-box"><div>${wsGhChip(d.issueUrl, "Issue #" + d.issueNumber)} ${WS_BR}<b>${esc(s.wtBranch || d.branch)}</b> · 세션 전용 worktree<br><span class="hint">${esc(s.worktree || d.workingDirectory)}</span></div>${s.worktree ? `<button onclick="wsCleanup(this)" ${running ? "disabled" : ""}>worktree 정리</button>` : ""}</div><div class="hint">Issue로 만든 세션은 이 프로젝트의 전용 worktree와 브랜치에서 일해요. 원래 폴더와 다른 세션은 건드리지 않아요.</div></div>` : `
     <div class="field"><label for="wsDir">작업 폴더</label><div class="with-btn"><input id="wsDir" placeholder="프로젝트 폴더 전체 경로" value="${esc(d.workingDirectory)}" ${s.worktree ? "disabled" : ""}><button onclick="wsPickDir(this)" ${s.worktree ? "disabled" : ""}>폴더 고르기</button></div></div>
     <div class="field"><label for="wsIso">작업 방식</label><select id="wsIso" onchange="wsDraftSync();wsModal()" ${s.worktree ? "disabled" : ""}>
         <option value="shared" ${d.isolation !== "worktree" ? "selected" : ""}>원래 폴더에서 바로</option><option value="worktree" ${d.isolation === "worktree" ? "selected" : ""}>세션 전용 worktree (git 브랜치 분리)</option></select>
       <div class="hint">${d.isolation === "worktree" ? `첫 실행 때 이 저장소의 git worktree를 키트 폴더(<code>~/.kit/workspace/worktrees</code>)에 만들고 브랜치 <b>${esc(d.branch || "kit/" + d.id)}</b>에서 일해요. 원래 폴더와 다른 세션은 건드리지 않아요.` : "작업 폴더에서 바로 일해요. 파일을 고치는 세션을 여러 개 함께 돌리면 서로 덮어쓸 수 있어요."}</div>
       ${d.isolation === "worktree" && !s.worktree ? `<details class="hint" ${d.branch ? "open" : ""}><summary style="cursor:pointer">브랜치 이름 직접 정하기 (선택)</summary><input id="wsBranch" maxlength="120" style="margin-top:6px" placeholder="비우면 kit/${esc(d.id)}" value="${esc(d.branch)}" aria-label="작업 브랜치"></details>` : ""}
-      ${s.worktree ? `<div class="wt-box"><div>${WS_BR}<b>${esc(s.wtBranch)}</b><br><span class="hint">${esc(s.worktree)}</span></div><button onclick="wsCleanup(this)" ${running ? "disabled" : ""}>worktree 정리</button></div><div class="hint">정리하면 폴더만 지우고 브랜치는 남겨요. 커밋하지 않은 변경이 있으면 지우지 않아요. 작업 방식·폴더·브랜치는 정리한 뒤에 바꿀 수 있어요.</div>` : ""}</div>
+      ${s.worktree ? `<div class="wt-box"><div>${WS_BR}<b>${esc(s.wtBranch)}</b><br><span class="hint">${esc(s.worktree)}</span></div><button onclick="wsCleanup(this)" ${running ? "disabled" : ""}>worktree 정리</button></div><div class="hint">정리하면 폴더만 지우고 브랜치는 남겨요. 커밋하지 않은 변경이 있으면 지우지 않아요. 작업 방식·폴더·브랜치는 정리한 뒤에 바꿀 수 있어요.</div>` : ""}</div>`}
     <div class="field"><label for="wsPerm">AI 권한</label><select id="wsPerm">${opt(WS_PERM, d.permission)}</select><div class="hint ${d.agent !== "claude" ? "warn" : ""}">${WS_PERM_HINT[d.agent] || WS_PERM_HINT.claude}</div></div>
     <div class="rule"></div>
     <div class="field"><label for="wsMode">승인 방식</label><select id="wsMode" onchange="wsDraftSync();wsModal()">${opt(WS_MODES, d.approvalMode)}</select>
@@ -1423,7 +1427,64 @@ async function wsChanges() {
         <button class="primary" onclick="wsMerge(this)" ${s.status === "running" ? "disabled" : ""}>${esc(r.target || "원래 브랜치")}에 합치기</button></div>
       <p class="hint">커밋 안 한 변경은 이 메시지로 세션 브랜치에 먼저 커밋한 뒤 <code>git merge --no-ff</code>로 합쳐요. 충돌이 나면 합치지 않고 원래 폴더를 그대로 둬요. 푸시는 하지 않아요.</p>`
     : `<p class="hint">${s.mergedInto ? `${esc(s.mergedInto)}에 합친 뒤로 새로 바꾼 것이 없어요. 이제 worktree를 정리해도 돼요(Task 설정 탭).` : "아직 바꾼 파일이 없어요."}</p>`}
+    <div class="rule"></div>
+    <div class="step-heading"><b class="step-label">팀에 PR로 올리기</b><span>푸시 · PR 생성 (병합은 GitHub에서)</span></div>
+    ${s.prUrl ? `<p class="hint">PR: ${wsGhChip(s.prUrl, s.prUrl)} 새로 고친 것이 있으면 푸시해서 이 PR에 반영해요.</p>` : `<p class="hint">팀 작업이면 원래 브랜치에 합치는 대신 PR로 올려 리뷰를 받으세요. 누르면 PR 초안을 먼저 보여 줘요.</p>`}
+    <div id="wsPrBox"><button onclick="wsPrDraft(this)" ${s.status === "running" ? "disabled" : ""}>${s.prUrl ? "새 커밋 푸시 준비" : "PR 초안 보기"}</button></div>
     <div id="wsError" class="error" role="alert"></div>`;
+}
+/* PR 올리기: 초안(제목·본문)을 보여 주고, 확인을 받은 뒤 푸시하고 gh pr create. gh 로그인이 없으면 링크를 연다 */
+async function wsPrDraft(btn) {
+  const d = WS.draft; btn.disabled = true;
+  try {
+    const r = await api("/api/ws/pr-draft", {id: d.id});
+    if (r.code !== 0) { $("wsError").textContent = r.output; return; }
+    const update = !!r.prUrl, box = $("wsPrBox");
+    box.innerHTML = `<div class="chg-head">${WS_BR}<b>${esc(r.head)}</b> → <b>${esc(r.base)}</b> · 파일 ${r.files}개${r.uncommitted ? " · 커밋 안 한 변경 있음" : ""}</div>
+      ${update ? "" : `<div class="field"><label for="wsPrTitle">PR 제목</label><input id="wsPrTitle" maxlength="200" value="${esc(r.title)}"></div>
+      <div class="field"><label for="wsPrBody">PR 본문</label><textarea id="wsPrBody" rows="10">${esc(r.body)}</textarea></div>`}
+      ${r.uncommitted ? `<div class="field"><label for="wsPrMsg">커밋 메시지</label><input id="wsPrMsg" maxlength="500" value="${esc(d.task)}"></div>` : ""}
+      <button class="primary" onclick="wsPr(this)">${update ? "푸시해서 PR에 반영" : "푸시하고 PR 만들기"}</button>
+      <p class="hint">${r.gh ? "gh로 바로 만들어요." : "gh 로그인이 안 돼 있어요. 브랜치를 푸시한 뒤 내용이 채워진 PR 링크를 열어 줄게요 (gh auth login 하면 바로 만들어요)."} 누르면 한 번 더 확인해요.</p>`;
+  } catch (e) { $("wsError").textContent = e.message; } finally { btn.disabled = false; }
+}
+async function wsPr(btn) {
+  const d = WS.draft, v = id => $(id) ? $(id).value.trim() : "";
+  const form = {id: d.id, title: v("wsPrTitle"), body: $("wsPrBody") ? $("wsPrBody").value : "", message: v("wsPrMsg")};
+  btn.disabled = true;
+  try {
+    let r = await api("/api/ws/pr", form);
+    if (r.code === 2) { if (!confirm(r.output)) return; r = await api("/api/ws/pr", Object.assign({confirm: "1"}, form)); }
+    if (r.code !== 0) { $("wsError").textContent = r.output; await wsPollOne(d.id); wsRender(); return; }
+    if (r.link && /^https:\/\/github\.com\//.test(r.link)) { window.open(r.link, "_blank", "noopener"); toast("🔗 PR", "브랜치를 푸시했어요. 열린 페이지에서 내용을 확인하고 PR을 만드세요"); }
+    else toast("✅ PR", r.session.prUrl ? `PR: ${r.session.prUrl}\n리뷰와 병합은 GitHub에서 해요` : "푸시했어요");
+    await wsPollOne(d.id); wsRender(); if (WS.draft && WS.draft.id === d.id) wsModal();
+  } catch (e) { $("wsError").textContent = e.message; } finally { btn.disabled = false; }
+}
+/* 내 Issue: 이 프로젝트 GitHub에서 나한테 배정된 열린 Issue를 골라 worktree 세션을 만든다 */
+async function wsIssues(btn) {
+  const dir = localStorage.getItem("chatDir") || ((S && S.projects || [])[0] || {}).path || "";
+  btn.disabled = true;
+  try {
+    const r = await api("/api/ws/issues", {dir});
+    if (r.code !== 0) { toast("⚠️ 내 Issue", r.output); return; }
+    WS.issueDir = dir;
+    const rows = (r.issues || []).map(i => `<li style="margin-bottom:10px"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0">
+        <b>#${i.number} ${esc(i.title)}</b>${(i.labels || []).map(l => ` <span class="xchip" style="margin:0">${esc(l)}</span>`).join("")}
+        <div class="sub" style="font-size:12px">${esc(i.excerpt || "(본문 없음)")}</div></div>
+        ${i.session ? `<button onclick="$('modal').style.display='none';wsOpen(${jsq(i.session)})">세션 열기</button>` : `<button class="primary" onclick="wsFromIssue(${i.number}, this)">세션 만들기</button>`}</div></li>`).join("");
+    modal(`<h3 style="margin:0 0 6px">내 Issue</h3><p class="sub">${esc(wsBase(dir))} · 나한테 배정된 열린 Issue ${(r.issues || []).length}개</p>
+      ${rows ? `<ul style="font-size:13px;line-height:1.6;padding-left:0;list-style:none;max-height:360px;overflow:auto">${rows}</ul>` : `<p class="sub">배정된 열린 Issue가 없어요.</p>`}
+      <p class="sub" style="margin-top:8px">세션은 Issue 제목·본문으로 채우고 전용 worktree(브랜치 <code>issue-번호-…</code>)에서 일해요. 권한은 읽기만으로 만들어지니 ⚙ 설정에서 정한 뒤 실행하세요.</p><div id="wsIssueErr" class="error" style="color:#a43b3b;font-size:12px"></div>`);
+  } catch (e) { toast("⚠️ 내 Issue", e.message); } finally { btn.disabled = false; }
+}
+async function wsFromIssue(number, btn) {
+  btn.disabled = true;
+  try {
+    const r = await api("/api/ws/from-issue", {dir: WS.issueDir, number: String(number)});
+    if (r.code !== 0) { $("wsIssueErr").textContent = r.output; return; }
+    $("modal").style.display = "none"; await wsRefresh(); wsOpen(r.session.config.id);
+  } catch (e) { $("wsIssueErr").textContent = e.message; } finally { btn.disabled = false; }
 }
 async function wsMerge(btn) {
   const d = WS.draft, el = $("wsMergeMsg"), msg = el && !el.disabled ? el.value.trim() : "";
