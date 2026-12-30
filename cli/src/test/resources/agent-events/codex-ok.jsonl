@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2c4bc-39ed-78b3-845d-3b8ae6ef0a86"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"README.md의 첫 줄을 확인할게요."}}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command 'Get-Content -LiteralPath README.md -TotalCount 1 -Encoding UTF8'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command 'Get-Content -LiteralPath README.md -TotalCount 1 -Encoding UTF8'","aggregated_output":"# 계산기\r\n","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"`# 계산기`"}}
+{"type":"turn.completed","usage":{"input_tokens":51815,"cached_input_tokens":25845,"cache_write_input_tokens":0,"output_tokens":70,"reasoning_output_tokens":0}}

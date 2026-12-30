@@ -39,6 +39,7 @@ public final class UiServer {
     private final KitEnv env;
     private final String token;
     private HttpServer server;
+    private volatile WorkspaceRunner workspace;
 
     public UiServer(KitEnv env) {
         this(env, null);
@@ -233,6 +234,20 @@ public final class UiServer {
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 res.put("code", ChatRunner.stop(String.valueOf(form.get("id"))) ? 0 : 1);
                 json(ex, 200, res);
+                return;
+            }
+            if ("/api/rules".equals(path)) {   // Rules 화면: 팀원 AI가 읽는 공통 원칙·모드 지침·팀 원칙 (읽기만)
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                res.put("code", 0);
+                res.put("mode", env.contextMode());
+                res.put("principles", readText(env.contextSource()));
+                res.put("modeRules", env.contextModeSource() == null ? "" : readText(env.contextModeSource()));
+                res.put("team", env.hasTeamContext() ? readText(env.teamContextSource()) : "");
+                json(ex, 200, res);
+                return;
+            }
+            if (path.startsWith("/api/ws/")) {
+                json(ex, 200, workspaceApi(path.substring("/api/ws/".length()), form));
                 return;
             }
             if ("/api/restart".equals(path)) {
@@ -517,6 +532,98 @@ public final class UiServer {
 
     private static String cut(String s, int max) {
         return s.length() > max ? s.substring(0, max) + "…" : s;
+    }
+
+    private static String readText(Path p) {
+        try {
+            if (p == null || !Files.isRegularFile(p) || Files.size(p) > 512 * 1024) {
+                return "";
+            }
+            return new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    /** 워크스페이스 세션 API. 결과는 {code, output?, session?|sessions?} (code 2: 사람 확인이 필요한 시작) */
+    private Map<String, Object> workspaceApi(String action, Map<String, String> form) {
+        Map<String, Object> res = new LinkedHashMap<String, Object>();
+        if (workspace == null) {
+            synchronized (this) {
+                if (workspace == null) {
+                    workspace = new WorkspaceRunner(env);
+                }
+            }
+        }
+        WorkspaceRunner w = workspace;
+        String id = form.get("id");
+        try {
+            switch (action) {
+                case "list":
+                    res.put("sessions", w.list());
+                    break;
+                case "create":
+                    res.put("session", w.create(form.get("dir")));
+                    break;
+                case "save":
+                    res.put("session", w.save(id, WorkspaceStore.JSON.readValue(String.valueOf(form.get("config")), WorkspaceRunner.Config.class)));
+                    break;
+                case "delete":
+                    w.delete(id);
+                    break;
+                case "start":
+                    res.put("session", w.start(id, "1".equals(form.get("confirm"))));
+                    break;
+                case "approve":
+                    res.put("session", w.approve(id));
+                    break;
+                case "revise":
+                    res.put("session", w.revise(id, form.get("message")));
+                    break;
+                case "send":
+                    res.put("session", w.send(id, form.get("message")));
+                    break;
+                case "stop":
+                    res.put("session", w.stop(id));
+                    break;
+                case "cleanup":
+                    res.put("session", w.cleanup(id));
+                    break;
+                case "import":
+                    res.put("sessions", w.importConfigs(form.get("json"), form.get("dir")));
+                    break;
+                case "changes":
+                    res.putAll(w.changes(id));
+                    break;
+                case "merge":
+                    res.put("session", w.merge(id, form.get("message"), "1".equals(form.get("confirm"))));
+                    break;
+                case "conflicts":
+                    res.putAll(w.conflicts());
+                    break;
+                case "poll":
+                    int from = 0;
+                    try {
+                        from = Integer.parseInt(form.getOrDefault("from", "0"));
+                    } catch (NumberFormatException ignored) {
+                        // 처음부터
+                    }
+                    res.put("session", w.poll(id, from));
+                    break;
+                default:
+                    res.put("code", 1);
+                    res.put("output", "모르는 요청이에요");
+                    return res;
+            }
+            res.put("code", 0);
+        } catch (WorkspaceRunner.NeedsConfirm e) {
+            res.put("code", 2);
+            res.put("output", e.getMessage());
+        } catch (IllegalArgumentException | IOException e) {
+            res.put("code", 1);
+            res.put("output", e instanceof com.fasterxml.jackson.core.JsonProcessingException ? "설정 형식이 잘못됐어요" : e.getMessage());
+        }
+        return res;
     }
 
     private static void json(HttpExchange ex, int code, Object body) throws IOException {
