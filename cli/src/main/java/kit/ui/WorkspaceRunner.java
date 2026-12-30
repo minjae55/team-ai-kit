@@ -978,8 +978,9 @@ public final class WorkspaceRunner {
                 if (Git.run(wd, "rev-parse", "--git-dir").ok()) {
                     git = new ArrayList<String>();
                     for (String l : lines(Git.run(wd, "-c", "core.quotepath=false", "status", "--porcelain", "--", "."))) {
-                        if (l.length() > 3) {
-                            git.add(l.substring(3).trim());
+                        String f = Git.porcelainPath(l);
+                        if (!f.isEmpty()) {
+                            git.add(f);
                         }
                     }
                     scope = "uncommitted";
@@ -1288,9 +1289,9 @@ public final class WorkspaceRunner {
             }
         }
         for (String l : lines(Git.run(root, "-c", "core.quotepath=false", "status", "--porcelain", "--untracked-files=all", "--", "."))) {
-            if (l.length() > 3) {
-                String f = l.substring(3).trim();
-                cand.add(f.contains(" -> ") ? f.substring(f.indexOf(" -> ") + 4) : f);
+            String f = Git.porcelainPath(l);
+            if (!f.isEmpty()) {
+                cand.add(f);
             }
         }
         Path top = null;
