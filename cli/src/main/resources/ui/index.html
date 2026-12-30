@@ -293,14 +293,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .tk-msg .av{width:30px;height:30px;font-size:13px}
 .tk-msg .mh{font-size:13px;margin-bottom:4px}.tk-msg .mh b{margin-right:6px}.tk-msg .mh span{color:var(--mut);font-size:12px}
 .tk-msg .tx{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
-.tk-ai{border:1px solid var(--line);border-radius:10px;padding:11px 14px}
-.tk-ai .ans{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:16em;overflow:auto;margin-bottom:8px}
-.tk-kv{list-style:none;margin:0;padding:0;font-size:13px}
-.tk-kv li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;padding:2px 0}
-.tk-kv li>span:first-child{color:var(--mut)}.tk-kv .ok{color:var(--green);font-weight:650}.tk-kv .w{color:var(--amber)}
-.tk-kv button{border:0;background:none;color:var(--blue);padding:0 4px;font-size:12.5px}
-.tk-raw{margin-top:6px;font-size:12px}.tk-raw summary{cursor:pointer;color:var(--mut)}
-.tk-raw .term{margin:6px 0 0;max-height:220px;height:auto;min-height:0}
+.tk-msg .tk-md{white-space:normal}.tk-md .mdx p,.tk-md .mdx li{color:var(--ink)}.tk-md .mdx p{margin:0 0 8px}.tk-md .mdx ul,.tk-md .mdx ol{margin:0 0 8px;padding-left:20px}.tk-md .mdx h1,.tk-md .mdx h2,.tk-md .mdx h3{font-size:14px;margin:10px 0 4px}.tk-md code{background:var(--soft);border-radius:4px;padding:0 4px;font-size:13px}
 .tk-sys{text-align:center;font-size:12px;color:var(--mut);margin:-4px 0 14px;max-width:800px}.tk-sys.e{color:var(--red)}
 .tk-box{max-width:760px;margin:-4px 0 16px 40px;border-radius:9px;padding:10px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
 .tk-box>div:first-child{flex:1;min-width:220px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1899,14 +1892,10 @@ function tkMessages(s) {
   }
   return {out, raw, lastAsk, lastGate};
 }
-function tkAiCard(c, m, s) {
-  const sum = m.sum, files = tkFiles(sum).map(f => String(f).split(/[\\/]/).pop());
-  return `<div class="tk-msg">${tkAi(c)}<div><div class="mh"><b>${esc(wsAgent(c))}</b><span>${sum.ms ? tkMin(sum.ms) + " 걸림 · " : ""}${esc(m.sum.at || "")}</span></div>
-    <div class="tk-ai">${m.ans ? `<div class="ans">${esc(m.ans)}</div>` : ""}
-      <ul class="tk-kv"><li><span>바꾼 파일</span><span>${files.length ? esc(files.slice(0, 5).join(", ")) + (files.length > 5 ? ` 외 ${files.length - 5}개` : "") + (s.worktree ? ` <button onclick="wsOpen(${jsq(c.id)}, 'changes')">변경 보기</button>` : "") : "없음"}</span></li>
-      <li><span>테스트</span><span>${sum.tests ? (sum.testOk ? `<span class="ok">✓ 통과로 보임</span>` : `<span class="w">⚠ 실패로 보임</span>`) + ` <span style="color:var(--mut);font-size:12px">${sum.tests}번 실행</span>` : `<span style="color:var(--mut)">돌리지 않음</span>`}</span></li>
-      ${(sum.denials || []).length ? `<li class="w"><span>막힌 작업</span><span class="w">⚠ ${esc(sum.denials.join(" / "))}</span></li>` : ""}</ul>
-      ${m.raw.length ? `<details class="tk-raw"><summary>작업 기록 ${m.raw.length}줄</summary><div class="term">${m.raw.map(wsLine).join("")}</div></details>` : ""}</div></div></div>`;
+/* AI 답은 대화처럼 본문만. 파일·테스트·작업 기록은 '터미널로 보기'와 변경 보기에서 */
+function tkAiCard(c, m) {
+  return `<div class="tk-msg">${tkAi(c)}<div><div class="mh"><b>${esc(wsAgent(c))}</b><span>${esc(m.sum.at || "")}</span></div>
+    <div class="tx tk-md">${m.ans ? mdToHtml(m.ans) : `<span style="color:var(--mut)">(답이 비어 있어요)</span>`}</div></div></div>`;
 }
 function tkThread(s) {
   const c = s.config, col = tkCol(s), q = jsq(c.id);
@@ -1926,15 +1915,14 @@ function tkThread(s) {
   const gateBox = () => `<div class="tk-box ask"><div>⏸ <b>확인 후 승인해 주세요</b>${s.done < s.total ? `\n승인하면 다음 단계를 시작해요` : `\n마지막 단계예요`}</div><button onclick="$('tkInput').focus()">고칠 점 적기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">승인</button></div>`;
   let html = out.map((m, i) => {
     if (m.k === "me") return `<div class="tk-msg">${tkMe()}<div><div class="mh"><b>${esc((S && S.user) || "나")}</b><span>${esc(m.at || "")}</span></div><div class="tx">${esc(m.text)}</div></div></div>`;
-    if (m.k === "ai") return tkAiCard(c, m, s);
+    if (m.k === "ai") return tkAiCard(c, m);
     if (m.k === "ask") return i === lastAsk && s.status === "waiting" ? askBox(m.text) : `<div class="tk-sys">🙋 AI가 물었어요: ${esc(m.text)}</div>`;
     if (m.k === "gate") return i === lastGate && s.status === "waiting" && !s.askText ? gateBox() : "";
     return `<div class="tk-sys ${m.e ? "e" : ""}">${esc(m.text)}</div>`;
   }).join("");
   if (s.status === "waiting" && s.askText && lastAsk < 0) html += askBox(s.askText);
   if (running) { const now = [...raw].reverse().find(x => x.kind === "tool" || x.kind === "text");
-    html += `<div class="tk-box live"><div><span class="dot"></span><b>작업 중</b> · ${esc(s.current || "")}${s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : ""}${now ? "\n" + esc(String(now.text).slice(0, 160)) : ""}</div><button onclick="wsAct(${q}, 'stop', {}, this)">중단</button></div>`;
-    if (raw.length) html += `<details class="tk-raw" style="margin:-8px 0 16px 40px"><summary>작업 기록 ${raw.length}줄</summary><div class="term">${raw.map(wsLine).join("")}</div></details>`; }
+    html += `<div class="tk-box live"><div><span class="dot"></span><b>작업 중</b> · ${esc(s.current || "")}${s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : ""}${now ? "\n" + esc(String(now.text).split("\n")[0].slice(0, 120)) : ""}</div><button onclick="wsAct(${q}, 'stop', {}, this)">중단</button></div>`; }
   if (col === "todo") html += s.status === "failed"
     ? `<div class="tk-box fail"><div>⚠ <b>끝나지 않았어요.</b> 다시 시작하거나 아래에 고칠 점을 적어 주세요.</div><button class="primary" onclick="tkStart(${q}, this)">▶ 다시 시작</button></div>`
     : `<div class="tk-box idle"><div>${s.status === "stopped" ? "■ 중단됨" : "시작 전"}</div><button class="primary" onclick="tkStart(${q}, this)">▶ 시작</button></div>`;
