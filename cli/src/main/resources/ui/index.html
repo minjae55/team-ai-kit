@@ -319,12 +319,14 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .tk-new .nt-desc{border:0;min-height:150px;padding:4px 0;outline:none;resize:none;width:100%;box-shadow:none;font:inherit}
 .tk-new .nt-hint{font-size:12px;color:var(--mut);margin:6px 0 4px}
 @media(max-width:900px){.tk-board{grid-template-columns:repeat(2,minmax(0,1fr))}#p-tasks.on.thread{height:auto}}
-.tk-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:-4px 0 12px;border-bottom:1px solid var(--line)}
-.tk-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:7px 10px;color:var(--sub);font-size:13.5px}
-.tk-tabs button span{color:var(--mut);font-size:12px;margin-left:2px}
-.tk-tabs button i{font-style:normal;background:var(--amber);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;margin-left:4px}
-.tk-tabs button.on{border-bottom-color:var(--blue);color:var(--ink);font-weight:650}
-.tk-tabs .add{color:var(--blue)}
+/* 사이드바 프로젝트: 태스크 아래에 한 단 들여서 */
+.nav-projs a{padding:7px 13px 7px 38px !important;font-size:12.5px !important}
+.nav-projs a small{display:none}
+.nav-projs a.add{color:var(--blue) !important}
+.app.col .nav-projs{display:none}
+/* AI 이름·아이콘 */
+.ai-av{cursor:pointer}
+.ai-av svg,.tk-msg .av svg{width:100%;height:100%}
 /* Overview: 나를 기다리는 태스크 + 프로젝트별 태스크 */
 .hm-wait{display:flex;flex-direction:column}
 .hm-wait button{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line2);border-radius:0;background:none;padding:9px 2px;white-space:normal;font:inherit;color:inherit}
@@ -591,7 +593,8 @@ body.personal #nav [data-g=team]{display:none}
       <a data-p="rules" data-g="team" title="공통 Rules"><small>◇</small> <span class="lb">공통 Rules</span></a>
       <div class="nav-h">PERSONAL</div>
       <a data-p="home" class="on" title="Overview"><small>▦</small> <span class="lb">Overview</span></a>
-      <a data-p="tasks" title="태스크"><small>▤</small> <span class="lb">태스크</span><span class="nav-badge" id="tkNavBadge" title="나를 기다리는 태스크"></span></a>
+      <a data-p="tasks" data-proj="" title="모든 프로젝트의 태스크"><small>▤</small> <span class="lb">태스크</span><span class="nav-badge" id="tkNavBadge" title="나를 기다리는 태스크"></span></a>
+      <div id="navProjects" class="nav-projs"></div>
       <a data-p="workspace" hidden title="AI Workspace"><small>▤</small> <span class="lb">AI Workspace</span><span class="nav-badge" id="wsNavBadge" title="승인 대기 세션"></span></a>
       <a data-p="approvals" hidden title="개인 승인"><small>⏸</small> <span class="lb">개인 승인</span><span class="nav-badge" id="apNavBadge" title="승인 대기 세션"></span></a>
       <a data-p="activity" title="실행 기록"><small>◷</small> <span class="lb">실행 기록</span></a>
@@ -934,6 +937,7 @@ function openProfile(first) {
     <div class="mut" style="margin-top:14px">이름</div>
     <input id="profName" maxlength="40" value="${esc(S.user || "")}" placeholder="예) 민재" oninput="profPreview()" onkeydown="if(event.key==='Enter')saveProfile(this)"
       style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">
+    ${first ? "" : `<div class="mut" style="margin-top:14px">내 AI <span style="font-weight:400">· 태스크에서 AI를 부를 이름과 아이콘</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${Object.keys(WS_AGENT).map(k => `<button onclick="$('modal').style.display='none';aiEdit('${k}')">${esc(aiConf(k).name || WS_AGENT[k])}</button>`).join("")}</div>`}
     <div style="text-align:right;margin-top:12px"><button class="primary" onclick="saveProfile(this)">${first ? "시작하기" : "저장"}</button></div>`);
   profPreview(); setTimeout(() => $("profName").focus(), 50);
 }
@@ -1073,13 +1077,16 @@ function renderTeamPage() {
 }
 function go(p) {
   document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-" + p));
-  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.p === p));
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.p === p && (a.dataset.proj === undefined || p !== "tasks" || tkKey(a.dataset.proj) === tkKey(TK.proj))));
   window.scrollTo(0, 0);
   topSub();
   if (p === "workspace" || p === "approvals" || p === "tasks" || p === "home") { wsRender(); wsRefresh(); }
   if (p === "rules") loadRules();
 }
-$("nav").addEventListener("click", e => { const a = e.target.closest("a"); if (a) go(a.dataset.p); });
+$("nav").addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return;
+  if (a.dataset.addProj !== undefined) { tkAddProj(a); return; }
+  if (a.dataset.proj !== undefined) { TK.proj = a.dataset.proj; localStorage.setItem("tkProj", TK.proj); TK.open = null; }
+  go(a.dataset.p); });
 
 let S = null, query = "";
 const match = (...xs) => !query || xs.join(" ").toLowerCase().includes(query);
@@ -1632,7 +1639,8 @@ function wsMeta(s) {
 }
 const WS_BR = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-1px;margin-right:3px"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M6 7.5v9M18 9.5c0 5-12 3-12 7"/></svg>`;
 const WS_AGENT = {claude: "Claude Code", codex: "Codex", gemini: "Gemini CLI"};
-const wsAgent = c => WS_AGENT[c.agent] || "Claude Code";
+const aiConf = t => ((S && S.agentNames) || {})[t || "claude"] || {};
+const wsAgent = c => aiConf(c.agent).name || WS_AGENT[c.agent] || "Claude Code";
 /** 도구마다 권한이 실제로 어떻게 걸리는지 (AgentEvents.command와 같게 유지) */
 const WS_PERM_HINT = {
   claude: "비밀값 파일 읽기, git push, 삭제·외부 접속 명령은 어느 권한에서도 막아요.",
@@ -1771,13 +1779,24 @@ function tkProjects() {
   const m = new Map();
   for (const s of WS.list) { const k = tkKey(s.config.workingDirectory); if (!k) continue;
     const p = m.get(k) || {dir: s.config.workingDirectory, name: tkName(s.config.workingDirectory), tasks: []}; p.tasks.push(s); m.set(k, p); }
-  if (TK.proj && !m.has(tkKey(TK.proj))) m.set(tkKey(TK.proj), {dir: TK.proj, name: tkName(TK.proj), tasks: []});
+  for (const d of tkPinned().concat(TK.proj ? [TK.proj] : [])) if (!m.has(tkKey(d))) m.set(tkKey(d), {dir: d, name: tkName(d), tasks: []});
   return [...m.values()];
 }
-function tkSetProj(dir) { TK.proj = dir || ""; localStorage.setItem("tkProj", TK.proj); TK.open = null; tkRender(); }
+function tkPinned() { try { return JSON.parse(localStorage.getItem("tkProjs") || "[]"); } catch (e) { return []; } }
+function tkNav() {
+  const el = $("navProjects"); if (!el) return;
+  const onTasks = $("p-tasks").classList.contains("on"), key = tkKey(TK.proj);
+  const sig = JSON.stringify([onTasks, key, tkProjects().map(p => [p.dir, p.tasks.map(s => tkCol(s))])]);
+  if (el.dataset.k === sig) return; el.dataset.k = sig;
+  el.innerHTML = tkProjects().map(p => { const w = p.tasks.filter(s => ["ask", "review"].includes(tkCol(s))).length;
+    return `<a data-p="tasks" data-proj="${esc(p.dir)}" class="${onTasks && tkKey(p.dir) === key ? "on" : ""}" title="${esc(p.dir)}"><span class="lb">${esc(p.name)}</span><span class="nav-badge">${w || ""}</span></a>`; }).join("")
+    + `<a class="add" data-add-proj title="프로젝트 폴더를 골라 목록에 넣어요"><span class="lb">+ 프로젝트</span></a>`;
+  const all = document.querySelector('#nav a[data-p="tasks"][data-proj=""]'); if (all) all.classList.toggle("on", onTasks && !key);
+}
+function tkSetProj(dir) { TK.proj = dir || ""; localStorage.setItem("tkProj", TK.proj); TK.open = null; tkRender(); tkNav(); }
 async function tkAddProj(btn) {
   btn.disabled = true;
-  try { const r = await api("/api/pick-folder", {}); if (r.code !== 0) toast("⚠️ 폴더 고르기", r.output); else if (r.path) tkSetProj(r.path); }
+  try { const r = await api("/api/pick-folder", {}); if (r.code !== 0) toast("⚠️ 폴더 고르기", r.output); else if (r.path) { const l = tkPinned(); if (!l.some(d => tkKey(d) === tkKey(r.path))) localStorage.setItem("tkProjs", JSON.stringify(l.concat([r.path]))); go("tasks"); tkSetProj(r.path); } }
   catch (e) { toast("⚠️ 폴더 고르기", e.message); } finally { btn.disabled = false; }
 }
 const TK_COLS = [["todo", "시작 전"], ["run", "진행 중"], ["ask", "승인 대기"], ["review", "검토 필요"]];
@@ -1808,14 +1827,10 @@ function tkRender() {
   if (TK.open && !wsFind(TK.open)) TK.open = null;
   page.classList.toggle("thread", !!TK.open); $("tkBoard").hidden = !!TK.open; $("tkThread").hidden = !TK.open;
   if (TK.open) { tkThread(wsFind(TK.open)); return; }
-  const projs = tkProjects(), key = tkKey(TK.proj);
+  const key = tkKey(TK.proj);
   const L = key ? WS.list.filter(s => tkKey(s.config.workingDirectory) === key) : WS.list, done = L.filter(s => tkCol(s) === "done");
-  const wait = p => p.tasks.filter(s => ["ask", "review"].includes(tkCol(s))).length;
-  const tabs = `<div class="tk-tabs" role="tablist" aria-label="프로젝트"><button role="tab" class="${key ? "" : "on"}" onclick="tkSetProj('')">전체 <span>${WS.list.length}</span></button>${projs.map(p =>
-      `<button role="tab" class="${tkKey(p.dir) === key ? "on" : ""}" title="${esc(p.dir)}" onclick="tkSetProj(${jsq(p.dir)})">${esc(p.name)} <span>${p.tasks.length}</span>${wait(p) ? `<i>${wait(p)}</i>` : ""}</button>`).join("")}<button class="add" onclick="tkAddProj(this)" title="다른 프로젝트 폴더를 골라 그 프로젝트 태스크를 봐요">+ 프로젝트</button></div>`;
-  $("tkBoard").innerHTML = `<div class="tk-ph"><h1>태스크</h1><span class="st">진행 <b>${L.filter(s => s.status === "running").length}</b>/4 · 나를 기다림 <b>${L.filter(s => ["ask", "review"].includes(tkCol(s))).length}</b></span><span style="flex:1"></span>
+  $("tkBoard").innerHTML = `<div class="tk-ph"><h1 title="${esc(TK.proj)}">${key ? esc(tkName(TK.proj)) : "모든 태스크"}</h1><span class="st">진행 <b>${L.filter(s => s.status === "running").length}</b>/4 · 나를 기다림 <b>${L.filter(s => ["ask", "review"].includes(tkCol(s))).length}</b></span><span style="flex:1"></span>
       <button class="lnk" onclick="go('workspace')">터미널로 보기</button><button onclick="wsIssues(this)" title="이 프로젝트의 GitHub에서 나한테 배정된 Issue로 만들어요">내 Issue</button><button class="primary" onclick="tkNew()">+ 새 태스크</button></div>
-    ${tabs}
     <div class="tk-board">${TK_COLS.map(([k, l]) => { const C = L.filter(s => tkCol(s) === k);
       return `<div class="tk-col ${k}"><div class="bh"><b>${l}</b><span>${C.length}</span></div><div class="tk-cards">${C.map(tkCard).join("") || `<div class="tk-empty">없음</div>`}</div></div>`; }).join("")}</div>
     ${done.length ? `<details class="tk-done" ${TK.doneOpen ? "open" : ""} ontoggle="TK.doneOpen=this.open"><summary>완료 ${done.length}개</summary><div class="tk-cards">${done.map(tkCard).join("")}</div></details>` : ""}
@@ -1840,7 +1855,30 @@ function hmTasks() {
 function tkOpen(id) { TK.open = id; TK.bodySig = ""; $("tkInput").value = ""; tkRender(); wsPollOne(id).then(tkRender); }
 function tkClose() { TK.open = null; tkRender(); }
 function tkMe() { return `<span class="av">${S && S.photo ? `<img alt="" src="${esc(S.photo)}">` : S && AVATARS[S.icon] ? AVATARS[S.icon] : esc(((S && S.user) || "?")[0].toUpperCase())}</span>`; }
-const tkAi = c => `<span class="av" style="background:#e9edf3;color:#324ca5">${esc(wsAgent(c)[0])}</span>`;
+const tkAi = c => { const ic = aiConf(c.agent).icon;
+  return `<span class="av ai-av" role="button" tabindex="0" title="AI 이름·아이콘 바꾸기" onclick="aiEdit(${jsq(c.agent || "claude")})" style="background:#e9edf3;color:#324ca5">${AVATARS[ic] || esc(wsAgent(c)[0])}</span>`; };
+/* AI 도구를 화면에서 부를 이름과 아이콘. 비우면 도구 이름으로 */
+function aiEdit(tool) {
+  const cur = aiConf(tool); window._aiIc = cur.icon || "";
+  modal(`<b style="font-size:18px">AI 이름·아이콘</b><div class="sub" style="margin-top:4px">${esc(WS_AGENT[tool] || tool)}를 이 화면에서 부를 이름이에요. 비우면 "${esc(WS_AGENT[tool] || tool)}"로 보여요.</div>
+    <div class="mut" style="margin-top:14px">도구</div><select id="aiTool" onchange="$('modal').style.display='none';aiEdit(this.value)">${Object.keys(WS_AGENT).map(k => `<option value="${k}" ${k === tool ? "selected" : ""}>${WS_AGENT[k]}</option>`).join("")}</select>
+    <div class="mut" style="margin-top:14px">아이콘</div>
+    <div class="icpick">${Object.keys(AVATARS).map(k => `<button type="button" class="${window._aiIc === k ? "on" : ""}" data-ic="${k}" title="${ICON_NAMES[k]}" aria-label="${ICON_NAMES[k]}" onclick="window._aiIc=this.classList.contains('on')?'':this.dataset.ic;this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ic===window._aiIc))">${AVATARS[k]}</button>`).join("")}</div>
+    <div class="mut" style="margin-top:14px">이름</div>
+    <input id="aiName" maxlength="20" value="${esc(cur.name || "")}" placeholder="예) 레고봇" onkeydown="if(event.key==='Enter')aiSave(${jsq(tool)}, this)" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">
+    <div class="err" id="aiErr" style="color:var(--red);font-size:13px;margin-top:6px"></div>
+    <div style="text-align:right;margin-top:8px"><button class="primary" onclick="aiSave(${jsq(tool)}, this)">저장</button></div>`);
+  setTimeout(() => $("aiName").focus(), 50);
+}
+async function aiSave(tool, btn) {
+  btn.disabled = true;
+  try {
+    const name = $("aiName").value.trim(), r = await api("/api/agent-name", {tool, name, icon: window._aiIc || ""});
+    if (r.code !== 0) { $("aiErr").textContent = r.output; return; }
+    S.agentNames = S.agentNames || {}; S.agentNames[tool] = {name, icon: window._aiIc || ""};
+    $("modal").style.display = "none"; TK.bodySig = ""; if ($("tkHead")) $("tkHead").dataset.k = ""; wsRender(); toast("✅ AI 이름", r.output);
+  } catch (e) { $("aiErr").textContent = e.message; } finally { btn.disabled = false; }
+}
 /* 이벤트 로그를 대화로: 내 지시 → 말풍선, 실행 요약 → AI 답 카드(그 사이 도구 로그는 접어서), 질문·오류 → 한 줄 */
 function tkMessages(s) {
   const out = [], raw = [], c = s.config;
@@ -1874,7 +1912,7 @@ function tkThread(s) {
   const c = s.config, col = tkCol(s), q = jsq(c.id);
   const headSig = [c.id, c.task, s.status, col, s.wtBranch].join("|");
   if ($("tkHead").dataset.k !== headSig) { $("tkHead").dataset.k = headSig;
-    $("tkHead").innerHTML = `<button class="back" onclick="tkClose()">← 태스크</button>
+    $("tkHead").innerHTML = `<button class="back" onclick="tkClose()">← ${TK.proj ? esc(tkName(TK.proj)) : "모든 태스크"}</button>
       <div style="display:flex;align-items:center;gap:8px"><h2>${esc(c.task)}</h2><span class="tk-pill ${col}">${TK_LABEL[col]}</span><button class="icon-btn" aria-label="설정" title="설정 (도구·권한·작업 방식)" onclick="wsOpen(${q})">⚙</button></div>
       <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><span class="tk-chip" title="${esc(c.workingDirectory)}">프로젝트 ${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}</div>`; }
   const log = WS.logs[c.id] || [], bodySig = [c.id, s.status, log.length, s.reviewed, s.askText, s.runStart ? Math.floor((Date.now() - s.runStart) / 60000) : ""].join("|");
@@ -1918,7 +1956,7 @@ async function tkSend() {
 function tkNew(dir, desc) {
   const first = dir || TK.proj || localStorage.getItem("chatDir") || "";
   const seen = new Set(), dirs = [first, ...tkProjects().map(p => p.dir), ...((S && S.projects) || []).map(p => p.path)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));
-  $("modalBody").innerHTML = `<div class="tk-new"><div class="nt-row">담당 AI <select id="ntAgent" aria-label="담당 AI"><option value="claude">Claude Code</option><option value="codex">Codex</option><option value="gemini">Gemini</option></select>
+  $("modalBody").innerHTML = `<div class="tk-new"><div class="nt-row">담당 AI <select id="ntAgent" aria-label="담당 AI">${Object.keys(WS_AGENT).map(k => `<option value="${k}">${esc(aiConf(k).name ? aiConf(k).name + " · " + WS_AGENT[k] : WS_AGENT[k])}</option>`).join("")}</select>
       <span style="margin-left:8px">프로젝트</span><select id="ntDir" aria-label="프로젝트 폴더">${dirs.map(d => `<option value="${esc(d)}">${esc(d.split(/[\\/]/).filter(Boolean).pop())}</option>`).join("") || `<option value="">폴더를 골라 주세요</option>`}</select><button class="ghost" style="padding:3px 8px" onclick="tkPickDir(this)">📁</button></div>
     <input class="nt-title" id="ntTitle" placeholder="태스크 제목" aria-label="제목" maxlength="100">
     <textarea class="nt-desc" id="ntDesc" placeholder="설명 추가… (무엇을, 어떻게 되면 끝인지)" aria-label="설명"></textarea>
@@ -2369,7 +2407,7 @@ async function wsImport(btn) {
   } catch (e) { $("wsImportErr").textContent = e.message; } finally { btn.disabled = false; }
 }
 function wsExportAll() { if (!WS.list.length) { toast("⚠️ 설정 내보내기", "내보낼 세션이 없어요"); return; } wsExport(WS.list.map(s => s.config), "ai-workspace-config.json"); }
-{ const base = wsRender; wsRender = function () { base(); tkRender(); hmTasks(); }; }   // 같은 데이터로 태스크 화면도 다시 그린다
+{ const base = wsRender; wsRender = function () { base(); tkRender(); hmTasks(); tkNav(); }; }   // 같은 데이터로 태스크 화면도 다시 그린다
 setInterval(async () => {
   if (WS.busy || TOKEN.startsWith("__")) return;
   const on = !!document.querySelector("#p-workspace.on,#p-approvals.on,#p-tasks.on,#p-home.on");

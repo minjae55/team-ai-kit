@@ -240,6 +240,19 @@ public final class UiServer {
                 json(ex, 200, res);
                 return;
             }
+            if ("/api/agent-name".equals(path)) {   // 화면에서 AI 도구를 부를 이름·아이콘
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                try {
+                    AgentNames.save(env, form.get("tool"), form.get("name"), form.get("icon"));
+                    res.put("code", 0);
+                    res.put("output", "AI 이름을 저장했어요");
+                } catch (IllegalArgumentException e) {
+                    res.put("code", 1);
+                    res.put("output", e.getMessage());
+                }
+                json(ex, 200, res);
+                return;
+            }
             if ("/api/team-join".equals(path)) {   // 팀 관리자에게 가입 요청 (사람이 버튼을 눌렀을 때만)
                 String name = form.get("name");
                 json(ex, 200, run(name == null || name.trim().isEmpty()
