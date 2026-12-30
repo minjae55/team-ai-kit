@@ -18,7 +18,13 @@ public final class WindowsShortcut {
         return System.getProperty("os.name", "").toLowerCase().contains("win");
     }
 
+    /** 테스트가 실제 시작 메뉴(%APPDATA%)를 건드리지 않게 바꿔 끼우는 경로 */
+    static Path pathOverride;
+
     public static Path path() {
+        if (pathOverride != null) {
+            return pathOverride;
+        }
         String appData = System.getenv("APPDATA");
         return appData == null ? null : Paths.get(appData, "Microsoft", "Windows", "Start Menu", "Programs", NAME);
     }

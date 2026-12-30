@@ -41,6 +41,9 @@ class KitCliTest {
         write(origin.resolve("kit/skills/incident-analysis/SKILL.md"), "---\nname: incident-analysis\ndescription: test\n---\n> 이름: 장애 원인 분석\n");
         write(origin.resolve("kit/context/AGENTS.md"), "# 팀 공통 원칙\n- 운영에는 읽기만 한다\n");
         commitAndTag("v0.1.0");
+        // 실제 시작 메뉴 바로가기와 사용자 PATH(레지스트리)는 건드리지 않는다
+        kit.core.WindowsShortcutTestHook.path(tmp.resolve("start-menu").resolve(kit.core.WindowsShortcut.NAME));
+        kit.command.UninstallCommandTestHook.userPathOff(true);
 
         realOut = System.out;
         captured = new ByteArrayOutputStream();
@@ -50,6 +53,8 @@ class KitCliTest {
     @AfterEach
     void tearDown() {
         System.setOut(realOut);
+        kit.core.WindowsShortcutTestHook.path(null);
+        kit.command.UninstallCommandTestHook.userPathOff(false);
     }
 
     int kit(String... args) {
@@ -1398,6 +1403,30 @@ class KitCliTest {
         assertFalse(Files.exists(home.resolve(".claude/CLAUDE.md.kit-backup")), "키트가 만든 백업도 지움");
         assertFalse(Files.exists(home.resolve(".claude/settings.json.kit-backup")));
         assertTrue(Files.exists(home.resolve(".claude/CLAUDE.md.before-korean-rule")), "사람이 만든 백업은 그대로");
+    }
+
+    @Test
+    void 완전_삭제는_시험용_바로가기만_지우고_실제_시작_메뉴는_건드리지_않는다() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(kit.core.WindowsShortcut.isWindows(), "Windows에서만");
+        kit.core.WindowsShortcutTestHook.path(null);
+        Path real = kit.core.WindowsShortcut.path();
+        boolean realExisted = real != null && Files.exists(real);
+        long realModified = realExisted ? Files.getLastModifiedTime(real).toMillis() : -1;
+        Path fake = tmp.resolve("start-menu").resolve(kit.core.WindowsShortcut.NAME);
+        kit.core.WindowsShortcutTestHook.path(fake);
+        assertEquals(fake, kit.core.WindowsShortcut.path());
+        write(fake, "가짜 바로가기");
+
+        assertEquals(0, kit("install"));
+        assertEquals(0, kit("uninstall", "--purge"));
+        assertTrue(output().contains("시작 메뉴 바로가기 삭제 " + fake), output());
+        assertFalse(Files.exists(fake), "시험용 경로의 바로가기는 지움");
+        if (real != null) {
+            assertEquals(realExisted, Files.exists(real), "실제 시작 메뉴 바로가기는 그대로");
+            if (realExisted) {
+                assertEquals(realModified, Files.getLastModifiedTime(real).toMillis());
+            }
+        }
     }
 
     @Test

@@ -253,7 +253,13 @@ public class UninstallCommand extends Common implements Callable<Integer> {
         }
     }
 
+    /** 테스트가 실제 사용자 PATH(레지스트리)를 읽거나 바꾸지 않게 끄는 스위치 */
+    static boolean userPathOff;
+
     private static String userPathScript(KitEnv env, boolean remove) {
+        if (userPathOff) {
+            return null;
+        }
         String bin = env.kitDir().resolve("bin").toString().replace("'", "''");
         String ps = "$p=[Environment]::GetEnvironmentVariable('Path','User'); if($p){"
                 + "$k=@($p -split ';' | Where-Object { $_ -and ($_.TrimEnd('\\') -ieq '" + bin + "') });"
