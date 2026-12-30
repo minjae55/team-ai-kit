@@ -177,4 +177,28 @@ class AgentEventsTest {
         assertNull(ev.stream().filter(e -> String.valueOf(e.get("text")).contains("warning on stderr")).findFirst().orElse(null),
                 "결과를 받았으면 stderr 경고는 로그에 넣지 않는다");
     }
+
+    /** Windows의 codex·gemini는 cmd.exe가 node를 띄운다. 중단하면 그 자식까지 꺼져야 AI가 더 일하지 않는다 */
+    @Test
+    void 중단하면_자식_프로세스까지_끈다() throws Exception {
+        Path marker = tmp.resolve("still-alive.txt");
+        Path exe;
+        if (System.getProperty("os.name").toLowerCase().contains("win")) {
+            exe = tmp.resolve("fake-codex.cmd");
+            Files.write(exe, ("@echo off\r\ncmd /c \"ping -n 4 127.0.0.1 >nul & echo x > \"" + marker + "\"\"\r\n").getBytes(StandardCharsets.UTF_8));
+        } else {
+            exe = tmp.resolve("fake-codex");
+            Files.write(exe, ("#!/bin/sh\nsh -c 'sleep 3; touch \"" + marker + "\"'\n").getBytes(StandardCharsets.UTF_8));
+            exe.toFile().setExecutable(true);
+        }
+        ChatRunner.EXE_OVERRIDE.put("codex", exe.toString());
+        String id = new ChatRunner(new KitEnv(tmp.resolve("home"), "unused")).sendWith("codex", tmp.toString(), "hello", null, "read");
+        Thread.sleep(800);
+        assertTrue(ChatRunner.stop(id));
+        Thread.sleep(5000);
+        assertFalse(Files.exists(marker), "중단한 뒤에도 자식 프로세스가 돌아 파일을 만들었다");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> ev = (List<Map<String, Object>>) ChatRunner.poll(id, 0).get("events");
+        assertEquals(Arrays.asList("start", "error"), kinds(ev), "멈췄어요 한 줄만: " + ev);
+    }
 }

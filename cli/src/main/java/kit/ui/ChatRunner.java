@@ -46,6 +46,7 @@ public final class ChatRunner {
         volatile boolean done;
         volatile String sessionId;
         volatile Process process;
+        volatile boolean stopped;   // 사람이 멈췄으면 "답을 받지 못했어요"를 덧붙이지 않는다
     }
 
     private final KitEnv env;
@@ -214,7 +215,7 @@ public final class ChatRunner {
         } catch (IOException | InterruptedException e) {
             add(chat, event("error", "대화가 중간에 끊겼어요: " + e.getMessage()));
         } finally {
-            if (!parser.gotResult) {
+            if (!parser.gotResult && !chat.stopped) {
                 String out = (raw + "\n" + tail(err, 1500)).trim();
                 add(chat, event("error", out.isEmpty() ? "답을 받지 못했어요 (멈췄거나 로그인·사용량 문제일 수 있어요)" : out));
             }
@@ -299,7 +300,7 @@ public final class ChatRunner {
         } catch (IOException | InterruptedException e) {
             add(chat, event("error", "대화가 중간에 끊겼어요: " + e.getMessage()));
         } finally {
-            if (!gotResult) {
+            if (!gotResult && !chat.stopped) {
                 String out = raw.toString().trim();
                 add(chat, event("error", out.isEmpty() ? "답을 받지 못했어요 (멈췄거나 로그인·사용량 문제일 수 있어요)" : out));
             }
@@ -370,9 +371,34 @@ public final class ChatRunner {
         if (chat == null || chat.process == null) {
             return false;
         }
-        chat.process.destroy();
+        chat.stopped = true;
+        killTree(chat.process);
         add(chat, event("error", "멈췄어요"));
         return true;
+    }
+
+    /**
+     * 자식 프로세스까지 끈다. Windows의 codex·gemini는 npm 바로가기(cmd.exe → node)라 바깥 cmd만 끄면 AI가 계속 돈다.
+     * Java 9+의 ProcessHandle을 쓰고, Java 8에서는 바깥 프로세스만 끈다
+     */
+    static void killTree(Process p) {
+        try {
+            Class<?> handle = Class.forName("java.lang.ProcessHandle");
+            java.lang.reflect.Method kill = handle.getMethod("destroyForcibly");
+            Object kids = Process.class.getMethod("descendants").invoke(p);
+            List<Object> all = new ArrayList<Object>();
+            ((java.util.stream.Stream<?>) kids).forEach(all::add);
+            for (Object h : all) {
+                try {
+                    kill.invoke(h);
+                } catch (ReflectiveOperationException ignored) {
+                    // 이미 끝난 프로세스
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // Java 8
+        }
+        p.destroy();
     }
 
     private static void add(Chat chat, Map<String, Object> e) {

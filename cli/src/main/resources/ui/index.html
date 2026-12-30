@@ -204,6 +204,8 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 #p-workspace .session{background:#fff;border:1px solid var(--line);border-radius:11px;overflow:hidden;min-width:0;box-shadow:0 2px 5px #1b243304}
 #p-workspace .session-head{padding:14px 15px 10px;display:flex;gap:8px;align-items:flex-start;cursor:pointer}
 #p-workspace .session-head:hover{background:#f8f9fc}
+#p-workspace .ws-pick{width:16px;height:16px;margin:3px 0 0;flex:none;accent-color:#3157d5;cursor:pointer}
+#p-workspace .ws-play{color:#3157d5;font-size:12px}
 #p-workspace .session-head>div:first-child{flex:1;min-width:0}
 .session-id{color:var(--mut);font-size:10px;font-family:monospace;letter-spacing:.5px}
 #p-workspace .session h2{font-size:16px;margin:5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -432,9 +434,9 @@ code{background:#eef0f4;border-radius:4px}
     <section class="page" id="p-workspace">
       <div class="head"><div><h1>AI Workspace</h1><p><span id="wsProject">Workspace</span> · <span id="wsCount">0</span> Sessions · 실행 <span id="wsRun">0</span>/4</p></div>
         <div class="actions"><div class="switch" aria-label="화면 배치"><button id="wsGridBtn" onclick="wsLayout('grid')">2 × 2</button><button id="wsListBtn" onclick="wsLayout('list')">목록</button></div>
-          <button onclick="$('wsImportFile').click()">설정 가져오기</button><input type="file" id="wsImportFile" accept=".json,application/json" hidden onchange="wsImportPick(this)"><button onclick="wsExportAll()">설정 내보내기</button><button class="primary" onclick="wsCreate(this)">+ 새 세션</button></div></div>
+          <button onclick="$('wsImportFile').click()">설정 가져오기</button><input type="file" id="wsImportFile" accept=".json,application/json" hidden onchange="wsImportPick(this)"><button onclick="wsExportAll()">설정 내보내기</button><button id="wsStartBtn" disabled onclick="wsStartMany(WS.sel.size ? [...WS.sel] : WS.list.filter(wsStartable).map(s => s.config.id), this)" title="카드 왼쪽 위를 체크하면 고른 세션만 시작해요">▶ 모두 시작</button><button onclick="wsCreate(this)">+ 새 세션</button></div></div>
       <div class="metrics" id="wsMetrics"></div><div id="wsAlerts" class="ws-alerts" role="status"></div><div class="grid" id="wsGrid"></div>
-      <p class="demo-note">세션 헤더나 ⚙를 누르면 Task 설정이 열리고, 터미널 맨 아래 <b>$</b> 줄에 지시를 입력해요. 동시에 4개까지 실행해요. 파일을 고치는 세션을 여러 개 돌릴 때는 ⚙에서 작업 방식을 <b>세션 전용 worktree</b>로 두면 세션마다 다른 폴더·브랜치에서 일하고, 같은 파일을 고치면 위에 알려 줘요.</p>
+      <p class="demo-note">카드의 <b>▶</b>로 바로 시작하고, 위의 <b>모두 시작</b>은 실행 대기인 세션을 한 번에 시작해요(카드 왼쪽 위를 체크하면 고른 세션만). 세션 헤더나 ⚙를 누르면 Task 설정이 열리고, 터미널 맨 아래 <b>$</b> 줄에 지시를 입력해요. 동시에 4개까지 실행해요. 파일을 고치는 세션을 여러 개 돌릴 때는 ⚙에서 작업 방식을 <b>세션 전용 worktree</b>로 두면 세션마다 다른 폴더·브랜치에서 일하고, 같은 파일을 고치면 위에 알려 줘요.</p>
     </section>
 
     <section class="page" id="p-activity">
@@ -1160,7 +1162,7 @@ async function loadRules() {
 
 /* ---- 워크스페이스: 세션 카드(대화 + 실행 로그 + 승인)와 업무 설정 창 ----
    단계 경계와 승인은 서버(WorkspaceRunner)가 지킨다. 화면은 버튼을 보내고 1초마다 상태와 새 로그를 받아 온다 */
-const WS = { list: [], logs: {}, next: {}, sig: {}, layout: localStorage.getItem("wsLayout") || "grid", draft: null, tab: "settings", loaded: false, busy: false, focusBefore: null };
+const WS = { sel: new Set(), list: [], logs: {}, next: {}, sig: {}, layout: localStorage.getItem("wsLayout") || "grid", draft: null, tab: "settings", loaded: false, busy: false, focusBefore: null };
 const WS_STATUS = {idle: "대화", ready: "실행 대기", running: "실행 중", waiting: "승인 대기", failed: "실패", stopped: "중단", complete: "완료"};
 const WS_MODES = {custom: "지정된 Step 완료 후 승인", all: "모든 Step 완료 후 승인", end: "최종 Step 완료 후 승인", none: "승인 없이 자동 진행"};
 const WS_PERM = {read: "읽기만", edit: "파일 수정 허용", test: "파일 수정·테스트 실행 허용"};
@@ -1216,7 +1218,7 @@ function wsActions(s) {
 function wsMeta(s) {
   const c = s.config, folder = wsBase(c.workingDirectory) || "작업 폴더 없음";
   if (c.isolation === "worktree") return `${wsAgent(c)} · <span class="wchip">${WS_BR}${esc(s.wtBranch || c.branch || "kit/" + c.id)}</span> · worktree${s.worktree ? "" : " (첫 실행 때 만듦)"} · ${esc(folder)}`;
-  return `${wsAgent(c)} · ${esc(c.branch || "브랜치 미지정")} · ${esc(folder)}`;
+  return `${wsAgent(c)} · 원래 폴더 · ${esc(folder)}`;
 }
 const WS_BR = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-1px;margin-right:3px"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M6 7.5v9M18 9.5c0 5-12 3-12 7"/></svg>`;
 const WS_AGENT = {claude: "Claude Code", codex: "Codex", gemini: "Gemini CLI"};
@@ -1252,9 +1254,10 @@ function wsConflictsRender() {
 function wsCard(s, n) {
   const c = s.config, id = c.id, q = jsq(id), folder = wsBase(c.workingDirectory);
   return `<article class="session" id="ws-${id}">
-    <div class="session-head" role="button" tabindex="0" aria-label="${esc(c.task)} 설정" onclick="wsOpen(${q})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();wsOpen(${q})}">
+    <div class="session-head" role="button" tabindex="0" aria-label="${esc(c.task)} 설정" onclick="wsOpen(${q})" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();wsOpen(${q})}">
+      <input type="checkbox" class="ws-pick" id="wsk-${id}" aria-label="${esc(c.task)} 선택" ${WS.sel.has(id) ? "checked" : ""} onclick="event.stopPropagation()" onchange="wsPick(${q}, this.checked)">
       <div><div class="session-id">SESSION ${String(n + 1).padStart(2, "0")}</div><h2>${esc(c.task)}</h2><div class="meta"><span id="wsm-${id}">${wsMeta(s)}</span><span id="wsx-${id}"></span></div></div>
-      <button class="icon-btn" aria-label="Task 설정" onclick="event.stopPropagation();wsOpen(${q})">⚙</button></div>
+      <span id="wsq-${id}"></span><button class="icon-btn" aria-label="Task 설정" onclick="event.stopPropagation();wsOpen(${q})">⚙</button></div>
     <div class="state"><span class="status" id="wss-${id}"></span><span id="wsn-${id}"></span></div>
     <div class="bar" id="wsp-${id}"><span></span></div>
     <div class="term" id="wst-${id}" aria-label="터미널"><div class="term-title"><span class="dot"></span><span class="dot"></span><span class="dot"></span> ${wsAgent(c)} · ${esc(folder || "-")} · ${esc(WS_PERM[c.permission] || c.permission)}</div><div id="wsl-${id}" role="log"></div><div class="prompt">$ <textarea id="wsi-${id}" rows="1" aria-label="지시 입력"></textarea></div></div>
@@ -1276,6 +1279,33 @@ function wsUpdate(s) {
   const inp = $("wsi-" + id); inp.disabled = s.status === "running";
   inp.placeholder = s.status === "running" ? "working…" : s.status === "waiting" ? "수정 요청을 입력하면 이 Step을 다시 실행해요" : "지시 입력 (Enter)";
   $("wsa-" + id).innerHTML = wsActions(s);
+  $("wsq-" + id).innerHTML = wsStartable(s) ? `<button class="icon-btn ws-play" aria-label="${esc(s.config.task)} 바로 시작" title="바로 시작" onclick="event.stopPropagation();wsAct(${jsq(id)}, 'start', {}, this)">▶</button>` : "";
+}
+/* 여러 세션 한 번에 시작: 카드 왼쪽 위 체크로 고르고, 위의 "선택 시작"을 누른다. 서버가 4개 제한·확인을 그대로 지킨다 */
+const wsStartable = s => s.total > 0 && ["ready", "stopped", "failed"].includes(s.status);
+function wsPick(id, on) { if (on) WS.sel.add(id); else WS.sel.delete(id); wsSelBar(); }
+function wsSelBar() {
+  for (const id of [...WS.sel]) if (!wsFind(id)) WS.sel.delete(id);
+  const n = WS.sel.size, ready = WS.list.filter(wsStartable).length, b = $("wsStartBtn"); if (!b) return;
+  b.disabled = !n && !ready; b.textContent = n ? `▶ 선택 시작 (${n})` : `▶ 모두 시작${ready ? " (" + ready + ")" : ""}`;
+  b.className = n || ready ? "primary" : "";
+}
+async function wsStartMany(ids, btn) {
+  if (btn) btn.disabled = true;
+  const skip = [], need = [], ok = [], fail = [];
+  try {
+    for (const id of ids) {
+      const s = wsFind(id); if (!s) continue;
+      if (!wsStartable(s)) { skip.push(`${s.config.task}: ${s.total ? (WS_STATUS[s.status] || s.status) : "단계 없음"}`); continue; }
+      const r = await api("/api/ws/start", {id});
+      if (r.code === 0) ok.push(s.config.task); else if (r.code === 2) need.push(s); else fail.push(`${s.config.task}: ${r.output}`);
+    }
+    if (need.length && confirm(`승인 없이 파일을 고치는 세션 ${need.length}개예요. 시작할까요?\n\n` + need.map(s => "· " + s.config.task + " (" + (WS_PERM[s.config.permission] || s.config.permission) + ")").join("\n"))) {
+      for (const s of need) { const r = await api("/api/ws/start", {id: s.config.id, confirm: "1"}); if (r.code === 0) ok.push(s.config.task); else fail.push(`${s.config.task}: ${r.output}`); }
+    } else need.forEach(s => skip.push(`${s.config.task}: 확인 안 함`));
+    WS.sel.clear(); await wsRefresh();
+    toast(fail.length ? "⚠️ 세션 시작" : "▶ 세션 시작", [ok.length ? `${ok.length}개 시작했어요` : "시작한 세션이 없어요", ...fail, ...(skip.length ? ["건너뜀 · " + skip.join(" · ")] : [])].join("\n"));
+  } catch (e) { toast("⚠️ 세션 시작", e.message); } finally { wsSelBar(); }
 }
 function wsRender() {
   const g = $("wsGrid"); if (!g) return;
@@ -1295,6 +1325,7 @@ function wsRender() {
     wsConflictsRender();
   }
   WS.list.forEach(wsUpdate);
+  wsSelBar();
 }
 function wsLayout(l) { WS.layout = l; localStorage.setItem("wsLayout", l); wsRender(); }
 async function wsAct(id, action, extra, btn) {
@@ -1334,7 +1365,8 @@ function wsTab(which) { if (WS.tab === "settings") wsDraftSync(); WS.tab = which
 /** 창의 입력값을 초안에 옮긴다 (시안의 syncFields) */
 function wsDraftSync() {
   const d = WS.draft; if (!d || !$("wsTask")) return d;
-  d.task = $("wsTask").value.trim(); d.goal = $("wsGoal").value.trim(); d.agent = $("wsAgent").value; d.branch = $("wsBranch").value.trim();
+  d.task = $("wsTask").value.trim(); d.goal = $("wsGoal").value.trim(); d.agent = $("wsAgent").value;
+  if ($("wsBranch")) d.branch = $("wsBranch").value.trim(); else if ($("wsIso").value !== "worktree") d.branch = "";   // 원래 폴더 방식에서는 브랜치를 쓰지 않는다
   d.workingDirectory = $("wsDir").value.trim(); d.permission = $("wsPerm").value; d.approvalMode = $("wsMode").value; d.isolation = $("wsIso").value; d.agent = $("wsAgent").value;
   document.querySelectorAll("#wsStepList [data-step]").forEach(el => { d.steps[+el.dataset.step].title = el.value; });
   if (d.approvalMode === "custom") document.querySelectorAll("#wsStepList [data-check]").forEach(el => { d.steps[+el.dataset.check].requiresApproval = el.checked; });
@@ -1357,12 +1389,12 @@ function wsModal() {
   $("wsModalBody").innerHTML = `
     <div class="field"><label for="wsTask">Task 제목</label><input id="wsTask" maxlength="100" value="${esc(d.task)}" oninput="$('wsModalTitle').textContent=this.value||'Task 상세'"></div>
     <div class="field"><label for="wsGoal">작업 목표</label><textarea id="wsGoal" rows="2" maxlength="2000">${esc(d.goal)}</textarea></div>
-    <div class="two"><div class="field"><label for="wsAgent">AI Agent</label><select id="wsAgent" onchange="wsDraftSync();wsModal()">${Object.entries(WS_AGENT).map(([k, n]) => { const have = !S || !S.agentsCli || S.agentsCli.some(a => a.id === k); return `<option value="${k}" ${d.agent === k ? "selected" : ""} ${have || d.agent === k ? "" : "disabled"}>${n}${have ? "" : " (이 PC에 없음)"}</option>`; }).join("")}</select></div>
-      <div class="field"><label for="wsBranch">작업 브랜치</label><input id="wsBranch" maxlength="120" placeholder="${d.isolation === "worktree" ? "비우면 kit/" + esc(d.id) : "예) feat/payment (표시만)"}" value="${esc(d.branch)}" ${s.worktree ? "disabled" : ""}></div></div>
+    <div class="field"><label for="wsAgent">AI Agent</label><select id="wsAgent" onchange="wsDraftSync();wsModal()">${Object.entries(WS_AGENT).map(([k, n]) => { const have = !S || !S.agentsCli || S.agentsCli.some(a => a.id === k); return `<option value="${k}" ${d.agent === k ? "selected" : ""} ${have || d.agent === k ? "" : "disabled"}>${n}${have ? "" : " (이 PC에 없음)"}</option>`; }).join("")}</select></div>
     <div class="field"><label for="wsDir">작업 폴더</label><div class="with-btn"><input id="wsDir" placeholder="프로젝트 폴더 전체 경로" value="${esc(d.workingDirectory)}" ${s.worktree ? "disabled" : ""}><button onclick="wsPickDir(this)" ${s.worktree ? "disabled" : ""}>폴더 고르기</button></div></div>
     <div class="field"><label for="wsIso">작업 방식</label><select id="wsIso" onchange="wsDraftSync();wsModal()" ${s.worktree ? "disabled" : ""}>
         <option value="shared" ${d.isolation !== "worktree" ? "selected" : ""}>원래 폴더에서 바로</option><option value="worktree" ${d.isolation === "worktree" ? "selected" : ""}>세션 전용 worktree (git 브랜치 분리)</option></select>
       <div class="hint">${d.isolation === "worktree" ? `첫 실행 때 이 저장소의 git worktree를 키트 폴더(<code>~/.kit/workspace/worktrees</code>)에 만들고 브랜치 <b>${esc(d.branch || "kit/" + d.id)}</b>에서 일해요. 원래 폴더와 다른 세션은 건드리지 않아요.` : "작업 폴더에서 바로 일해요. 파일을 고치는 세션을 여러 개 함께 돌리면 서로 덮어쓸 수 있어요."}</div>
+      ${d.isolation === "worktree" && !s.worktree ? `<details class="hint" ${d.branch ? "open" : ""}><summary style="cursor:pointer">브랜치 이름 직접 정하기 (선택)</summary><input id="wsBranch" maxlength="120" style="margin-top:6px" placeholder="비우면 kit/${esc(d.id)}" value="${esc(d.branch)}" aria-label="작업 브랜치"></details>` : ""}
       ${s.worktree ? `<div class="wt-box"><div>${WS_BR}<b>${esc(s.wtBranch)}</b><br><span class="hint">${esc(s.worktree)}</span></div><button onclick="wsCleanup(this)" ${running ? "disabled" : ""}>worktree 정리</button></div><div class="hint">정리하면 폴더만 지우고 브랜치는 남겨요. 커밋하지 않은 변경이 있으면 지우지 않아요. 작업 방식·폴더·브랜치는 정리한 뒤에 바꿀 수 있어요.</div>` : ""}</div>
     <div class="field"><label for="wsPerm">AI 권한</label><select id="wsPerm">${opt(WS_PERM, d.permission)}</select><div class="hint ${d.agent !== "claude" ? "warn" : ""}">${WS_PERM_HINT[d.agent] || WS_PERM_HINT.claude}</div></div>
     <div class="rule"></div>
