@@ -662,6 +662,21 @@ public final class UiServer {
                 case "merge":
                     res.put("session", w.merge(id, form.get("message"), "1".equals(form.get("confirm"))));
                     break;
+                case "issues":
+                    res.put("issues", w.myIssues(form.get("dir")));
+                    break;
+                case "from-issue":
+                    res.put("session", w.fromIssue(form.get("dir"), Integer.parseInt(form.getOrDefault("number", "0").trim())));
+                    break;
+                case "pr-draft":
+                    res.putAll(w.prDraft(id));
+                    break;
+                case "pr": {
+                    Map<String, Object> v = w.openPr(id, form.get("title"), form.get("body"), form.get("message"), "1".equals(form.get("confirm")));
+                    res.put("session", v);
+                    res.put("link", v.get("link"));
+                    break;
+                }
                 case "conflicts":
                     res.putAll(w.conflicts());
                     break;

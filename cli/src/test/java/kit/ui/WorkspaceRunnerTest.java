@@ -776,4 +776,159 @@ class WorkspaceRunnerTest {
         assertThrows(IllegalArgumentException.class, () -> w.importConfigs("{\"sessions\":[]}", tmp.toString()), "키트 파일이 아님");
         assertThrows(IllegalArgumentException.class, () -> w.importConfigs(file, "relative/dir"), "폴더는 전체 경로");
     }
+
+    /** 가짜 GitHub: Issue 12번 하나가 배정돼 있고, PR을 만들면 요청을 기록한다 */
+    static final class FakeHub extends GitHubWork {
+        boolean login = true;
+        final List<String[]> prs = new ArrayList<String[]>();
+
+        static Issue twelve() {
+            Issue i = new Issue();
+            i.number = 12;
+            i.title = "Order cancel API 주문 취소";
+            i.body = "주문을 취소하면 재고를 되돌린다";
+            i.url = "https://github.com/acme/shop/issues/12";
+            i.labels.add("feature");
+            return i;
+        }
+
+        @Override
+        public List<Issue> myIssues(Path dir) {
+            return Collections.singletonList(twelve());
+        }
+
+        @Override
+        public Issue issue(Path dir, int number) {
+            if (number != 12) {
+                throw new IllegalArgumentException("없음");
+            }
+            return twelve();
+        }
+
+        @Override
+        public boolean loggedIn(Path dir) {
+            return login;
+        }
+
+        @Override
+        public String createPr(Path dir, String base, String head, String title, String body) {
+            prs.add(new String[]{base, head, title, body});
+            return "https://github.com/acme/shop/pull/7";
+        }
+    }
+
+    /** origin 은 GitHub 주소로 보이지만 푸시는 로컬 bare 저장소로 간다 */
+    Path githubRepo() throws Exception {
+        Path repo = repo();
+        Path bare = tmp.resolve("origin.git");
+        Git.runOrThrow(null, "init", "-q", "--bare", bare.toString());
+        Git.runOrThrow(repo, "remote", "add", "origin", "https://github.com/acme/shop.git");
+        Git.runOrThrow(repo, "remote", "set-url", "--push", "origin", bare.toString());
+        return repo;
+    }
+
+    String issueSession(Path repo, FakeHub hub) throws Exception {
+        w.github = hub;
+        return ((WorkspaceRunner.Config) w.fromIssue(repo.toString(), 12).get("config")).id;
+    }
+
+    @Test
+    void 배정된_Issue로_worktree_세션을_만들고_같은_Issue는_다시_만들지_않는다() throws Exception {
+        Path repo = githubRepo();
+        FakeHub hub = new FakeHub();
+        w.github = hub;
+        Map<String, Object> v = w.fromIssue(repo.toString(), 12);
+        WorkspaceRunner.Config c = (WorkspaceRunner.Config) v.get("config");
+        assertEquals("#12 Order cancel API 주문 취소", c.task);
+        assertEquals("주문을 취소하면 재고를 되돌린다", c.goal);
+        assertEquals("worktree", c.isolation);
+        assertEquals("issue-12-order-cancel-api", c.branch);
+        assertEquals("none", c.approvalMode, "자동 진행이 기본");
+        assertEquals("test", c.permission, "전용 worktree에서 고치고 테스트까지");
+        assertEquals(4, c.steps.size(), "Step 초안");
+        assertEquals("구현", c.steps.get(1).title);
+        assertEquals("ready", w.poll(c.id, 0).get("status"));
+        assertThrows(WorkspaceRunner.NeedsConfirm.class, () -> w.start(c.id, false), "승인 없이 고치는 실행은 시작할 때 한 번 확인");
+        assertEquals(12, c.issueNumber);
+        assertEquals("https://github.com/acme/shop/issues/12", c.issueUrl);
+        assertEquals(c.id, w.myIssues(repo.toString()).get(0).get("session"), "이미 만든 Issue에는 세션 id");
+        assertThrows(IllegalArgumentException.class, () -> w.fromIssue(repo.toString(), 12), "같은 Issue로 두 번 만들지 않음");
+        assertThrows(IllegalArgumentException.class, () -> w.fromIssue("relative", 12), "폴더는 전체 경로");
+
+        WorkspaceRunner.Config forged = WorkspaceStore.JSON.readValue(WorkspaceStore.JSON.writeValueAsString(c), WorkspaceRunner.Config.class);
+        forged.issueUrl = "javascript:alert(1)";
+        assertEquals("", ((WorkspaceRunner.Config) w.save(c.id, forged).get("config")).issueUrl, "GitHub Issue 주소만 남긴다");
+    }
+
+    @Test
+    void PR은_확인을_받고_푸시한_뒤_Issue를_닫는_본문으로_만들고_병합은_하지_않는다() throws Exception {
+        Path repo = githubRepo();
+        FakeHub hub = new FakeHub();
+        String id = issueSession(repo, hub);
+        agent.outcomes.add("write:A.java");
+        w.start(id, true);
+        assertEquals("complete", await(id, "complete"));
+        assertTrue(agent.prompts.get(0).contains("맡은 GitHub Issue: #12"), agent.prompts.get(0));
+
+        Map<String, Object> d = w.prDraft(id);
+        assertEquals("main", d.get("base"));
+        assertEquals("issue-12-order-cancel-api", d.get("head"));
+        assertEquals("Order cancel API 주문 취소", d.get("title"));
+        String body = (String) d.get("body");
+        assertTrue(body.contains("- [x] 구현") && body.contains("`A.java`") && body.contains("Closes #12"), body);
+        assertFalse(body.contains("## 목표"), "Issue 본문은 다시 쓰지 않음");
+
+        assertEquals(Boolean.FALSE, d.get("uncommitted"), "단계 체크포인트가 세션 브랜치에 커밋해 둔다");
+        WorkspaceRunner.NeedsConfirm ask = assertThrows(WorkspaceRunner.NeedsConfirm.class, () -> w.openPr(id, "주문 취소", body, "feat: 주문 취소", false));
+        assertTrue(ask.getMessage().contains("main 대상 PR") && ask.getMessage().contains("병합은 하지 않아요"), ask.getMessage());
+        Path bare = tmp.resolve("origin.git");
+        assertFalse(Git.run(bare, "rev-parse", "--verify", "-q", "refs/heads/issue-12-order-cancel-api").ok(), "확인 전에는 푸시 안 함");
+        assertTrue(hub.prs.isEmpty());
+
+        Map<String, Object> v = w.openPr(id, "주문 취소", body, "feat: 주문 취소", true);
+        assertEquals("https://github.com/acme/shop/pull/7", v.get("prUrl"));
+        assertTrue(Git.run(bare, "rev-parse", "--verify", "-q", "refs/heads/issue-12-order-cancel-api").ok(), "세션 브랜치를 푸시");
+        assertEquals(1, hub.prs.size());
+        assertEquals("main", hub.prs.get(0)[0]);
+        assertEquals("issue-12-order-cancel-api", hub.prs.get(0)[1]);
+        assertEquals("class A {}", new String(Files.readAllBytes(repo.resolve("A.java")), "UTF-8").trim(), "원래 브랜치에는 합치지 않음");
+        assertThrows(IllegalArgumentException.class, () -> w.openPr(id, "", "", "", true), "올릴 새 커밋이 없으면 거절");
+
+        agent.outcomes.add("write:B.java");
+        w.send(id, "B도 고쳐줘");
+        await(id, "complete");
+        w.openPr(id, "", "", "fix: B", true);
+        assertEquals(1, hub.prs.size(), "이미 PR이 있으면 푸시만 해서 반영");
+        assertEquals(Git.runOrThrow(Paths.get((String) w.poll(id, 0).get("worktree")), "rev-parse", "HEAD").out,
+                Git.runOrThrow(bare, "rev-parse", "refs/heads/issue-12-order-cancel-api").out);
+    }
+
+    @Test
+    void gh_로그인이_없으면_푸시하고_PR_링크를_돌려준다() throws Exception {
+        Path repo = githubRepo();
+        FakeHub hub = new FakeHub();
+        hub.login = false;
+        String id = issueSession(repo, hub);
+        agent.outcomes.add("write:A.java");
+        w.start(id, true);
+        await(id, "complete");
+        Map<String, Object> v = w.openPr(id, "주문 취소", "Closes #12", "feat: 주문 취소", true);
+        assertEquals(null, v.get("prUrl"));
+        String link = (String) v.get("link");
+        assertTrue(link.startsWith("https://github.com/acme/shop/compare/main...issue-12-order-cancel-api?expand=1&title="), link);
+        assertTrue(link.contains("Closes+%2312"), link);
+        assertTrue(hub.prs.isEmpty());
+    }
+
+    @Test
+    void GitHub가_아닌_저장소에서는_PR을_올리지_않는다() throws Exception {
+        Path repo = repo();
+        String a = sessionIn(repo.toString(), "worktree", "edit", "", "고치기");
+        agent.outcomes.add("write:A.java");
+        w.start(a, true);
+        await(a, "complete");
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> w.openPr(a, "t", "b", "m", true));
+        assertTrue(e.getMessage().contains("GitHub"), e.getMessage());
+        assertEquals("issue-7", WorkspaceRunner.issueBranch(7, "주문 취소"), "영문이 없으면 번호만");
+    }
 }
