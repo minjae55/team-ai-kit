@@ -927,6 +927,9 @@ public final class UiServer {
                 case "resume-limit":
                     res.put("session", w.resumeLimit(id));
                     break;
+                case "resume-with":
+                    res.put("session", w.resumeWith(id, form.get("tool"), form.get("model")));
+                    break;
                 case "stop":
                     res.put("session", w.stop(id));
                     break;

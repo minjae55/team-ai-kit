@@ -690,6 +690,33 @@ class WorkspaceRunnerTest {
     }
 
     @Test
+    void 한도로_멈추면_다른_도구_모델의_새_대화로_인계해_이어_간다() throws Exception {
+        agent.outcomes.add("usage");
+        String id = (String) ((WorkspaceRunner.Config) w.task(tmp.toString(), "결제 버그", "환불이 두 번 돼요", "claude").get("config")).id;
+        for (int i = 0; i < 500 && w.poll(id, 0).get("limit") == null; i++) {
+            Thread.sleep(10);
+        }
+        assertNotNull(w.poll(id, 0).get("limit"));
+        assertThrows(IllegalArgumentException.class, () -> w.resumeWith(id, "chatgpt", ""), "모르는 도구");
+        assertThrows(IllegalArgumentException.class, () -> w.resumeWith(id, "codex", "x & del"), "명령으로 읽힐 모델 이름");
+        w.resumeWith(id, "codex", "gpt-6-luna");
+        assertEquals("idle", await(id, "idle"));
+        assertEquals(2, agent.calls());
+        assertEquals("codex", agent.tools.get(1));
+        assertEquals("gpt-6-luna", agent.models.get(1));
+        assertEquals("null", agent.sessions.get(1), "같은 대화를 잇지 않고 새 대화로");
+        String p = agent.prompts.get(1);
+        assertTrue(p.startsWith("[이어 하기]") && p.contains("결제 버그") && p.contains("환불이 두 번 돼요"), "태스크를 인계: " + p);
+        assertFalse(p.contains("hit your"), "한도 문구는 인계에 넣지 않는다: " + p);
+        assertTrue(p.length() < 8000, "Claude 지시 길이 제한 안");
+        WorkspaceRunner.Config c = (WorkspaceRunner.Config) w.poll(id, 0).get("config");
+        assertEquals("codex", c.agent, "다음 실행도 고른 도구로");
+        assertEquals("gpt-6-luna", c.model);
+        assertNull(w.poll(id, 0).get("limit"));
+        assertThrows(IllegalArgumentException.class, () -> w.resumeWith(id, "claude", ""), "한도로 멈춘 태스크만");
+    }
+
+    @Test
     void 예전_버전이_한도를_놓친_세션은_다시_켤_때_한도_대기로_되살린다() throws Exception {
         String id = (String) ((WorkspaceRunner.Config) w.create(tmp.toString()).get("config")).id;
         WorkspaceStore store = new WorkspaceStore(tmp.resolve("ws"));

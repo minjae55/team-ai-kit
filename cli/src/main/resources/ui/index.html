@@ -2191,7 +2191,7 @@ function tkThread(s) {
   if (waiting && s.askText && lastAsk < 0) html += askBox(s.askText);
   if (running && s.permWait && !arch) { const p = s.permWait;
     html += `<div class="tk-box perm"><div>🔐 <b>${esc(wsAgent(c))}가 허용을 기다려요</b>${p.why ? " · " + esc(p.why) : ""}<code>${esc(p.text)}</code></div>${tkPermAct(s)}</div>`; }
-  if (!running && s.limit && !arch) html += `<div class="tk-box limit"><div>⏳ <b>AI 사용량 한도에 걸려 멈췄어요</b>${tkLimitWhen(s) ? " · " + esc(tkLimitWhen(s)) : ""}\n${s.retryAt ? "그때 멈춘 곳부터 같은 대화로 이어 가요. 지금 하려면 [이어 하기]를 눌러 주세요." : "한도가 풀리면 [이어 하기]를 눌러 주세요. 멈춘 곳부터 같은 대화로 이어 가요."}</div><button class="primary" onclick="wsAct(${q}, 'resume-limit', {}, this)">이어 하기</button></div>`;
+  if (!running && s.limit && !arch) html += `<div class="tk-box limit"><div>⏳ <b>AI 사용량 한도에 걸려 멈췄어요</b>${tkLimitWhen(s) ? " · " + esc(tkLimitWhen(s)) : ""}\n${s.retryAt ? "그때 멈춘 곳부터 같은 대화로 이어 가요. 지금 하려면 [이어 하기]를 눌러 주세요." : "한도가 풀리면 [이어 하기]를 눌러 주세요. 멈춘 곳부터 같은 대화로 이어 가요."}</div><button onclick="tkOtherModel(${q})" title="같은 대화는 한도에 묶여 있어서, 앞 대화를 요약해 다른 모델의 새 대화로 넘겨요">다른 모델로 이어 하기</button><button class="primary" onclick="wsAct(${q}, 'resume-limit', {}, this)">이어 하기</button></div>`;
   if (running && !s.permWait) { const now = [...raw].reverse().find(x => x.kind === "tool" || x.kind === "text");
     html += `<div class="tk-box live"><div><span class="dot"></span><b>작업 중</b> · ${esc(s.current || "")}${s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : ""}${now ? "\n" + esc(String(now.text).split("\n")[0].slice(0, 120)) : ""}</div><button onclick="wsAct(${q}, 'stop', {}, this)">중단</button></div>`; }
   if (arch) html += `<div class="tk-box end"><div>📦 <b>보관한 태스크</b> · ${esc(String(s.archivedAt).slice(0, 10))}\n꺼내면 보드로 돌아가고 같은 대화로 이어서 할 수 있어요.</div><button onclick="tkPurge(${q}, this)">완전히 지우기</button><button class="primary" onclick="tkUnarchive(${q}, this)">꺼내기</button></div>`;
@@ -2202,6 +2202,23 @@ function tkThread(s) {
   else if (col === "done") html += `<div class="tk-box end"><div>✓ <b>완료</b></div>${s.worktree && !s.mergedAt ? `<button onclick="wsOpen(${q}, 'changes')">변경 보기·병합</button>` : ""}</div>`;
   body.innerHTML = html || `<div class="empty">아직 기록이 없어요</div>`;
   if (atEnd || !body.dataset.id || body.dataset.id !== c.id) body.scrollTop = body.scrollHeight; body.dataset.id = c.id;
+}
+/* 한도로 멈춘 태스크를 다른 도구·모델의 새 대화로. 기본 선택은 같은 도구의 가벼운 모델(목록 맨 끝) */
+function tkOtherModel(id) {
+  const s = wsFind(id); if (!s) return;
+  const tools = Object.keys(WS_AGENT).filter(k => !S || !S.agentsCli || k === "claude" || S.agentsCli.some(a => a.id === k));
+  const fill = () => { const t = $("omTool").value, list = modelList(t), cur = t === s.config.agent ? (s.config.model || "") : "";
+    const pick = (list.filter(m => m[0] !== cur).pop() || [""])[0];
+    $("omModel").innerHTML = modelOptions(t, pick).replace(/<option value="__custom">[^<]*<\/option>/, ""); };
+  $("modalBody").innerHTML = `<h3 style="margin:0 0 6px">다른 모델로 이어 하기</h3>
+    <div class="sub">같은 대화는 지금 모델의 한도에 묶여 있어서 잇지 못해요. 지금까지의 대화·바꾼 파일을 요약해 <b>새 대화</b>로 넘기고, 멈춘 곳부터 이어서 하게 해요.</div>
+    <div style="display:flex;gap:8px;margin-top:12px"><select id="omTool" aria-label="AI 도구" style="flex:1">${tools.map(k => `<option value="${k}" ${k === s.config.agent ? "selected" : ""}>${esc(WS_AGENT[k])}</option>`).join("")}</select>
+    <select id="omModel" aria-label="모델" style="flex:1"></select></div>
+    <div class="sub" style="margin-top:8px">고른 도구·모델은 이 태스크의 다음 실행에도 그대로 써요. 입력창에서 언제든 바꿀 수 있어요.</div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button onclick="$('modal').style.display='none'">취소</button><button class="primary" id="omGo">새 대화로 이어 하기</button></div>`;
+  $("omTool").onchange = fill; fill();
+  $("omGo").onclick = async () => { const b = $("omGo"); if (await wsAct(id, "resume-with", {tool: $("omTool").value, model: $("omModel").value}, b)) $("modal").style.display = "none"; };
+  $("modal").style.display = "flex";
 }
 async function tkStart(id, btn) {
   const s = wsFind(id); if (!s) return;

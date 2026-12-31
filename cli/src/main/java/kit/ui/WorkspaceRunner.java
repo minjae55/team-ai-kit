@@ -1532,6 +1532,92 @@ public final class WorkspaceRunner {
         }
     }
 
+    /**
+     * 한도로 멈춘 태스크를 다른 도구·모델의 새 대화로 이어 간다 (ChatGPT가 한도 뒤 새 대화를 다른 모델로 여는 것처럼).
+     * 같은 대화는 도구·모델의 한도에 묶여 있어 잇지 않고, 키트 기록으로 만든 인계 글을 첫 지시로 넘긴다
+     */
+    public Map<String, Object> resumeWith(String id, String tool, String model) {
+        Session s = get(id);
+        String t = tool == null || tool.trim().isEmpty() ? s.config.agent : tool.trim();
+        if (!AgentEvents.TOOLS.contains(t)) {
+            throw new IllegalArgumentException("모르는 AI 도구예요: " + t);
+        }
+        String m = ChatRunner.checkModel(model);
+        synchronized (s) {
+            if (s.state.limit == null || "running".equals(s.state.status)) {
+                throw new IllegalArgumentException("사용량 한도로 멈춘 태스크가 아니에요");
+            }
+            ensureSlot(s);
+            String handoff = handoff(s);
+            s.state.retryAt = null;
+            s.config.agent = t;
+            s.config.model = m;
+            s.state.sessionId = null;
+            s.state.toolSessions.remove(t);
+            s.state.resumeStatus = ("failed".equals(s.state.status) || "stopped".equals(s.state.status)) ? "idle" : s.state.status;
+            s.runKind = "chat";
+            s.runStep = -1;
+            log(s, "info", "새 대화로 이어 가요: " + AgentEvents.name(t) + " · " + (m.isEmpty() ? "기본 모델" : m) + ". 앞 대화는 요약해서 넘겨요.");
+            log(s, "me", "다른 모델로 이어서 해 주세요");
+            launch(s, handoff + "\n\n" + ASK_RULE);
+            return view(s);
+        }
+    }
+
+    static final int HANDOFF_MAX = 6000;   // ChatRunner는 지시 8000자까지. 규칙 문장이 붙을 자리를 남긴다
+
+    /** 새 대화에 넘길 인계 글: 태스크, 최근 대화(사람 말·AI 답), 바꾼 파일, 끊기기 직전 AI가 하던 말 */
+    static String handoff(Session s) {
+        List<String> talk = new ArrayList<String>();
+        java.util.LinkedHashSet<String> files = new java.util.LinkedHashSet<String>();
+        List<String> lastTexts = new ArrayList<String>();
+        for (Map<String, Object> e : s.state.events) {
+            String k = String.valueOf(e.get("kind"));
+            String text = e.get("text") == null ? "" : String.valueOf(e.get("text")).trim();
+            if ("me".equals(k)) {
+                int cut = text.indexOf("\n\n" + ATTACH_HEAD);
+                talk.add("사람: " + cut(cut < 0 ? text : text.substring(0, cut) + " (이미지 첨부: " + text.substring(cut).replace("\n", " ") + ")", 1200));
+                lastTexts.clear();
+            } else if ("result".equals(k) && !text.isEmpty() && !ChatRunner.isLimit(text)) {
+                talk.add("AI: " + cut(text, 1200));
+                lastTexts.clear();
+            } else if ("text".equals(k) && !text.isEmpty()) {
+                lastTexts.add(cut(text, 500));
+            } else if ("summary".equals(k) && e.get("files") instanceof List) {
+                for (Object f : (List<?>) e.get("files")) {
+                    files.add(String.valueOf(f));
+                }
+            }
+        }
+        StringBuilder b = new StringBuilder("[이어 하기] 앞 대화가 AI 사용량 한도로 끊겨서 새 대화로 이어 가요. 앞 대화 기록은 볼 수 없어요. "
+                + "아래 인계와 작업 폴더의 지금 상태(git status, git diff)를 먼저 확인하고, 이미 한 일은 다시 하지 말고 멈춘 곳부터 끝까지 하세요.\n\n## 태스크\n")
+                .append(cut(s.config.task, 200));
+        if (s.config.goal != null && !s.config.goal.trim().isEmpty()) {
+            b.append("\n").append(cut(s.config.goal.trim(), 800));
+        }
+        if (!files.isEmpty()) {
+            b.append("\n\n## 앞 대화에서 바꾼 파일\n").append(cut(String.join(", ", files), 600));
+        }
+        if (!lastTexts.isEmpty()) {
+            b.append("\n\n## 끊기기 직전 AI가 하던 말\n");
+            for (String x : lastTexts.subList(Math.max(0, lastTexts.size() - 3), lastTexts.size())) {
+                b.append("- ").append(x.replace("\n", " ")).append("\n");
+            }
+        }
+        StringBuilder recent = new StringBuilder();
+        for (int i = talk.size() - 1; i >= 0; i--) {   // 최근 대화부터 남는 자리만큼, 보여 줄 때는 오래된 것부터
+            String line = talk.get(i) + "\n";
+            if (b.length() + recent.length() + line.length() + 40 > HANDOFF_MAX) {
+                break;
+            }
+            recent.insert(0, line);
+        }
+        if (recent.length() > 0) {
+            b.append("\n\n## 최근 대화 (오래된 것부터)\n").append(recent);
+        }
+        return b.length() > HANDOFF_MAX ? b.substring(0, HANDOFF_MAX) : b.toString().trim();
+    }
+
     /** 사용량 제한·연결 문제로 실패하면 10·30·60분 뒤에 그 단계를 자동으로 다시 한다 (3번까지) */
     private void scheduleRetry(Session s, Map<String, Object> result) {
         StringBuilder why = new StringBuilder(result == null ? "" : String.valueOf(result.get("text")));
