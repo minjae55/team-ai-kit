@@ -511,6 +511,14 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .dc-gen-ref{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--sub)}.dc-gen-ref select{flex:1;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px}
 .dc-gen-f{display:flex;justify-content:space-between;align-items:center}.dc-gen-f button{padding:6px 14px;border-radius:10px}
 .dc-ed.dc-gening{opacity:.45;pointer-events:none;transition:opacity .2s}
+.pj-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:2px 0 16px}
+.pj-tabs button{border:0;border-radius:0;background:none;padding:9px 14px 10px;font-weight:700;font-size:14px;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px}
+.pj-tabs button:hover{color:var(--ink)}.pj-tabs button.on{color:var(--ink);border-bottom-color:#5799ff}
+.pj-tabs button span{margin-left:6px;font-size:11.5px;font-weight:700;color:var(--mut);background:var(--soft);border-radius:10px;padding:1px 7px}
+.pj-pick{font-size:22px;font-weight:800;border:0;background:none;padding:2px 4px;color:var(--ink);cursor:pointer;max-width:60%}
+.pj-pick:hover{background:var(--soft);border-radius:8px}
+.pj-sub{font-size:13px;font-weight:800;color:var(--sub);margin-bottom:10px}
+.pj-people{display:flex;flex-wrap:wrap;gap:10px}.pj-person{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .dc-tpl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .dc-tpl button{text-align:left;padding:14px;border-radius:14px}.dc-tpl b{display:block;font-size:15px;margin-bottom:2px}
 @media(max-width:900px){.dc-wrap{grid-template-columns:1fr}.dc-list{position:static}.dc-doc{padding:18px 20px 40px}}
@@ -824,7 +832,7 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
       <a data-p="rules" data-g="solo" title="Rules"><small>◇</small> <span class="lb">Rules</span></a>
       <a data-p="tasks" data-proj="" title="모든 프로젝트의 태스크"><small>▤</small> <span class="lb">태스크</span><span class="nav-badge" id="tkNavBadge" title="나를 기다리는 태스크"></span></a>
       <div id="navProjects" class="nav-projs"></div>
-      <a data-p="docs" title="회의록·요구사항·DB 설계"><small>▧</small> <span class="lb">문서</span></a>
+      <a data-p="project" title="프로젝트의 문서·규칙·팀원"><small>▧</small> <span class="lb">프로젝트</span></a>
       <a data-p="workspace" hidden title="AI Workspace"><small>▤</small> <span class="lb">AI Workspace</span><span class="nav-badge" id="wsNavBadge" title="승인 대기 세션"></span></a>
       <a data-p="approvals" hidden title="개인 승인"><small>⏸</small> <span class="lb">개인 승인</span><span class="nav-badge" id="apNavBadge" title="승인 대기 세션"></span></a>
       <a data-p="activity" title="실행 기록"><small>◷</small> <span class="lb">실행 기록</span></a>
@@ -891,21 +899,29 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 
 
     <section class="page" id="p-rules">
-      <div class="tk-ph"><h1>공통 Rules</h1><span class="st" id="rulesStat">팀원 AI가 작업 전에 읽어요</span><span style="flex:1"></span>
-        <select id="prDir" class="ru-dir" aria-label="프로젝트" onchange="prLoad(this.value)"></select><button onclick="prPick(this)" title="다른 프로젝트 폴더 고르기">📁</button><button id="prInitBtn" hidden onclick="prDraft(this)" title="프로젝트 폴더를 훑어 AGENTS.md 초안을 만들어요 (기존 파일은 덮어쓰지 않음)">초안 생성</button></div>
+      <div class="tk-ph"><h1>공통 Rules</h1><span class="st">모든 프로젝트 · <span id="rulesModeName"></span></span></div>
+      <div class="card"><div id="rulesMode" class="sub" style="margin-bottom:10px"></div><div id="rulesPrinciples" class="empty">불러오는 중…</div>
+        <div id="rulesTeamWrap" style="display:none;margin-top:12px"><b>우리 팀 원칙</b><div id="rulesTeam"></div></div><div style="margin-top:12px"><b>모드 부가 지침</b><div id="rulesModeRules"></div></div></div>
+    </section>
+
+    <section class="page" id="p-prules">
+      <div id="pjHeadRules"></div>
+      <select id="prDir" hidden aria-hidden="true"></select>
       <div class="card ru-desc" id="prDescBox"></div>
       <div class="card ru-card"><ul class="ru-list" id="prRules"></ul>
         <form class="ru-add" onsubmit="event.preventDefault();prAdd(this.querySelector('button'))"><input id="prRule" placeholder="규칙 한 줄 (예: 예외를 catch해서 삼키지 않는다 (이유: 실패가 성공으로 응답됨))" aria-label="새 규칙"><button class="primary">추가</button></form>
         <div class="ru-msg" id="prAddMsg"></div></div>
       <div id="prBody"></div>
-      <details class="ru-more"><summary>팀 공통 원칙 · 모든 프로젝트 <span class="mut" id="rulesModeName"></span></summary><div class="card"><div id="rulesMode" class="sub" style="margin-bottom:10px"></div><div id="rulesPrinciples" class="empty">불러오는 중…</div>
-        <div id="rulesTeamWrap" style="display:none;margin-top:12px"><b>우리 팀 원칙</b><div id="rulesTeam"></div></div><div style="margin-top:12px"><b>모드 부가 지침</b><div id="rulesModeRules"></div></div></div></details>
     </section>
 
     <section class="page" id="p-docs">
-      <div class="tk-ph"><h1>문서</h1><span class="st" id="docStat">회의록·요구사항·DB 설계를 프로젝트 docs/ 폴더에 마크다운으로 저장해요</span><span style="flex:1"></span>
-        <select id="docDir" hidden aria-label="프로젝트" onchange="docSwitch(this.value)"></select><button class="primary" onclick="docNew()">+ 새 문서</button></div>
+      <div id="pjHeadDocs"></div><select id="docDir" hidden aria-hidden="true" onchange="docSwitch(this.value)"></select>
       <div class="dc-wrap"><nav class="card dc-list" id="docList" aria-label="문서 목록"></nav><article class="card dc-doc" id="docMain"></article></div>
+    </section>
+
+    <section class="page" id="p-pteam">
+      <div id="pjHeadTeam"></div>
+      <div id="pjTeam"></div>
     </section>
 
     <section class="page" id="p-workspace">
@@ -1317,15 +1333,56 @@ function renderTeamPage() {
   $("teamSub").textContent = n ? `내 팀 ${n}개 · 팀을 누르면 팀원과 프로젝트가 보여요` : "팀 없이 쓰는 키트예요";
   el.innerHTML = teamManage();
 }
+/* ---- 프로젝트 페이지: 왼쪽 프로젝트를 누르면 태스크·문서·규칙·팀원 탭. 탭마다 원래 화면(p-tasks·p-docs·p-prules·p-pteam)을 쓴다 ---- */
+const PJ_TABS = [["docs", "문서"], ["prules", "규칙"], ["pteam", "팀원"]], PJ_PAGES = PJ_TABS.map(t => t[0]);
+function pjTabs(cur) {
+  const key = tkKey(TK.proj), n = {
+    docs: typeof DOC !== "undefined" && DOC.dir && tkKey(DOC.dir) === key ? DOC.list.length : "",
+    pteam: docMembers(TK.proj).length};
+  return `<nav class="pj-tabs" role="tablist" aria-label="프로젝트">${PJ_TABS.map(([p, l]) => `<button role="tab" aria-selected="${p === cur}" class="${p === cur ? "on" : ""}" onclick="go('${p}')">${l}${n[p] !== undefined && n[p] !== "" ? `<span>${n[p]}</span>` : ""}</button>`).join("")}</nav>`;
+}
+/* 프로젝트 고르기: 태스크에서 고른 프로젝트와 같은 값(TK.proj)을 써서 두 메뉴를 오가도 같은 프로젝트가 열린다 */
+function pjDirs() {
+  const seen = new Set();
+  return [TK.proj, ...tkProjects().map(p => p.dir), ...((S && S.projects) || []).map(p => p.path)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));
+}
+function pjHead(cur, actions) {
+  return `<div class="tk-ph"><select class="pj-pick" aria-label="프로젝트" title="${esc(TK.proj)}" onchange="pjPick(this.value)">${pjDirs().map(d => `<option value="${esc(d)}" ${tkKey(d) === tkKey(TK.proj) ? "selected" : ""}>${esc(tkName(d))}</option>`).join("")}</select><span style="flex:1"></span>${actions || ""}</div>${pjTabs(cur)}`;
+}
+function pjPick(dir) { TK.proj = dir; localStorage.setItem("tkProj", dir); TK.open = null; go(localStorage.getItem("pjTab") || "docs"); }
+function pjHeadDocs() { const h = $("pjHeadDocs"); if (h && TK.proj) h.innerHTML = pjHead("docs", `<button class="primary" onclick="docNew()">+ 새 문서</button>`); }
+function pjShow(p) {
+  localStorage.setItem("pjTab", p);
+  if (!TK.proj) { const f = pjDirs()[0]; if (!f) { document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-docs")); $("pjHeadDocs").innerHTML = `<div class="tk-ph"><h1>프로젝트</h1></div>`; $("docList").innerHTML = ""; $("docMain").innerHTML = `<div class="empty" style="margin-top:40px">왼쪽 <b>+ 프로젝트</b>로 프로젝트를 넣으면 문서·규칙·팀원을 볼 수 있어요</div>`; return; } TK.proj = f; localStorage.setItem("tkProj", TK.proj); }
+  if (p === "docs") { pjHeadDocs(); docInit(); }
+  if (p === "prules") { $("pjHeadRules").innerHTML = pjHead("prules", `<button id="prInitBtn" class="primary" hidden onclick="prDraft(this)" title="프로젝트 폴더를 훑어 AGENTS.md 초안을 만들어요 (기존 파일은 덮어쓰지 않음)">초안 생성</button>`); $("prDir").innerHTML = `<option value="${esc(TK.proj)}"></option>`; $("prDir").value = TK.proj; prLoad(TK.proj); }
+  if (p === "pteam") pjTeamRender();
+}
+/* 팀원 탭: 이 프로젝트가 속한 팀의 팀원과, 프로젝트 AGENTS.md 의 "담당" 표 */
+async function pjTeamRender() {
+  const dir = TK.proj, names = docMembers(dir), me = n => S && S.user && String(n).toLowerCase() === String(S.user).toLowerCase();
+  $("pjHeadTeam").innerHTML = pjHead("pteam", "");
+  $("pjTeam").innerHTML = `<div class="card"><div class="pj-sub">팀원 ${names.length}명</div><div class="pj-people">${names.map(n => `<div class="pj-person">${docAv(n)}<b>${esc(n)}</b>${me(n) ? `<span class="mut">나</span>` : ""}</div>`).join("")}</div>
+      ${names.length <= 1 ? `<div class="mut" style="margin-top:10px">팀에 연결하면 이 프로젝트를 함께 하는 팀원이 보여요</div>` : ""}</div>
+    <div class="card" style="margin-top:12px"><div class="pj-sub">담당</div><div id="pjOwners" class="mut">불러오는 중…</div></div>`;
+  try {
+    const r = await api("/api/project-rules", {dir}); if (TK.proj !== dir) return;
+    const m = r.code === 0 && r.text ? r.text.match(/^##\s*담당[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m) : null;
+    $("pjOwners").className = m ? "" : "mut";
+    $("pjOwners").innerHTML = m && m[1].trim() ? mdToHtml(m[1].trim()) : `담당 표가 없어요. 규칙 탭의 AGENTS.md에 <code>## 담당</code> 표(경로 · 내용 · 담당)를 넣으면 여기에 보여요`;
+  } catch (e) { $("pjOwners").textContent = "불러오지 못했어요: " + e.message; }
+}
 function go(p) {
+  if (p === "project") p = localStorage.getItem("pjTab") || "docs";
   if (p !== "docs" && typeof DOC !== "undefined" && DOC.dirty) docSave();
   document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-" + p));
-  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.p === p && (a.dataset.proj === undefined || p !== "tasks" || tkKey(a.dataset.proj) === tkKey(TK.proj))));
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", (a.dataset.p === "project" ? PJ_PAGES.includes(p) : a.dataset.p === p) && (a.dataset.proj === undefined || p !== "tasks" || tkKey(a.dataset.proj) === tkKey(TK.proj))));
   window.scrollTo(0, 0);
   topSub();
   if (p === "workspace" || p === "approvals" || p === "tasks" || p === "home") { wsRender(); wsRefresh(); }
   if (p === "rules") loadRules();
-  if (p === "docs") docInit();
+  if (PJ_PAGES.includes(p)) pjShow(p);
+  tkNav();
   histSync();
 }
 /* 브라우저 뒤로가기: 화면(페이지·프로젝트·연 태스크)이 바뀌면 기록을 하나 남기고, 모달이 열리면 기록을 하나 더 얹어 뒤로가기가 모달부터 닫게 한다 */
@@ -1757,7 +1814,6 @@ async function loadRules() {
     $("rulesTeamWrap").style.display = r.team ? "" : "none";
     if (r.team) $("rulesTeam").innerHTML = mdToHtml(r.team);
   } catch (e) { $("rulesPrinciples").textContent = "불러오지 못했어요: " + e.message; }
-  prInit();
 }
 /* 프로젝트 설명·규칙: 고른 프로젝트의 AGENTS.md(없으면 CLAUDE.md)를 보여 주고, 없으면 kit init 으로 초안 생성, kit rule 로 한 줄 추가 */
 function prInit() {
@@ -1794,10 +1850,9 @@ async function prLoad(dir) {
     const r = await api("/api/project-rules", {dir});
     if (r.code !== 0) { list.innerHTML = `<li class="sec">${esc(r.output)}</li>`; desc.hidden = true; return; }
     $("prInitBtn").hidden = !!r.file;
-    if (!r.file) { desc.hidden = false; desc.innerHTML = `이 프로젝트에는 AI 작업 지침(AGENTS.md)이 없어요. <b>초안 생성</b>을 누르면 폴더를 훑어 초안을 보여 주고, 확인한 뒤에 만들어요.`; list.innerHTML = ""; $("rulesStat").textContent = "AGENTS.md 없음"; return; }
+    if (!r.file) { desc.hidden = false; desc.innerHTML = `이 프로젝트에는 AI 작업 지침(AGENTS.md)이 없어요. <b>초안 생성</b>을 누르면 폴더를 훑어 초안을 보여 주고, 확인한 뒤에 만들어요.`; list.innerHTML = ""; return; }
     const d = prDesc(r.text), rules = prRulesOf(r.text);
     desc.hidden = false; desc.innerHTML = `<span class="mut">프로젝트 설명 · ${esc(r.file)}</span><br>${d ? esc(d) : `<span class="mut">첫 제목 아래에 한두 줄로 적으면 여기에 보여요</span>`}`;
-    $("rulesStat").textContent = `규칙 ${rules.length}개 · 팀원 AI가 작업 전에 읽어요`;
     let last = null;
     list.innerHTML = rules.map((x, i) => (x.sec !== last && new Set(rules.map(y => y.sec)).size > 1 ? `<li class="sec">${esc(last = x.sec)}</li>` : (last = x.sec, "")) +
       `<li><div class="rh" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden;this.firstChild.textContent=this.nextElementSibling.hidden?'▸':'▾'"><span class="car">▸</span><span>${esc(x.text)}</span></div><div class="rd" hidden>${x.why ? "이유: " + esc(x.why) : `<span class="mut">이유가 적혀 있지 않아요</span>`}</div></li>`).join("")
@@ -2040,12 +2095,13 @@ async function docLoad(dir) {
   $("docList").innerHTML = `<div class="dc-none">불러오는 중…</div>`;
   if (await docRefreshList()) docRender();
 }
+const docProjName = () => ((S && S.projects || []).find(x => x.path === DOC.dir) || {}).name || String(DOC.dir).split(/[\\/]/).filter(Boolean).pop() || "";
 async function docRefreshList() {
   try {
     const r = await api("/api/docs/list", {dir: DOC.dir});
     if (r.code !== 0) { $("docList").innerHTML = `<div class="dc-none">${esc(r.output)}</div>`; return false; }
     DOC.list = r.docs || [];
-    $("docStat").textContent = `문서 ${DOC.list.length}개 · docs/ 폴더에 자동 저장, 커밋은 직접 해요`;
+    pjHeadDocs();
     docRenderList(); return true;
   } catch (e) { $("docList").innerHTML = `<div class="dc-none">불러오지 못했어요: ${esc(e.message)}</div>`; return false; }
 }
@@ -2128,9 +2184,9 @@ function docPropsHtml(c, props) {
 }
 function docSetStatus(btn, st) { const box = btn.parentNode; box.querySelector("input").value = st; box.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b === btn); b.setAttribute("aria-checked", b === btn); }); docTouch(); }
 /* 참석자: 이 프로젝트가 등록된 팀의 팀원 (없으면 내 팀, 그것도 없으면 나) */
-function docMembers() {
+function docMembers(dir) {
   const norm = p => String(p || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase(), ts = (S && S.teams) || [];
-  const t = ts.find(t => (t.projects || []).some(p => p.path && norm(p.path) === norm(DOC.dir))) || ts.find(t => t.primary);
+  const t = ts.find(t => (t.projects || []).some(p => p.path && norm(p.path) === norm(dir === undefined ? DOC.dir : dir))) || ts.find(t => t.primary);
   let names = (t ? t.members : S && S.team ? S.team.members : []).map(m => m.name);
   if (!names.length) names = [].concat(...ts.map(t => t.members.map(m => m.name)));
   if (S && S.user && !names.some(n => String(n).toLowerCase() === S.user.toLowerCase())) names.unshift(S.user);
@@ -2239,7 +2295,7 @@ function docLinkEdit() {
 const docStatusTone = st => /확정|완료/.test(st) ? "green" : /진행/.test(st) ? "amber" : /검토/.test(st) ? "blue" : "";
 function docRender() {
   const el = $("docMain"), c = DOC.cur; docPopClose(); docBarHide();
-  if (!c) { el.className = "card dc-doc"; el.innerHTML = `<div class="empty" style="margin-top:40px">${DOC.list.length ? "왼쪽에서 문서를 고르거나 " : ""}<b>+ 새 문서</b>로 회의록·요구사항·DB 설계를 써 보세요.<br><span class="mut">노션처럼 바로 꾸며 쓰고, 프로젝트의 docs/ 폴더에 마크다운으로 자동 저장돼요. git으로 팀과 공유되고 AI 도구도 읽어요.</span></div>`; return; }
+  if (!c) { el.className = "card dc-doc"; el.innerHTML = `<div class="empty" style="margin-top:40px">${DOC.list.length ? "왼쪽에서 문서를 고르거나 " : `<b>${esc(docProjName())}</b> 프로젝트에는 아직 문서가 없어요.<br>`}<b>+ 새 문서</b>로 회의록·요구사항·DB 설계를 써 보세요.<br><span class="mut">노션처럼 바로 꾸며 쓰고, 프로젝트의 docs/ 폴더에 마크다운으로 자동 저장돼요. git으로 팀과 공유되고 AI 도구도 읽어요.</span></div>`; return; }
   const K = docKind(c.kind), props = DOC_PROPS[c.kind] || DOC_PROPS.etc;
   el.className = "card dc-doc" + (c.fm.font === "serif" ? " f-serif" : c.fm.font === "mono" ? " f-mono" : "");
   el.innerHTML = `<div class="dc-top"><span class="grow"></span><span class="dc-save" id="docSaveSt"></span>${c.kind === "requirements" ? `<button class="dc-genbtn" onclick="docReqToDb()" title="이 요구사항을 읽고 새 DB 설계 문서에 테이블 초안을 만들어요">🗄️ DB 설계 초안</button>` : ""}<button class="dc-genbtn" id="docGenBtn" onclick="docGenAsk(this)" title="말로 적으면 이 양식에 맞춰 채워요">✨ 초안 생성</button><button class="dc-more" onclick="docMore(this)" aria-label="페이지 메뉴" title="글꼴·마크다운">⋯</button></div>
@@ -3600,10 +3656,10 @@ function tkAttSplit(t) {
   return {text: t.slice(0, i), n: (t.slice(i).match(/\n- /g) || []).length};
 }
 function tkNew(dir, desc) {
-  const first = dir || TK.proj || localStorage.getItem("chatDir") || "";
+  const fixed = dir || TK.proj || "", first = fixed || localStorage.getItem("chatDir") || "";
   const seen = new Set(), dirs = [first, ...tkProjects().map(p => p.dir), ...((S && S.projects) || []).map(p => p.path)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));
   $("modalBody").innerHTML = `<div class="tk-new"><div class="nt-row">담당 AI <select id="ntAgent" aria-label="담당 AI">${Object.keys(WS_AGENT).map(k => `<option value="${k}">${esc(aiConf(k).name ? aiConf(k).name + " · " + WS_AGENT[k] : WS_AGENT[k])}</option>`).join("")}</select>
-      <span style="margin-left:8px">프로젝트</span><select id="ntDir" aria-label="프로젝트 폴더">${dirs.map(d => `<option value="${esc(d)}">${esc(d.split(/[\\/]/).filter(Boolean).pop())}</option>`).join("") || `<option value="">폴더를 골라 주세요</option>`}</select><button class="ghost" style="padding:3px 8px" onclick="tkPickDir(this)">📁</button></div>
+      ${fixed ? `<span style="margin-left:8px" title="${esc(fixed)}">📁 <b>${esc(tkName(fixed))}</b>에 만들어요</span><input type="hidden" id="ntDir" value="${esc(fixed)}">` : `<span style="margin-left:8px">프로젝트</span><select id="ntDir" aria-label="프로젝트 폴더">${dirs.map(d => `<option value="${esc(d)}">${esc(d.split(/[\\/]/).filter(Boolean).pop())}</option>`).join("") || `<option value="">폴더를 골라 주세요</option>`}</select><button class="ghost" style="padding:3px 8px" onclick="tkPickDir(this)">📁</button>`}</div>
     <input class="nt-title" id="ntTitle" placeholder="태스크 제목" aria-label="제목" maxlength="100">
     <textarea class="nt-desc" id="ntDesc" placeholder="설명 추가… (무엇을, 어떻게 되면 끝인지)" aria-label="설명"></textarea>
     <div class="nt-hint" id="ntHint">⚡ 만들면 AI가 바로 시작해요. 확인이 필요하면 이 태스크에서 물어봐요.</div><div class="err" id="ntErr" style="color:var(--red);font-size:13px"></div>
