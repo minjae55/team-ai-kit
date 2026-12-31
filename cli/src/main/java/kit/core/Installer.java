@@ -53,7 +53,11 @@ public final class Installer {
                 out.warn("키트 갱신 실패, 받아 둔 버전으로 진행합니다: " + f.out);
             }
         }
-        String target = version != null ? version : Git.latestTag(repo);
+        java.util.List<String> skipped = new java.util.ArrayList<>();
+        String target = version != null ? version : Git.latestTag(repo, skipped);
+        if (!skipped.isEmpty()) {
+            out.warn("이전 버전의 변경이 빠진 태그라 건너뜁니다: " + String.join(", ", skipped) + " (" + target + " 을 씁니다)");
+        }
         if (dryRun) {
             return target != null ? target : "untagged";
         }

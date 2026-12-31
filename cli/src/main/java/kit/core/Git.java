@@ -8,7 +8,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /** 시스템 git 명령을 실행한다. 인증은 사용자의 git 설정(SSH 등)을 그대로 따른다. */
@@ -67,13 +71,66 @@ public final class Git {
         return Files.isDirectory(dir.resolve(".git"));
     }
 
-    /** v로 시작하는 태그 중 버전 순으로 가장 높은 것. 없으면 null. */
+    /** v로 시작하는 태그 중 버전 순으로 가장 높고 롤백이 아닌 것 ({@link #latestTag(Path, List)}). 없으면 null. */
     public static String latestTag(Path repo) throws IOException {
+        return latestTag(repo, null);
+    }
+
+    /** 최근 몇 개 태그만 롤백 여부를 본다. 그보다 오래된 태그는 이미 받은 사람이 많아 따지지 않는다 */
+    static final int TAG_CHECK_WINDOW = 10;
+
+    /**
+     * 버전 순으로 가장 높은 v* 태그를 고르되, 아래 버전의 (롤백 아닌) 태그를 품지 않은 태그는 건너뛴다.
+     * 여러 세션이 각자 배포하다 남의 변경이 빠진 폴더에서 태그를 붙이면, 그 태그를 받는 팀원에게는 기능이 사라지기 때문이다.
+     * 건너뛴 태그는 skipped 에 담는다 (null 이면 담지 않음).
+     */
+    public static String latestTag(Path repo, List<String> skipped) throws IOException {
         Result r = run(repo, "tag", "-l", "v*", "--sort=-v:refname");
         if (!r.ok() || r.out.isEmpty()) {
             return null;
         }
-        return r.out.split("\\R")[0].trim();
+        List<String> tags = new ArrayList<>();
+        for (String t : r.out.split("\\R")) {
+            if (!t.trim().isEmpty()) {
+                tags.add(t.trim());
+            }
+        }
+        int window = Math.min(tags.size(), TAG_CHECK_WINDOW);
+        Map<Integer, Boolean> memo = new HashMap<>();
+        for (int i = 0; i < window; i++) {
+            if (releaseOk(repo, tags, i, window, memo)) {
+                return tags.get(i);
+            }
+            if (skipped != null) {
+                skipped.add(tags.get(i));
+            }
+        }
+        return window < tags.size() ? tags.get(window) : tags.get(tags.size() - 1);
+    }
+
+    /** tags[i] 가 아래 버전 중 롤백이 아닌 태그를 모두 품는지. 품지 않은 태그가 있어도 그 태그가 롤백이면 괜찮다 */
+    private static boolean releaseOk(Path repo, List<String> tags, int i, int window, Map<Integer, Boolean> memo) throws IOException {
+        Boolean known = memo.get(i);
+        if (known != null) {
+            return known;
+        }
+        boolean ok = true;
+        if (i < window - 1) {
+            Result merged = run(repo, "tag", "-l", "v*", "--merged", tags.get(i));
+            Set<String> inside = new HashSet<>();
+            if (merged.ok()) {
+                for (String t : merged.out.split("\\R")) {
+                    inside.add(t.trim());
+                }
+            }
+            for (int j = i + 1; j < window && ok; j++) {
+                if (!inside.contains(tags.get(j)) && releaseOk(repo, tags, j, window, memo)) {
+                    ok = false;
+                }
+            }
+        }
+        memo.put(i, ok);
+        return ok;
     }
 
     /** 받아 둔 키트 저장소의 주소 (origin). 이 주소가 곧 "어느 팀·회사의 키트인지"다. 없으면 null. */

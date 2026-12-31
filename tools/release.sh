@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 배포 준비: kit을 빌드해 dist/kit.jar 에 넣는다. 팀원은 이 jar를 git으로 받아서 빌드 없이(Java만으로) 쓴다.
 #   tools/release.sh 0.7.0
-# 하는 일: CHANGELOG에 v0.7.0 절이 있는지 확인 → 원격 main 최신·커밋 안 한 수정·태그 중복 확인 → cli/build.gradle 버전 변경 → 테스트·빌드 → dist/kit.jar 교체 → 검사 → 업그레이드 시험
+# 하는 일: CHANGELOG에 v0.7.0 절이 있는지 확인 → 원격 main 최신·직전 태그 포함·커밋 안 한 수정·태그 중복 확인 → cli/build.gradle 버전 변경 → 테스트·빌드 → dist/kit.jar 교체 → 검사 → 업그레이드 시험
 # 커밋·태그·푸시는 하지 않는다. 마지막에 다음 명령을 보여 준다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -25,6 +25,13 @@ if [ "${KIT_RELEASE_SKIP_REMOTE:-}" != "1" ]; then
   if [ -n "$(git ls-remote --tags origin "refs/tags/v$ver")" ]; then
     echo "원격에 태그 v$ver 이 이미 있습니다. 다른 세션이 먼저 배포했는지 확인하고 다음 버전을 쓰세요" >&2; exit 1
   fi
+  git fetch -q --tags origin || true
+fi
+# 직전 태그를 품지 않으면 그 태그로 나간 기능이 팀원에게서 사라진다 (kit sync 도 이런 태그는 건너뛴다)
+prev=$(git tag -l 'v*' --sort=-v:refname | head -1)
+if [ -n "$prev" ] && ! git merge-base --is-ancestor "$prev" HEAD; then
+  echo "직전 태그 $prev 이 이 커밋에 들어 있지 않습니다. 그대로 배포하면 $prev 의 변경이 빠집니다. $prev 를 받은 main 위에서 다시 실행하세요" >&2
+  exit 1
 fi
 # 배포가 바꾸는 파일(CHANGELOG, 버전, dist)만 빼고 커밋 안 한 수정이 있으면 멈춘다. 새 파일은 jar에 들어가는 cli/ 아래만 본다
 dirty=$(git status --porcelain --untracked-files=all -- . ':(exclude)CHANGELOG.md' ':(exclude)cli/build.gradle' ':(exclude)dist' \
@@ -80,4 +87,4 @@ echo
 echo "준비 끝. 확인 후:"
 echo "  git add CHANGELOG.md cli/build.gradle dist/kit.jar dist/kit.jar.sha256 <바꾼 파일들>"
 echo "  git commit  (한글 Conventional Commits)"
-echo "  git tag v$ver && git push origin main v$ver"
+echo "  git tag v$ver && git push --atomic origin main v$ver"   # main이 거절되면(다른 세션이 먼저 푸시) 태그도 올라가지 않는다

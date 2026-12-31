@@ -450,6 +450,48 @@ class KitCliTest {
     }
 
     @Test
+    void 이전_버전_변경이_빠진_태그는_건너뛰고_그_뒤_정상_태그는_받는다() throws IOException {
+        assertEquals(0, kit("install"));
+        write(origin.resolve("kit/skills/query-analysis/SKILL.md"), "---\nname: query-analysis\ndescription: test\n---\n");
+        commitAndTag("v0.2.0");
+        // 다른 세션이 v0.2.0 을 받지 않은 폴더에서 배포한 경우
+        git(origin, "checkout", "--quiet", "-b", "stale", "v0.1.0");
+        write(origin.resolve("kit/context/AGENTS.md"), "# 팀 공통 원칙\n- 오래된 폴더에서 고침\n");
+        commitAndTag("v0.3.0");
+        git(origin, "checkout", "--quiet", "main");
+
+        assertEquals(0, kit("sync"));
+        assertEquals("v0.2.0", LockFile.readOrNull(home.resolve(".kit/kit.lock.json")).version);
+        assertTrue(installed(home.resolve(".claude/skills/query-analysis")), "v0.2.0 기능이 사라지지 않음");
+        assertTrue(output().contains("건너뜁니다: v0.3.0"), output());
+
+        git(origin, "merge", "--quiet", "--no-edit", "stale");
+        git(origin, "tag", "v0.4.0");
+        assertEquals(0, kit("sync"));
+        assertEquals("v0.4.0", LockFile.readOrNull(home.resolve(".kit/kit.lock.json")).version);
+        assertTrue(installed(home.resolve(".claude/skills/query-analysis")));
+    }
+
+    @Test
+    void 롤백_태그를_건너뛴_뒤_main에서_만든_태그는_롤백_태그를_품지_않아도_받는다() throws IOException {
+        git(origin, "checkout", "--quiet", "-b", "stale", "v0.1.0");
+        git(origin, "checkout", "--quiet", "main");
+        write(origin.resolve("a.txt"), "2");
+        commitAndTag("v0.2.0");
+        git(origin, "checkout", "--quiet", "stale");
+        write(origin.resolve("b.txt"), "3");
+        commitAndTag("v0.3.0");
+        git(origin, "checkout", "--quiet", "main");
+        write(origin.resolve("a.txt"), "4");
+        commitAndTag("v0.4.0");
+        assertEquals("v0.4.0", Git.latestTag(origin));
+        java.util.List<String> skipped = new java.util.ArrayList<>();
+        git(origin, "tag", "-d", "v0.4.0");
+        assertEquals("v0.2.0", Git.latestTag(origin, skipped));
+        assertEquals(java.util.Collections.singletonList("v0.3.0"), skipped);
+    }
+
+    @Test
     void 여러_버전을_건너뛰어도_중간_버전_CHANGELOG까지_보여_준다() throws IOException {
         assertEquals(0, kit("install"));
         write(origin.resolve("CHANGELOG.md"), "# 변경 기록\n\n## v0.2.0 (2026-11-27)\n- 둘째 소식\n");
