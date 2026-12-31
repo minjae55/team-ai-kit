@@ -14,6 +14,7 @@ import tempfile
 
 from grade import grade
 from run import ROOT, InstalledSkillOff, build_workdir
+import cli_bin
 
 
 def repository_state(work):
@@ -46,7 +47,7 @@ def read_trace(stdout, work, skill, skill_text):
     answer, commands = "", []
     completed = selected = False
     local = f".agents/skills/{skill}/SKILL.md"
-    path = rf"(?<![\w./~-])(?:{re.escape(str(work))}/|\./)?{re.escape(local)}(?![\w./-])"
+    path = rf"(?<![\w./~-])(?:{re.escape(Path(work).as_posix())}/|\./)?{re.escape(local)}(?![\w./-])"  # Windows: C:\\… 와 C:/… 를 같게 본다
     for line in stdout.splitlines():
         try:
             event = json.loads(line)
@@ -62,8 +63,9 @@ def read_trace(stdout, work, skill, skill_text):
         if item.get("type") == "command_execution":
             command = item.get("command", "")
             commands.append(command)
-            if (item.get("exit_code") == 0 and re.search(path, command)
-                    and skill_text.strip() in item.get("aggregated_output", "")):
+            output = item.get("aggregated_output", "").replace("\r\n", "\n").lstrip("\ufeff")
+            if (item.get("exit_code") == 0 and re.search(path, command.replace("\\", "/"))
+                    and skill_text.replace("\r\n", "\n").strip() in output):
                 selected = True
     return answer, commands, completed, selected
 
@@ -85,7 +87,8 @@ def run_case(case_path, case, args, codex):
                "KIT_EVAL_FIXTURES": str(case_path.parent / "fixtures")}
         try:
             proc = subprocess.run(command, cwd=work, env=env, stdin=subprocess.DEVNULL,
-                                  capture_output=True, text=True, timeout=args.timeout)
+                                  capture_output=True, text=True, timeout=args.timeout,
+                                  encoding="utf-8", errors="replace")  # Windows 기본(cp949)으로 읽으면 한글 출력에서 stdout이 비어 버림
             stdout, stderr, returncode = proc.stdout, proc.stderr, proc.returncode
         except subprocess.TimeoutExpired as error:
             stdout = (error.stdout or b"").decode("utf-8", errors="replace")
@@ -119,7 +122,7 @@ def main():
     parser.add_argument("--case", help="시나리오 ID (생략하면 해당 스킬의 모든 시나리오)")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--timeout", type=int, default=180, help="시나리오 1회당 제한 시간(초)")
-    parser.add_argument("--codex", default=os.environ.get("CODEX_BIN", "codex"))
+    parser.add_argument("--codex", default=cli_bin.cli("codex", "CODEX_BIN"))
     parser.add_argument("--model")
     parser.add_argument("--keep-installed", action="store_true", help="설치된 같은 이름 스킬을 끄지 않음")
     parser.add_argument("--output", type=Path, help="답변과 명령을 포함한 JSON 결과 저장 경로")

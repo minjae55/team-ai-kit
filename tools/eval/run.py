@@ -33,6 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grade import CATEGORIES, grade  # noqa: E402
 from fingerprint import case_hash, skill_hash  # noqa: E402
+import cli_bin  # noqa: E402
 
 ALLOWED = ("Read,Grep,Glob,Skill,Bash(cd *),Bash(python3 *),Bash(python *),Bash(py *),Bash(bash *),Bash(git log *),Bash(git diff *),Bash(git show *),"
            "Bash(cat *),Bash(grep *),Bash(head *),Bash(tail *),Bash(ls *),Bash(date *)")
@@ -117,7 +118,7 @@ class InstalledSkillOff:
 
     def __init__(self, skill: str, enabled: bool):
         self.skill = skill
-        self.kit = os.path.expanduser("~/.kit/bin/kit")
+        self.kit = cli_bin.kit()
         links = [os.path.expanduser(f"~/{d}/skills/{skill}") for d in (".claude", ".agents")]  # Claude Code, Codex
         self.active = enabled and any(os.path.lexists(l) for l in links) and os.path.exists(self.kit)
 
@@ -272,7 +273,7 @@ def main():
     p.add_argument("--isolated", action="store_true",
                    help="빈 CLAUDE_CONFIG_DIR로 실행 (CLAUDE_CODE_OAUTH_TOKEN 또는 ANTHROPIC_API_KEY 필요)")
     p.add_argument("--keep-installed", action="store_true", help="설치된 같은 이름 스킬을 끄지 않음 (환경 검사에서 불통과할 수 있음)")
-    p.add_argument("--claude", default=os.environ.get("CLAUDE_BIN", "claude"))
+    p.add_argument("--claude", default=cli_bin.cli("claude", "CLAUDE_BIN"))
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--compare", action="store_true", help="스킬 없이도 돌려 확인 항목 통과 수를 비교 (비용 두 배)")
     p.add_argument("--models", help="쉼표로 여러 모델 (예: sonnet,opus). 같은 시나리오를 모델마다 돌려 통과율·분류별·비용을 비교한다 (검증 기록은 바꾸지 않음)")

@@ -24,6 +24,9 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cli_bin  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PROJECT = os.path.join(ROOT, "evals", "project-map", "scenarios", "case1-order-payment-flow", "fixtures", "shop")
 ALLOWED = "Skill,Read,Grep,Glob"
@@ -95,7 +98,7 @@ def main():
     p.add_argument("--max-turns", type=int, default=4)
     p.add_argument("--timeout", type=int, default=180, help="요청당 최대 초")
     p.add_argument("--jobs", type=int, default=4, help="동시에 돌릴 요청 수")
-    p.add_argument("--claude", default=os.environ.get("CLAUDE_BIN", "claude"))
+    p.add_argument("--claude", default=cli_bin.cli("claude", "CLAUDE_BIN"))
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
 
