@@ -989,6 +989,11 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 <div class="overlay" id="tmOverlay" hidden onclick="if(event.target===this)tmClose()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="tmTitle" style="width:min(520px,100%)">
   <div class="modal-header"><div><div class="session-id">팀</div><h2 id="tmTitle"></h2></div><button class="icon-btn" onclick="tmClose()" aria-label="닫기">×</button></div>
   <div class="modal-body" id="tmBody"></div></section></div>
+<div class="overlay" id="apOverlay" hidden onclick="if(event.target===this)apClose()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="apTitle" style="width:min(520px,100%)">
+  <div class="modal-header"><div><div class="session-id">프로젝트</div><h2 id="apTitle">프로젝트 추가</h2></div><button class="icon-btn" onclick="apClose()" aria-label="닫기">×</button></div>
+  <div class="modal-body" id="apBody"></div>
+  <div class="modal-footer"><button class="ghost" onclick="tkPickProj(this)" title="GitHub 주소 없이 이 PC의 폴더를 바로 넣어요">📁 폴더 직접 고르기</button><div class="spacer"></div><button onclick="apClose()">취소</button><button class="primary" id="apGo" onclick="tkRepoOpen()">추가</button></div>
+</section></div>
 <div class="ob" id="onboard" hidden><div class="ob-box" id="obBody"></div></div>
 <div id="modal" onclick="if(event.target===this)this.style.display='none'"><div class="card" id="modalBody"></div></div>
 <div id="toast" class="card" onclick="if(!event.target.closest('.x'))openNoti()" title="눌러서 자세히 보기"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><div id="toastTitle" style="font-weight:600"></div><div id="toastBody" class="sub" style="margin-top:4px;white-space:pre-line"></div><div class="mut" style="margin-top:6px;font-size:12px">오른쪽 위 🔔 알림에서 다시 볼 수 있어요</div></div><button class="x" title="닫기" onclick="$('toast').style.display='none'">×</button></div></div>
@@ -1321,7 +1326,42 @@ function go(p) {
   if (p === "workspace" || p === "approvals" || p === "tasks" || p === "home") { wsRender(); wsRefresh(); }
   if (p === "rules") loadRules();
   if (p === "docs") docInit();
+  histSync();
 }
+/* 브라우저 뒤로가기: 화면(페이지·프로젝트·연 태스크)이 바뀌면 기록을 하나 남기고, 모달이 열리면 기록을 하나 더 얹어 뒤로가기가 모달부터 닫게 한다 */
+const HIST = {restoring: false, timer: 0};
+const histView = () => { const p = document.querySelector(".page.on"); return {p: p ? p.id.slice(2) : "home", proj: TK.proj || "", open: TK.open || null, arch: !!TK.arch}; };
+const histSame = (a, b) => !!a && !!b && a.p === b.p && a.proj === b.proj && a.open === b.open && a.arch === b.arch;
+const histModals = () => [$("modal").style.display === "flex", ...["apOverlay", "tmOverlay", "wsOverlay", "wsTplOverlay"].map(id => $(id) && !$(id).hidden)].some(Boolean);
+function histCloseModals() { $("modal").style.display = "none"; apClose(); tmClose(); wsTplClose(); if (!$("wsOverlay").hidden) wsClose(); }
+/* 한 번의 클릭에서 go → tkSetProj처럼 여러 번 바뀌어도 기록은 하나만 남게 모아서 처리한다 */
+function histSync() {
+  if (HIST.restoring || HIST.timer) return;
+  HIST.timer = setTimeout(() => {
+    HIST.timer = 0; const v = histView(), st = history.state, modal = histModals();
+    if (!st) { history.replaceState(v, ""); if (modal) history.pushState(Object.assign({m: 1}, v), ""); return; }
+    if (!histSame(st, v)) history[st.m ? "replaceState" : "pushState"](modal ? Object.assign({m: 1}, v) : v, "");
+    else if (modal && !st.m) history.pushState(Object.assign({m: 1}, v), "");
+    else if (!modal && st.m) history.back();
+  }, 0);
+}
+window.addEventListener("popstate", e => {
+  const st = e.state; if (!st) return;
+  if (histModals()) { HIST.restoring = true; histCloseModals(); HIST.restoring = false; }
+  if (!histSame(st, histView())) {
+    HIST.restoring = true;
+    try {
+      TK.proj = st.proj || ""; localStorage.setItem("tkProj", TK.proj); TK.arch = !!st.arch;
+      const open = st.open && WS.list.some(s => s.config.id === st.open) ? st.open : null;
+      go(st.p || "home");
+      if (st.p === "tasks") { if (open) tkOpen(open); else if (TK.open) tkClose(); else tkRender(); tkNav(); }
+    } finally { HIST.restoring = false; }
+  }
+  if (st.m && !histModals()) history.back();
+});
+for (const id of ["apOverlay", "tmOverlay", "wsOverlay", "wsTplOverlay", "modal"]) if ($(id)) new MutationObserver(histSync).observe($(id), {attributes: true, attributeFilter: ["hidden", "style"]});
+/* 새로 고침하면 화면은 처음부터 그리므로 남아 있던 기록 대신 지금 화면을 첫 기록으로 둔다 (TK가 아직 없어 한 박자 뒤에) */
+setTimeout(() => history.replaceState(histView(), ""), 0);
 $("nav").addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return;
   if (a.dataset.addProj !== undefined) { tkAddProj(a); return; }
   if (a.dataset.proj !== undefined) { TK.proj = a.dataset.proj; localStorage.setItem("tkProj", TK.proj); TK.open = null; }
@@ -3208,19 +3248,18 @@ function tkNav() {
 function tkSetProj(dir) { TK.proj = dir || ""; localStorage.setItem("tkProj", TK.proj); TK.open = null; TK.arch = false; tkRender(); tkNav(); }
 function tkPinProj(path) {
   const l = tkPinned(); if (!l.some(d => tkKey(d) === tkKey(path))) localStorage.setItem("tkProjs", JSON.stringify(l.concat([path])));
-  $("modal").style.display = "none"; go("tasks"); tkSetProj(path);
+  $("modal").style.display = "none"; apClose(); go("tasks"); tkSetProj(path);
 }
+function apClose() { $("apOverlay").hidden = true; }
 /* + 프로젝트: GitHub 주소만 받는다. 받아 둔 폴더는 키트가 찾고, 없으면 받을 곳을 한 번 확인한 뒤 받는다. 폴더 직접 고르기는 예외용 */
 function tkAddProj() {
   const have = new Set(tkProjects().map(p => tkKey(p.dir)));
   const team = tmTeams().flatMap(t => t.projects || []).filter(p => p.url && !(p.path && have.has(tkKey(p.path))));
-  $("modalBody").innerHTML = `<div class="tk-new"><b>프로젝트 추가</b>
-    <div class="field" style="margin-top:10px"><label for="apUrl">GitHub 주소</label><input id="apUrl" placeholder="https://github.com/조직/저장소" onkeydown="if(event.key==='Enter')tkRepoOpen()"></div>
-    ${team.length ? `<div class="sub" style="margin-top:8px">팀 프로젝트 ${team.map(p => `<button class="ghost" style="padding:3px 8px" onclick="$('apUrl').value=${jsq(p.url)};tkRepoOpen()">${esc(p.name || p.url)}</button>`).join(" ")}</div>` : ""}
-    <div class="nt-hint" id="apMsg">이 PC에 받아 둔 폴더가 있으면 그걸 쓰고, 없으면 받아 둘게요.</div><div class="err" id="apErr" style="color:var(--red);font-size:13px"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px"><button class="ghost" onclick="tkPickProj(this)">📁 폴더 직접 고르기</button>
-      <span style="display:flex;gap:8px"><button onclick="$('modal').style.display='none'">취소</button><button class="primary" id="apGo" onclick="tkRepoOpen()">추가</button></span></div></div>`;
-  $("modal").style.display = "flex"; $("apUrl").focus();
+  $("apBody").innerHTML = `<div class="field"><label for="apUrl">GitHub 주소</label><input id="apUrl" placeholder="https://github.com/조직/저장소" onkeydown="if(event.key==='Enter')tkRepoOpen()">
+      <div class="hint" id="apMsg">이 PC에 받아 둔 폴더가 있으면 그걸 쓰고, 없으면 받아 둘게요.</div><div class="hint" id="apErr" style="color:var(--red)"></div></div>
+    ${team.length ? `<div class="field" style="margin-bottom:0"><label>팀 프로젝트</label><div style="display:flex;flex-wrap:wrap;gap:6px">${team.map(p => `<button class="ghost" style="padding:5px 10px" onclick="$('apUrl').value=${jsq(p.url)};tkRepoOpen()">${esc(p.name || p.url)}</button>`).join("")}</div></div>` : ""}`;
+  const go_ = $("apGo"); go_.textContent = "추가"; go_.disabled = false; go_.onclick = () => tkRepoOpen();
+  $("apOverlay").hidden = false; $("apUrl").focus();
 }
 async function tkRepoOpen(confirmed) {
   const url = $("apUrl").value.trim(), btn = $("apGo"); if (!url) { $("apErr").textContent = "GitHub 주소를 적어 주세요"; return; }
@@ -3322,6 +3361,7 @@ function tkGoCard(id) {
 function tkRender() {
   const page = $("p-tasks"); if (!page || !page.classList.contains("on")) return;
   if (TK.open && !wsFind(TK.open)) TK.open = null;
+  histSync();
   if (!TK.open && TK.pv) { TK.pv = null; tkPvRender(); }
   page.classList.toggle("thread", !!TK.open); $("tkBoard").hidden = !!TK.open; $("tkThread").hidden = !TK.open;
   if (TK.open) { tkThread(wsFind(TK.open)); return; }
@@ -3696,6 +3736,8 @@ async function wsSend(id) {
   if (await wsAct(id, "send", {message: msg})) el.value = "";
 }
 document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && TK.menu) { tkMenu(null); return; }
+  if (e.key === "Escape" && !$("apOverlay").hidden) { apClose(); return; }
   if (e.key === "Escape" && !$("wsOverlay").hidden) { wsClose(); return; }
   if (e.key === "Escape" && WS.max && $("wsTplOverlay").hidden) { wsMax(WS.max); return; }
   if (e.key === "Escape" && !$("wsTplOverlay").hidden) { wsTplClose(); return; }

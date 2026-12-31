@@ -18,6 +18,54 @@ public final class FolderPicker {
 
     private FolderPicker() {}
 
+    /*
+     * Windows PowerShell 5.1의 FolderBrowserDialog는 트리만 있는 옛날 창이라, 탐색기와 같은 최신 창(IFileOpenDialog의 폴더 고르기 모드)을 COM으로 띄운다.
+     * 컴파일·COM이 실패하면 예전 창으로 돌아간다. 취소하면 아무것도 출력하지 않는다
+     */
+    static final String WINDOWS_SCRIPT = String.join("\n",
+            "[Console]::OutputEncoding=[Text.Encoding]::UTF8",
+            "Add-Type -AssemblyName System.Windows.Forms",
+            "$src = @'",
+            "using System;",
+            "using System.Runtime.InteropServices;",
+            "public static class KitFolderDialog {",
+            "  [ComImport, Guid(\"DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7\")] class FileOpenDialogRCW {}",
+            "  [ComImport, Guid(\"42f85136-db7e-439c-85f1-e4075d135fc8\"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]",
+            "  interface IFileDialog {",
+            "    [PreserveSig] int Show(IntPtr parent);",
+            "    void SetFileTypes(uint n, IntPtr specs); void SetFileTypeIndex(uint i); void GetFileTypeIndex(out uint i);",
+            "    void Advise(IntPtr sink, out uint cookie); void Unadvise(uint cookie);",
+            "    void SetOptions(uint fos); void GetOptions(out uint fos);",
+            "    void SetDefaultFolder(IShellItem si); void SetFolder(IShellItem si); void GetFolder(out IShellItem si); void GetCurrentSelection(out IShellItem si);",
+            "    void SetFileName([MarshalAs(UnmanagedType.LPWStr)] string s); void GetFileName([MarshalAs(UnmanagedType.LPWStr)] out string s);",
+            "    void SetTitle([MarshalAs(UnmanagedType.LPWStr)] string s); void SetOkButtonLabel([MarshalAs(UnmanagedType.LPWStr)] string s);",
+            "    void SetFileNameLabel([MarshalAs(UnmanagedType.LPWStr)] string s); void GetResult(out IShellItem si);",
+            "  }",
+            "  [ComImport, Guid(\"43826D1E-E718-42EE-BC55-A1E261C37BFE\"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]",
+            "  interface IShellItem {",
+            "    void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv); void GetParent(out IShellItem si);",
+            "    void GetDisplayName(uint sigdn, [MarshalAs(UnmanagedType.LPWStr)] out string name);",
+            "  }",
+            "  public static string Pick(IntPtr owner, string title) {",
+            "    IFileDialog d = (IFileDialog)new FileOpenDialogRCW();",
+            "    uint o; d.GetOptions(out o); d.SetOptions(o | 0x20 | 0x40);",   // FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM
+            "    d.SetTitle(title); d.SetOkButtonLabel(\"폴더 선택\"); d.SetFileNameLabel(\"폴더:\");",
+            "    int hr = d.Show(owner);",
+            "    if (hr == unchecked((int)0x800704C7)) return null;",          // 취소
+            "    if (hr != 0) Marshal.ThrowExceptionForHR(hr);",
+            "    IShellItem it; d.GetResult(out it); string s; it.GetDisplayName(0x80058000, out s); return s;",   // SIGDN_FILESYSPATH
+            "  }",
+            "}",
+            "'@",
+            // 보이지 않는 맨 앞 창을 주인으로 띄워야 폴더 창이 브라우저 뒤에 숨지 않는다
+            "$f = New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false;Width=1;Height=1;Opacity=0;StartPosition='CenterScreen'}",
+            "$f.Show(); $f.Activate()",
+            "$p = $null",
+            "try { Add-Type -TypeDefinition $src -ErrorAction Stop; $p = [KitFolderDialog]::Pick($f.Handle, '프로젝트 폴더를 고르세요') }",
+            "catch { $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = '프로젝트 폴더를 고르세요'; if ($d.ShowDialog($f) -eq 'OK') { $p = $d.SelectedPath } }",
+            "$f.Close()",
+            "if ($p) { $p }");
+
     /** 고른 경로. 취소하면 null. 창을 띄울 수 없으면 IOException */
     public static String pick() throws IOException, InterruptedException {
         String os = System.getProperty("os.name", "").toLowerCase();
@@ -27,13 +75,9 @@ public final class FolderPicker {
                     "-e", "tell application \"System Events\" to activate",
                     "-e", "tell application \"System Events\" to return POSIX path of (choose folder with prompt \"프로젝트 폴더를 고르세요\")");
         } else if (os.contains("win")) {
-            cmd = Arrays.asList(kit.core.WindowsShortcut.powershell(), "-NoProfile", "-STA", "-Command",
-                    "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; "
-                            // 보이지 않는 맨 앞 창을 주인으로 띄워야 폴더 창이 브라우저 뒤에 숨지 않는다
-                            + "$f=New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false;Width=1;Height=1;Opacity=0;StartPosition='CenterScreen'}; "
-                            + "$f.Show(); $f.Activate(); "
-                            + "$d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='프로젝트 폴더를 고르세요'; "
-                            + "$r=$d.ShowDialog($f); $f.Close(); if($r -eq 'OK'){$d.SelectedPath}");
+            // 따옴표·줄바꿈이 섞인 스크립트를 명령줄로 안전하게 넘기려고 EncodedCommand(UTF-16LE base64)로 보낸다
+            String encoded = java.util.Base64.getEncoder().encodeToString(WINDOWS_SCRIPT.getBytes(StandardCharsets.UTF_16LE));
+            cmd = Arrays.asList(kit.core.WindowsShortcut.powershell(), "-NoProfile", "-STA", "-EncodedCommand", encoded);
         } else if (onPath("zenity")) {
             cmd = Arrays.asList("zenity", "--file-selection", "--directory", "--title=프로젝트 폴더를 고르세요");
         } else if (onPath("kdialog")) {
