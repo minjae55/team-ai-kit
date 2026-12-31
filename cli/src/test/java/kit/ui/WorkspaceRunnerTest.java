@@ -277,7 +277,8 @@ class WorkspaceRunnerTest {
         for (int i = 0; i < WorkspaceRunner.MAX_SESSIONS; i++) {
             w.create(tmp.toString());
         }
-        assertThrows(IllegalArgumentException.class, () -> w.create(tmp.toString()));
+        IllegalArgumentException full = assertThrows(IllegalArgumentException.class, () -> w.create(tmp.toString()));
+        assertTrue(full.getMessage().contains("보관함은 세지 않아요"), "보관하면 자리가 생긴다는 걸 알려 준다: " + full.getMessage());
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> w.unarchive(first));
         assertTrue(e.getMessage().contains("꺼낼 수 없어요"), e.getMessage());
     }

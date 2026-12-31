@@ -319,9 +319,15 @@ public final class WorkspaceRunner {
         return n;
     }
 
+    static final String FREE_HINT = "끝난 태스크를 보관하거나 지우면 자리가 생겨요 (보관함은 세지 않아요)";
+
+    String fullMessage() {
+        return "보드의 태스크가 " + MAX_SESSIONS + "개라 더 만들 수 없어요. " + FREE_HINT;
+    }
+
     public Map<String, Object> create(String workingDirectory) throws IOException {
         if (liveCount() >= MAX_SESSIONS) {
-            throw new IllegalArgumentException("세션은 " + MAX_SESSIONS + "개까지 만들 수 있어요");
+            throw new IllegalArgumentException(fullMessage());
         }
         Config c = new Config();
         c.id = "ws-" + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()) + "-" + rand(2);
@@ -396,7 +402,7 @@ public final class WorkspaceRunner {
             throw new IllegalArgumentException("파일에 세션이 없어요");
         }
         if (liveCount() + n > MAX_SESSIONS) {
-            throw new IllegalArgumentException("세션은 " + MAX_SESSIONS + "개까지예요. 지금 " + liveCount() + "개라 " + n + "개를 더 만들 수 없어요");
+            throw new IllegalArgumentException("보드의 태스크는 " + MAX_SESSIONS + "개까지예요. 지금 " + liveCount() + "개라 " + n + "개를 더 만들 수 없어요. " + FREE_HINT);
         }
         List<Config> ready = new ArrayList<Config>();
         int i = 0;
@@ -2212,7 +2218,7 @@ public final class WorkspaceRunner {
             throw new IllegalArgumentException("Issue #" + number + "로 만든 세션이 이미 있어요" + (dup.state.archivedAt != null ? " (보관함)" : "") + ": " + dup.config.task);
         }
         if (liveCount() >= MAX_SESSIONS) {
-            throw new IllegalArgumentException("세션은 " + MAX_SESSIONS + "개까지 만들 수 있어요");
+            throw new IllegalArgumentException(fullMessage());
         }
         GitHubWork.Issue i = github.issue(d, number);
         Config in = new Config();
