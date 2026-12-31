@@ -28,6 +28,20 @@ class AgentNamesTest {
     }
 
     @Test
+    void Codex_모델은_CLI가_받아_둔_목록에서_보이는_것만() throws Exception {
+        KitEnv env = new KitEnv(tmp, "unused");
+        assertTrue(AgentNames.codexModels(env).isEmpty(), "파일이 없으면 직접 입력만");
+        Path f = tmp.resolve(".codex").resolve("models_cache.json");
+        java.nio.file.Files.createDirectories(f.getParent());
+        java.nio.file.Files.write(f, ("{\"models\":[{\"slug\":\"gpt-a\",\"display_name\":\"GPT-A\",\"visibility\":\"list\"},"
+                + "{\"slug\":\"gpt-hidden\",\"visibility\":\"hide\"},{\"slug\":\"x & del\",\"visibility\":\"list\"}]}").getBytes("UTF-8"));
+        assertEquals(java.util.Collections.singletonList(java.util.Arrays.asList("gpt-a", "GPT-A")), AgentNames.codexModels(env),
+                "숨긴 모델과 명령으로 해석될 이름은 뺀다");
+        java.nio.file.Files.write(f, "not json".getBytes("UTF-8"));
+        assertTrue(AgentNames.codexModels(env).isEmpty());
+    }
+
+    @Test
     void 기본_모델은_이름만_바꿔도_남는다() throws Exception {
         KitEnv env = new KitEnv(tmp, "unused");
         assertEquals("", AgentNames.model(env, "claude"));

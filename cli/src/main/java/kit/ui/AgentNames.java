@@ -9,7 +9,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -60,6 +62,32 @@ public final class AgentNames {
     }
 
     /** 대화·태스크에서 모델을 따로 고르지 않았을 때 쓸 기본 모델. 정하지 않았으면 "" (도구 자체의 기본 모델) */
+    /**
+     * Codex CLI가 받아 둔 모델 목록(~/.codex/models_cache.json)에서 목록에 보이는(visibility=list) 것만 [이름, 표시 이름]으로.
+     * 모델 이름을 키트에 박아 두면 금방 낡아서 CLI의 목록을 그대로 쓴다. 파일이 없거나 형식이 다르면 빈 목록(직접 입력)
+     */
+    public static List<List<String>> codexModels(KitEnv env) {
+        List<List<String>> out = new ArrayList<List<String>>();
+        java.nio.file.Path f = env.home().resolve(".codex").resolve("models_cache.json");
+        try {
+            com.fasterxml.jackson.databind.JsonNode root = JSON.readTree(f.toFile());
+            com.fasterxml.jackson.databind.JsonNode list = root.isArray() ? root : root.path("models");
+            for (com.fasterxml.jackson.databind.JsonNode m : list) {
+                String slug = m.path("slug").asText("");
+                if (!"list".equals(m.path("visibility").asText("list")) || slug.isEmpty() || !slug.matches("[A-Za-z0-9._:-]{1,80}") || slug.startsWith("-")) {
+                    continue;
+                }
+                out.add(java.util.Arrays.asList(slug, m.path("display_name").asText(slug)));
+                if (out.size() >= 20) {
+                    break;
+                }
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            return new ArrayList<List<String>>();
+        }
+        return out;
+    }
+
     public static String model(KitEnv env, String tool) {
         Map<String, String> v = read(env).get(tool);
         return v == null ? "" : v.get("model");

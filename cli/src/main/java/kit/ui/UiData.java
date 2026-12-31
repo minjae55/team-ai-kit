@@ -71,6 +71,7 @@ public final class UiData {
         }
         m.put("tools", tools(lock));
         m.put("agentsCli", new AgentLauncher(env).available());   // 빠른 실행에서 열 수 있는 터미널 AI 도구
+        m.put("codexModels", AgentNames.codexModels(env));   // 모델 고르기: Codex CLI가 받아 둔 목록
         m.put("health", health(lock, repo));
         m.put("skills", repo ? skills(lock) : Collections.emptyList());
         m.put("personalSkills", personalSkills(lock));
