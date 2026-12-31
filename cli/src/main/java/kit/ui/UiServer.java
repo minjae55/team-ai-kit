@@ -544,6 +544,8 @@ public final class UiServer {
                 case "github":
                     res.putAll(ts.github());
                     return res;
+                case "gh-login":   // 터미널을 열어 gh auth login (화면은 돌아오면 자동으로 다시 확인)
+                    return new AgentLauncher(env).githubLogin();
                 case "invites":
                     res.put("invites", ts.invites());
                     return res;
@@ -558,19 +560,25 @@ public final class UiServer {
                     res.put("pending", ts.pendingInvites(ts.requireConnected(form.get("repo"))));
                     return res;
                 case "cancel":
+                    ts.requireAdmin(ts.requireConnected(form.get("repo")), (String) ts.github().get("login"));
                     ts.cancelInvite(ts.requireConnected(form.get("repo")), Long.parseLong(form.getOrDefault("id", "0")));
                     res.put("output", "초대를 취소했어요");
                     return res;
                 case "invite": {
                     String full = ts.requireConnected(form.get("repo"));
+                    ts.requireAdmin(full, (String) ts.github().get("login"));   // 화면에서 버튼만 숨기지 않고 서버에서도 막는다
                     ts.invite(full, form.get("user"));
-                    res.put("output", "@" + form.get("user").trim().replaceFirst("^@", "") + " 님을 초대했어요. 받은 사람이 키트 화면의 \"기존 팀 참여하기\"에서 수락하면 팀원이 돼요");
+                    res.put("output", "초대를 보냈습니다. 팀원이 GitHub에서 초대를 수락하면 팀에 참여할 수 있습니다.");
                     return res;
                 }
+                case "check":   // 붙여 넣은 저장소 주소 확인 (화면이 확인된 뒤에 팀 생성을 연다)
+                    res.putAll(ts.checkRepo(form.get("url"), form.get("kind"), (String) ts.github().get("login")));
+                    return res;
                 case "project-info":
                     res.putAll(TeamSetup.projectInfo(form.get("path")));
                     return res;
                 case "project":
+                    ts.requireAdmin(ts.requireConnected(form.get("repo")), (String) ts.github().get("login"));
                     res.put("output", linkProject(ts, ts.requireConnected(form.get("repo")), form.get("url"), form.get("path")));
                     return res;
                 case "leave": {   // 이 PC에서 팀 연결만 끊는다 (GitHub의 팀·권한은 그대로)
@@ -614,12 +622,57 @@ public final class UiServer {
             res.put("code", src.get("code"));
             res.put("repo", full);
             res.put("output", out.toString().trim());
+            res.put("sync", syncReport(String.valueOf(src.get("output"))));
             return res;
         } catch (IllegalArgumentException | IOException e) {
             res.put("code", 1);
             res.put("output", e.getMessage());
             return res;
         }
+    }
+
+    /**
+     * 팀 연결 뒤 동기화 결과를 AI 도구별로 나눈다. 실제 설치 기록(lock)의 스킬 수와 출력의 경고 줄만 쓴다 (완료라고 지어내지 않게).
+     * ok: 팀 저장소를 받았고 설치 기록이 있을 때만 true
+     */
+    Map<String, Object> syncReport(String output) {
+        Map<String, Object> r = new LinkedHashMap<String, Object>();
+        List<Map<String, Object>> tools = new ArrayList<Map<String, Object>>();
+        String[] lines = output == null ? new String[0] : output.split("\\R");
+        boolean teamFailed = false;
+        List<String> warn = new ArrayList<String>();
+        for (String l : lines) {
+            if (l.contains("[경고]") || l.contains("[오류]")) {
+                teamFailed |= l.contains("팀 저장소");
+                warn.add(l.trim());
+            }
+        }
+        try {
+            kit.core.LockFile lock = kit.core.LockFile.readOrNull(env.lockFile());
+            if (lock != null) {
+                for (Map.Entry<String, kit.core.LockFile.ToolState> e : lock.tools.entrySet()) {
+                    kit.adapter.ToolAdapter a = kit.adapter.ToolAdapter.byId(e.getKey());
+                    String name = a == null ? e.getKey() : a.displayName();
+                    Map<String, Object> t = new LinkedHashMap<String, Object>();
+                    t.put("name", name);
+                    t.put("skills", e.getValue().skills.size());
+                    List<String> notes = new ArrayList<String>();
+                    for (String l : lines) {
+                        if (l.trim().startsWith(name + ":") && l.contains("건드리지 않습니다")) {
+                            notes.add(l.trim().substring(name.length() + 1).trim());
+                        }
+                    }
+                    t.put("notes", notes);
+                    tools.add(t);
+                }
+            }
+        } catch (IOException e) {
+            warn.add("설치 기록을 읽지 못했어요: " + e.getMessage());
+        }
+        r.put("ok", !teamFailed && !tools.isEmpty());
+        r.put("tools", tools);
+        r.put("warnings", warn);
+        return r;
     }
 
     private static boolean notBlank(String s) {

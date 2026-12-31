@@ -73,6 +73,7 @@ public final class UiData {
         m.put("agentsCli", new AgentLauncher(env).available());   // 빠른 실행에서 열 수 있는 터미널 AI 도구
         m.put("health", health(lock, repo));
         m.put("skills", repo ? skills(lock) : Collections.emptyList());
+        m.put("personalSkills", personalSkills(lock));
         m.put("news", repo ? news() : Collections.emptyList());
         List<SessionLog.Session> sessions = sessions();
         m.put("activity", activity(sessions));
@@ -260,7 +261,7 @@ public final class UiData {
         return m;
     }
 
-    private List<Map<String, Object>> skills(LockFile lock) throws IOException {
+    List<Map<String, Object>> skills(LockFile lock) throws IOException {
         List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
         Installer inst = new Installer(env, null, true);
         Map<String, int[]> rated = new Ratings(env).bySkill();
@@ -269,6 +270,7 @@ public final class UiData {
         for (String name : inst.repoSkills()) {
             Map<String, Object> s = new LinkedHashMap<String, Object>();
             s.put("name", name);
+            s.put("source", env.skillSource(name).startsWith(env.skillsSource()) ? "kit" : "team");   // 기본 · 팀 공통
             String full = fullDescription(env.skillSource(name).resolve("SKILL.md"));
             s.put("description", description(env.skillSource(name).resolve("SKILL.md")));
             s.put("examples", examples(full));
@@ -314,6 +316,40 @@ public final class UiData {
             out.add(s);
         }
         return out;
+    }
+
+    /** 키트가 깔지 않은 내 스킬 (AI 도구 스킬 폴더에 사람이 직접 둔 것). 보여 주기만 하고 키트는 건드리지 않는다 */
+    List<Map<String, Object>> personalSkills(LockFile lock) {
+        Map<String, Map<String, Object>> byName = new java.util.TreeMap<String, Map<String, Object>>();
+        for (kit.adapter.ToolAdapter t : kit.adapter.ToolAdapter.all()) {
+            Path dir = t.skillsDir(env);
+            if (dir == null || !Files.isDirectory(dir)) {
+                continue;
+            }
+            Set<String> managed = new java.util.HashSet<String>(lock == null ? Collections.<String>emptyList() : lock.tool(t.id()).skills);
+            try (java.nio.file.DirectoryStream<Path> ds = Files.newDirectoryStream(dir)) {
+                for (Path p : ds) {
+                    String name = p.getFileName().toString();
+                    if (managed.contains(name) || !Files.isRegularFile(p.resolve("SKILL.md"))) {
+                        continue;
+                    }
+                    Map<String, Object> s = byName.get(name);
+                    if (s == null) {
+                        s = new LinkedHashMap<String, Object>();
+                        s.put("name", name);
+                        s.put("description", description(p.resolve("SKILL.md")));
+                        s.put("tools", new ArrayList<String>());
+                        byName.put(name, s);
+                    }
+                    @SuppressWarnings("unchecked")
+                    List<String> tools = (List<String>) s.get("tools");
+                    tools.add(t.displayName());
+                }
+            } catch (IOException ignored) {
+                // 읽지 못하는 폴더는 건너뛴다
+            }
+        }
+        return new ArrayList<Map<String, Object>>(byName.values());
     }
 
     /** SKILL.md 본문 (frontmatter 제외) */

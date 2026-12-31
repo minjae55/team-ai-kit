@@ -266,6 +266,54 @@ public final class AgentLauncher {
         return res;
     }
 
+    /** GitHub 로그인(gh auth login)을 새 터미널에서 연다. 명령은 고정값이고, 로그인은 사람이 터미널·브라우저에서 한다 */
+    public Map<String, Object> githubLogin() {
+        Map<String, Object> res = new LinkedHashMap<String, Object>();
+        String cmd = "gh auth login --web --git-protocol https --hostname github.com";
+        try {
+            Path runDir = env.kitDir().resolve("run").resolve("gh-login-" + new SimpleDateFormat("yyyyMMdd-HHmmss-SSS").format(new Date()));
+            Files.createDirectories(runDir);
+            List<String> command;
+            if (isWindows()) {
+                Path script = runDir.resolve("login.ps1");
+                String ps = "Write-Host '팀 AI 키트: GitHub 계정 연결' -ForegroundColor Cyan\r\n"
+                        + "Write-Host '> " + cmd + "'\r\n"
+                        + "try { " + cmd + " } catch { Write-Host ('오류: ' + $_.Exception.Message + ' (gh가 없으면 https://cli.github.com 에서 설치)') -ForegroundColor Red }\r\n"
+                        + "Write-Host ''\r\n"
+                        + "Write-Host '끝나면 키트 화면으로 돌아가세요. 자동으로 확인해요.' -ForegroundColor Green\r\n";
+                byte[] body = ps.getBytes(StandardCharsets.UTF_8);
+                byte[] withBom = new byte[body.length + 3];
+                withBom[0] = (byte) 0xEF;
+                withBom[1] = (byte) 0xBB;
+                withBom[2] = (byte) 0xBF;
+                System.arraycopy(body, 0, withBom, 3, body.length);
+                Files.write(script, withBom);
+                command = Arrays.asList("cmd", "/c", "start", "\"팀 AI 키트\"", kit.core.WindowsShortcut.powershell(), "-NoExit", "-ExecutionPolicy", "Bypass", "-File", script.toString());
+            } else {
+                Path script = runDir.resolve("login.sh");
+                Files.write(script, ("#!/bin/bash\n" + cmd + "\necho\necho '끝나면 키트 화면으로 돌아가세요. 자동으로 확인해요.'\n").getBytes(StandardCharsets.UTF_8));
+                String sp = script.toString();
+                if (sp.contains("\"") || sp.contains("'") || sp.contains("\\")) {
+                    throw new IOException("홈 폴더 경로에 따옴표가 있어 터미널을 열 수 없어요");
+                }
+                command = isMac()
+                        ? Arrays.asList("osascript", "-e", "tell application \"Terminal\" to activate",
+                                "-e", "tell application \"Terminal\" to do script \"bash '" + sp + "'\"")
+                        : Arrays.asList("x-terminal-emulator", "-e", "bash", sp);
+            }
+            Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
+            if (p.waitFor(10, java.util.concurrent.TimeUnit.SECONDS) && p.exitValue() != 0) {
+                throw new IOException("종료 코드 " + p.exitValue());
+            }
+            res.put("code", 0);
+            res.put("output", "터미널에서 GitHub 로그인을 마치고 이 창으로 돌아오세요");
+        } catch (IOException | InterruptedException e) {
+            res.put("code", 1);
+            res.put("output", "터미널을 열지 못했어요 (" + e.getMessage() + "). 터미널에서 직접 실행하세요:\n" + cmd);
+        }
+        return res;
+    }
+
     static String shQuote(String s) {
         return "'" + s.replace("'", "'\"'\"'") + "'";
     }
