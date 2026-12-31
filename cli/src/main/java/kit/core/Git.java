@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /** 시스템 git 명령을 실행한다. 인증은 사용자의 git 설정(SSH 등)을 그대로 따른다. */
@@ -59,6 +60,43 @@ public final class Git {
         return new Result(p.exitValue(), out.trim());
     }
 
+    /** 화면 새로고침마다 쓰는 읽기 전용 git 명령 결과. ref·설정 파일이 그대로인 동안만 지난 결과를 쓴다 */
+    private static final Map<String, Object[]> READ_CACHE = new ConcurrentHashMap<String, Object[]>();
+    private static final String[] REF_FILES = {
+            "HEAD", "FETCH_HEAD", "ORIG_HEAD", "packed-refs", "config",
+            "refs/tags", "refs/heads", "refs/remotes/origin", "refs/remotes/origin/HEAD"};
+
+    static Result runCached(Path repo, String... args) throws IOException {
+        Path git = repo.resolve(".git");
+        if (!Files.isDirectory(git)) {
+            return run(repo, args);
+        }
+        StringBuilder stamp = new StringBuilder();
+        long newest = 0;
+        for (String f : REF_FILES) {
+            Path p = git.resolve(f);
+            try {
+                long t = Files.getLastModifiedTime(p).toMillis();
+                newest = Math.max(newest, t);
+                stamp.append(t).append('/').append(Files.size(p)).append(';');
+            } catch (IOException missing) {
+                stamp.append("-;");
+            }
+        }
+        // 파일 시각은 OS에 따라 ms~1초 단위라, 방금 바뀐 저장소는 두 번 바뀐 것을 못 알아챌 수 있다
+        boolean settled = System.currentTimeMillis() - newest > 2000;
+        String key = repo.toAbsolutePath().normalize() + "\u0000" + String.join("\u0000", args);
+        Object[] c = READ_CACHE.get(key);
+        if (settled && c != null && c[0].equals(stamp.toString())) {
+            return (Result) c[1];
+        }
+        Result r = run(repo, args);
+        if (settled && r.code != 124) {
+            READ_CACHE.put(key, new Object[] {stamp.toString(), r});
+        }
+        return r;
+    }
+
     public static Result runOrThrow(Path dir, String... args) throws IOException {
         Result r = run(dir, args);
         if (!r.ok()) {
@@ -85,7 +123,7 @@ public final class Git {
      * 건너뛴 태그는 skipped 에 담는다 (null 이면 담지 않음).
      */
     public static String latestTag(Path repo, List<String> skipped) throws IOException {
-        Result r = run(repo, "tag", "-l", "v*", "--sort=-v:refname");
+        Result r = runCached(repo, "tag", "-l", "v*", "--sort=-v:refname");
         if (!r.ok() || r.out.isEmpty()) {
             return null;
         }
@@ -116,7 +154,7 @@ public final class Git {
         }
         boolean ok = true;
         if (i < window - 1) {
-            Result merged = run(repo, "tag", "-l", "v*", "--merged", tags.get(i));
+            Result merged = runCached(repo, "tag", "-l", "v*", "--merged", tags.get(i));
             Set<String> inside = new HashSet<>();
             if (merged.ok()) {
                 for (String t : merged.out.split("\\R")) {
@@ -136,7 +174,7 @@ public final class Git {
     /** 받아 둔 키트 저장소의 주소 (origin). 이 주소가 곧 "어느 팀·회사의 키트인지"다. 없으면 null. */
     public static String originUrl(Path repo) {
         try {
-            Result r = run(repo, "remote", "get-url", "origin");
+            Result r = runCached(repo, "remote", "get-url", "origin");
             return r.ok() && !r.out.isEmpty() ? r.out.trim() : null;
         } catch (IOException e) {
             return null;

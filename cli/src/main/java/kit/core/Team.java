@@ -67,7 +67,7 @@ public final class Team {
             return null;
         }
         try {
-            Git.Result r = Git.run(repo, "show", "origin/HEAD:" + PATH);
+            Git.Result r = Git.runCached(repo, "show", "origin/HEAD:" + PATH);
             if (r.ok()) {
                 return parse(r.out);
             }

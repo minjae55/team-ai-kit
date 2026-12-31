@@ -11,10 +11,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
@@ -55,6 +57,7 @@ public final class SessionLog {
             return out;
         }
         long since = System.currentTimeMillis() - days * 86400000L;
+        Set<Path> seen = new HashSet<Path>();
         try (DirectoryStream<Path> projects = Files.newDirectoryStream(projectsDir)) {
             for (Path project : projects) {
                 if (!Files.isDirectory(project) || project.getFileName().toString().contains("kit-eval-")) {
@@ -65,7 +68,8 @@ public final class SessionLog {
                         if (Files.getLastModifiedTime(f).toMillis() < since) {
                             continue;
                         }
-                        Session s = parse(f);
+                        Session s = cached(f);
+                        seen.add(f);
                         if (s.start != null && s.prompts > 0 && !byKit(s.firstPrompt)) {
                             out.add(s);
                         }
@@ -73,8 +77,25 @@ public final class SessionLog {
                 }
             }
         }
+        CACHE.keySet().removeIf(p -> p.startsWith(projectsDir) && !seen.contains(p));
         out.sort((a, b) -> b.start.compareTo(a.start));
         return out;
+    }
+
+    /** 화면 새로고침마다 수백 MB 기록을 다시 읽지 않게, 수정 시각·크기가 그대로인 파일은 지난번 요약을 쓴다 */
+    private static final Map<Path, Object[]> CACHE = new ConcurrentHashMap<Path, Object[]>();
+
+    static Session cached(Path f) throws IOException {
+        long mtime = Files.getLastModifiedTime(f).toMillis();
+        long size = Files.size(f);
+        Object[] c = CACHE.get(f);
+        // 대화가 이어지면 파일이 길어지므로 크기도 같이 본다
+        if (c != null && (Long) c[0] == mtime && (Long) c[1] == size) {
+            return (Session) c[2];
+        }
+        Session s = parse(f);
+        CACHE.put(f, new Object[] {mtime, size, s});
+        return s;
     }
 
     /** 키트가 뒤에서 띄운 AI 대화(푸시 자동 리뷰, 자동 감시 분석)는 사람의 활동이 아니다: 사용 통계·스킬 후보에서 뺀다 */
