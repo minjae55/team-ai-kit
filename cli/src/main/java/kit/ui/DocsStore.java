@@ -127,6 +127,27 @@ public final class DocsStore {
         return m;
     }
 
+    /** DB 설계 문서에서 만든 CREATE TABLE 을 문서 옆 &lt;이름&gt;.&lt;문법&gt;.sql 로 저장한다 (같은 이름이면 덮어씀) */
+    public Map<String, Object> saveSql(String rel, String dialect, String text) throws IOException {
+        Path md = resolve(rel);
+        if (!rel.startsWith("db/") || !Files.isRegularFile(md, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalArgumentException("DB 설계 문서를 먼저 저장해 주세요");
+        }
+        if (dialect == null || !dialect.matches("mysql|postgresql")) {
+            throw new IllegalArgumentException("SQL 문법은 mysql 또는 postgresql 이에요");
+        }
+        byte[] bytes = (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > MAX_BYTES) {
+            throw new IllegalArgumentException("SQL이 너무 커요 (1MB 이하)");
+        }
+        String name = md.getFileName().toString();
+        String out = name.substring(0, name.length() - 3) + "." + dialect + ".sql";
+        Files.write(md.resolveSibling(out), bytes);
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("path", "db/" + out);
+        return m;
+    }
+
     /** 본문에 넣을 이미지·영상을 docs/assets/ 에 저장한다. 이름은 시각-원래이름이라 겹치지 않는다 */
     public Map<String, Object> saveAsset(String name, InputStream in) throws IOException {
         String n = name == null ? "" : name.replace('\\', '/');

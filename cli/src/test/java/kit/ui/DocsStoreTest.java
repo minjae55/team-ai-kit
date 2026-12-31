@@ -105,4 +105,16 @@ class DocsStoreTest {
             assertThrows(IllegalArgumentException.class, () -> s.asset(bad), bad);
         }
     }
+
+    @Test
+    void SQL은_DB_설계_문서_옆에_문법별_파일로_저장한다() throws Exception {
+        DocsStore s = new DocsStore(tmp);
+        String rel = (String) s.save("", "db", "주문 테이블", "---\ntitle: 주문 테이블\n---\n", 0).get("path");
+        assertEquals("db/주문-테이블.mysql.sql", s.saveSql(rel, "mysql", "CREATE TABLE a (id INT);").get("path"));
+        assertEquals("CREATE TABLE a (id INT);", new String(Files.readAllBytes(tmp.resolve("docs/db/주문-테이블.mysql.sql")), StandardCharsets.UTF_8));
+        assertThrows(IllegalArgumentException.class, () -> s.saveSql(rel, "oracle", "x"));
+        String meeting = (String) s.save("", "meetings", "회의", "x", 0).get("path");
+        assertThrows(IllegalArgumentException.class, () -> s.saveSql(meeting, "mysql", "x"));
+        assertThrows(IllegalArgumentException.class, () -> s.saveSql("db/../../x.md", "mysql", "x"));
+    }
 }

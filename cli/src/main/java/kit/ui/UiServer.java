@@ -834,6 +834,8 @@ public final class UiServer {
                 res.put("docs", store.list());
             } else if ("read".equals(op)) {
                 res.putAll(store.read(form.get("path")));
+            } else if ("sql".equals(op)) {
+                res.putAll(store.saveSql(form.get("path"), form.get("dialect"), form.get("text")));
             } else if ("save".equals(op)) {
                 long base = 0;
                 try {
