@@ -20,6 +20,16 @@ done
 [ ${#py[@]} -gt 0 ] || { echo "Python 3 을 찾지 못했습니다 (python3, python, py -3)" >&2; exit 1; }
 export PYTHONIOENCODING=utf-8   # Windows 콘솔 기본 인코딩(cp949)에서 검사 스크립트의 한글·기호 출력이 멈추지 않게
 
+# jar는 작업 폴더의 파일로 만든다. .gitattributes가 리소스를 LF로 정해도 편집기·스크립트가 CRLF로 저장하면
+# git은 줄바꿈만 다른 파일을 바뀌지 않은 것으로 봐서 다시 쓰지 않고, 그대로 jar에 들어가 release-check가 실패한다 (v0.57.1)
+crlf=$(git ls-files --eol -- cli/src/main/resources | awk -F'\t' '{split($1, e, " "); if (e[2] == "w/crlf") print $2}')
+if [ -n "$crlf" ]; then
+  echo "리소스 파일에 CRLF 줄바꿈이 있어 배포 jar가 소스와 달라집니다:" >&2
+  echo "$crlf" | sed 's/^/  /' >&2
+  echo "커밋한 파일이면 LF로 다시 받으세요: rm <파일> && git checkout -- <파일>" >&2
+  exit 1
+fi
+
 echo "1/5 버전 $ver 로 변경 (cli/build.gradle)"
 sed -i.bak -E "s/^version = '.*'/version = '$ver'/" cli/build.gradle && rm -f cli/build.gradle.bak
 
