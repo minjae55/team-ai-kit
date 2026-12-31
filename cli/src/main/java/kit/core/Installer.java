@@ -68,16 +68,20 @@ public final class Installer {
 
     /** 팀 저장소(두 번째 출처)를 받거나 기본 브랜치 최신으로 맞춘다. 팀 저장소가 없으면 null, 있으면 짧은 커밋 */
     public String prepareTeamRepo(String url) throws IOException {
+        return prepareTeamRepo(url, env.teamRepoDir());
+    }
+
+    /** 팀 저장소를 repo 폴더에 받거나 기본 브랜치 최신으로 맞춘다 (함께 연결한 다른 팀은 ~/.kit/teams/ 아래) */
+    public String prepareTeamRepo(String url, Path repo) throws IOException {
         if (url == null || url.trim().isEmpty()) {
             return null;
         }
-        Path repo = env.teamRepoDir();
         if (!Git.isRepo(repo)) {
             out.info("팀 저장소 받기: " + url + " → " + repo);
             if (dryRun) {
                 return "(받은 뒤 최신)";
             }
-            Files.createDirectories(env.kitDir());
+            Files.createDirectories(repo.getParent());
             Git.runOrThrow(null, "clone", "--quiet", url, repo.toString());
         } else {
             Git.Result f = Git.run(repo, "fetch", "--quiet", "origin");
@@ -95,13 +99,17 @@ public final class Installer {
     /** 키트 레포와 팀 저장소에 있는 스킬 이름 (SKILL.md가 있는 폴더, 이름이 같으면 하나) */
     public List<String> repoSkills() throws IOException {
         Set<String> names = new java.util.TreeSet<String>(skillNames(env.skillsSource()));
-        names.addAll(skillNames(env.teamSkillsSource()));
+        names.addAll(teamSkills());
         return new ArrayList<String>(names);
     }
 
-    /** 팀 저장소의 스킬 이름 */
+    /** 연결한 팀 저장소 모두의 스킬 이름 (이름이 같으면 하나) */
     public List<String> teamSkills() throws IOException {
-        return skillNames(env.teamSkillsSource());
+        Set<String> names = new java.util.TreeSet<String>(skillNames(env.teamSkillsSource()));
+        for (Path d : env.teamDirs()) {
+            names.addAll(skillNames(KitEnv.skillsSourceOf(d)));
+        }
+        return new ArrayList<String>(names);
     }
 
     public static List<String> skillNames(Path src) throws IOException {

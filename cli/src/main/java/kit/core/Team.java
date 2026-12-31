@@ -51,6 +51,17 @@ public final class Team {
         return readAt(env.repoDir(), PATH);
     }
 
+    /** 받아 둔 팀 저장소 폴더 하나의 팀 정보 (team.json, 없으면 kit/team.json). 없으면 null */
+    public static Team readDir(Path dir) {
+        for (String path : new String[]{"team.json", PATH}) {
+            Team t = readFile(dir.resolve(path));
+            if (t != null) {
+                return t;
+            }
+        }
+        return null;
+    }
+
     private static Team readAt(Path repo, String PATH) {
         if (!Git.isRepo(repo)) {
             return null;

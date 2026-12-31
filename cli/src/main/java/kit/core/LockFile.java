@@ -36,6 +36,10 @@ public final class LockFile {
     public String teamRepo;
     /** 받아 둔 팀 저장소 커밋 */
     public String teamCommit;
+    /** 함께 연결한 다른 팀 저장소 주소 (한 사람이 여러 팀에 속할 때). 스킬·원칙은 모두 함께 설치된다 */
+    public List<String> extraTeams = new ArrayList<String>();
+    /** 다른 팀 저장소마다 받아 둔 커밋 (주소 → 짧은 커밋) */
+    public Map<String, String> extraTeamCommits = new LinkedHashMap<String, String>();
     public Map<String, ToolState> tools = new LinkedHashMap<String, ToolState>();
 
     @JsonIgnoreProperties(ignoreUnknown = true)

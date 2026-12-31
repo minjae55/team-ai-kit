@@ -83,8 +83,68 @@ public final class KitEnv {
             return true;
         }
     }
-    /** 스킬 원본 폴더. 같은 이름이면 팀 저장소의 스킬이 공용 스킬을 대신한다 */
+    /** 함께 연결한 다른 팀 저장소를 받아 두는 폴더 (~/.kit/teams/<owner>__<name>) */
+    public Path extraTeamDir(String url) {
+        String u = url == null ? "" : url.trim().replaceAll("\\.git$", "").replaceAll("/+$", "");
+        String[] parts = u.split("[/:\\\\]");
+        String name = parts.length >= 2 ? parts[parts.length - 2] + "__" + parts[parts.length - 1] : u;
+        name = name.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (name.isEmpty() || name.startsWith(".")) {
+            name = "team_" + Integer.toHexString(u.hashCode());
+        }
+        return kitDir().resolve("teams").resolve(name);
+    }
+    /** 받아 둔 팀 저장소 모두: 처음 연결한 팀(team-repo) 다음에 다른 팀(teams/*)을 이름 순으로 */
+    public java.util.List<Path> teamDirs() {
+        java.util.List<Path> out = new java.util.ArrayList<Path>();
+        if (java.nio.file.Files.isDirectory(teamRepoDir().resolve(".git"))) {
+            out.add(teamRepoDir());
+        }
+        Path extra = kitDir().resolve("teams");
+        if (java.nio.file.Files.isDirectory(extra)) {
+            try (java.util.stream.Stream<Path> s = java.nio.file.Files.list(extra)) {
+                s.filter(d -> java.nio.file.Files.isDirectory(d.resolve(".git"))).sorted().forEach(out::add);
+            } catch (java.io.IOException ignored) {
+                // 읽지 못하면 처음 연결한 팀만 쓴다
+            }
+        }
+        return out;
+    }
+    public static Path skillsSourceOf(Path teamDir) {
+        Path own = teamDir.resolve("skills");
+        return java.nio.file.Files.isDirectory(own) ? own : teamDir.resolve("kit").resolve("skills");
+    }
+    public static Path contextSourceOf(Path teamDir) {
+        Path own = teamDir.resolve("context").resolve("AGENTS.md");
+        return java.nio.file.Files.isRegularFile(own) ? own : teamDir.resolve("kit").resolve("context").resolve("AGENTS.md");
+    }
+    /** 팀 원칙 파일 모두 (공용 원칙과 같은 내용인 것은 뺀다) */
+    public java.util.List<Path> teamContextSources() {
+        java.util.List<Path> out = new java.util.ArrayList<Path>();
+        for (Path d : teamDirs()) {
+            Path t = contextSourceOf(d);
+            if (!java.nio.file.Files.isRegularFile(t)) {
+                continue;
+            }
+            try {
+                if (java.util.Arrays.equals(java.nio.file.Files.readAllBytes(t), java.nio.file.Files.readAllBytes(contextSource()))) {
+                    continue;
+                }
+            } catch (java.io.IOException e) {
+                // 비교하지 못하면 넣는다
+            }
+            out.add(t);
+        }
+        return out;
+    }
+    /** 스킬 원본 폴더. 같은 이름이면 팀 저장소의 스킬이 공용 스킬을 대신한다 (팀끼리 겹치면 먼저 연결한 팀) */
     public Path skillSource(String name) {
+        for (Path d : teamDirs()) {
+            Path team = skillsSourceOf(d).resolve(name);
+            if (java.nio.file.Files.isRegularFile(team.resolve("SKILL.md"))) {
+                return team;
+            }
+        }
         Path team = teamSkillsSource().resolve(name);
         return java.nio.file.Files.isRegularFile(team.resolve("SKILL.md")) ? team : skillsSource().resolve(name);
     }

@@ -73,6 +73,15 @@ public final class Projects {
         if (out.size() > 12) {
             out = new ArrayList<Map<String, Object>>(out.subList(0, 12));
         }
+        for (String path : linked()) {   // 직접 연결한 폴더는 기록이 없어도 뒤에 붙인다
+            if (!byPath.containsKey(path) || !out.contains(byPath.get(path))) {
+                byPath.remove(path);
+                Map<String, Object> p = entry(byPath, path);
+                if (p != null) {
+                    out.add(p);
+                }
+            }
+        }
         for (Map<String, Object> p : out) {
             inspect(p);
         }
@@ -100,6 +109,22 @@ public final class Projects {
         p.put("lastUsed", "");
         byPath.put(path, p);
         return p;
+    }
+
+    private List<String> linked() {
+        List<String> out = new ArrayList<String>();
+        Path f = env.kitDir().resolve("ui-state.json");
+        if (!Files.isRegularFile(f)) {
+            return out;
+        }
+        try {
+            for (com.fasterxml.jackson.databind.JsonNode n : new com.fasterxml.jackson.databind.ObjectMapper().readTree(f.toFile()).path("linkedProjects")) {
+                out.add(n.asText(""));
+            }
+        } catch (IOException ignored) {
+            // 화면 상태 파일이 깨졌으면 연결 목록 없이 보여 준다
+        }
+        return out;
     }
 
     private static void later(Map<String, Object> p, String time) {

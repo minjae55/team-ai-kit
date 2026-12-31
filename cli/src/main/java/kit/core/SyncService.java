@@ -92,6 +92,17 @@ public final class SyncService {
             }
             teamCommit = lock.teamCommit;
         }
+        java.util.Map<String, String> extraCommits = new java.util.LinkedHashMap<String, String>();
+        for (String url : lock.extraTeams) {   // 함께 연결한 다른 팀: 하나를 못 받아도 나머지는 계속한다
+            try {
+                extraCommits.put(url, inst.prepareTeamRepo(url, env.extraTeamDir(url)));
+            } catch (IOException e) {
+                if (!o.quiet) {
+                    stdout.println("  [경고] 팀 저장소를 받지 못했습니다 (" + url + "): " + e.getMessage());
+                }
+                extraCommits.put(url, lock.extraTeamCommits.get(url));
+            }
+        }
         String toRef = "untagged".equals(ver) ? (o.dryRun ? "origin/HEAD" : "HEAD") : ver;
 
         for (String id : lock.tools.keySet().toArray(new String[0])) {
@@ -133,6 +144,12 @@ public final class SyncService {
         }
         if (!o.dryRun) {
             changes.addAll(TeamSource.changes(env, lock.teamCommit, teamCommit, teamBefore, inst.teamSkills()));
+            for (java.util.Map.Entry<String, String> e : extraCommits.entrySet()) {
+                String was = lock.extraTeamCommits.get(e.getKey());
+                if (e.getValue() != null && !e.getValue().equals(was)) {
+                    changes.add((was == null ? "팀 저장소 연결: " : "팀 저장소 업데이트: ") + e.getKey() + " (" + e.getValue() + ")");
+                }
+            }
         }
         boolean versionChanged = !ver.equals(beforeVersion);
 
@@ -148,6 +165,7 @@ public final class SyncService {
         lock.version = ver;
         lock.commit = Git.shortCommit(env.repoDir());
         lock.teamCommit = teamCommit;
+        lock.extraTeamCommits = extraCommits;
         lock.installedAt = Instant.now().toString();
         lock.lastCheck = Instant.now().toString();
         lock.write(env.lockFile());

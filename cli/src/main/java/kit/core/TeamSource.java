@@ -19,10 +19,10 @@ public final class TeamSource {
         if (env.contextModeSource() != null) {
             core += "\n\n" + ManagedBlock.read(env.contextModeSource()).trim();
         }
-        if (!env.hasTeamContext()) {
-            return core;
+        for (java.nio.file.Path t : env.teamContextSources()) {   // 연결한 팀마다 팀 원칙을 차례로
+            core += "\n\n" + ManagedBlock.read(t).trim();
         }
-        return core + "\n\n" + ManagedBlock.read(env.teamContextSource()).trim();
+        return core;
     }
 
     /** 팀 저장소가 바뀐 내용 (sync 출력용). 스킬 폴더별로 새로 생김·바뀜·빠짐을 한 줄씩 */
@@ -73,7 +73,11 @@ public final class TeamSource {
     /** 공용 스킬과 이름이 같아 팀 스킬로 대신 설치되는 것 */
     public static List<String> overrides(KitEnv env) throws IOException {
         List<String> both = new ArrayList<String>(Installer.skillNames(env.skillsSource()));
-        both.retainAll(Installer.skillNames(env.teamSkillsSource()));
+        java.util.Set<String> team = new java.util.TreeSet<String>(Installer.skillNames(env.teamSkillsSource()));
+        for (java.nio.file.Path d : env.teamDirs()) {
+            team.addAll(Installer.skillNames(KitEnv.skillsSourceOf(d)));
+        }
+        both.retainAll(team);
         return both;
     }
 }

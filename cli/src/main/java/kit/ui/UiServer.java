@@ -253,6 +253,10 @@ public final class UiServer {
                 json(ex, 200, res);
                 return;
             }
+            if (path.startsWith("/api/team/")) {   // 온보딩: GitHub 상태·받은 초대·팀 설정 저장소 만들기·연결·팀원 초대 (GitHub에 남는 일은 화면에서 확인한 뒤에만)
+                json(ex, 200, teamApi(path.substring("/api/team/".length()), form));
+                return;
+            }
             if ("/api/team-join".equals(path)) {   // 팀 관리자에게 가입 요청 (사람이 버튼을 눌렀을 때만)
                 String name = form.get("name");
                 json(ex, 200, run(name == null || name.trim().isEmpty()
@@ -527,6 +531,157 @@ public final class UiServer {
 
     /** kit 명령을 같은 프로세스에서 실행하고 출력을 돌려준다 */
     /** 프로젝트 규칙: rules(읽기) · init(초안 보기·만들기, 기존 파일은 덮어쓰지 않음) · rule(한 줄 추가, dry=1이면 미리보기) */
+    TeamSetup teamSetup() {
+        return new TeamSetup(env);
+    }
+
+    Map<String, Object> teamApi(String op, Map<String, String> form) {
+        Map<String, Object> res = new LinkedHashMap<String, Object>();
+        TeamSetup ts = teamSetup();
+        try {
+            res.put("code", 0);
+            switch (op) {
+                case "github":
+                    res.putAll(ts.github());
+                    return res;
+                case "invites":
+                    res.put("invites", ts.invites());
+                    return res;
+                case "decline":
+                    ts.decline(Long.parseLong(form.getOrDefault("id", "0")));
+                    res.put("output", "초대를 거절했어요");
+                    return res;
+                case "search":
+                    res.put("users", ts.searchUsers(form.get("q")));
+                    return res;
+                case "pending":
+                    res.put("pending", ts.pendingInvites(ts.requireConnected(form.get("repo"))));
+                    return res;
+                case "cancel":
+                    ts.cancelInvite(ts.requireConnected(form.get("repo")), Long.parseLong(form.getOrDefault("id", "0")));
+                    res.put("output", "초대를 취소했어요");
+                    return res;
+                case "invite": {
+                    String full = ts.requireConnected(form.get("repo"));
+                    ts.invite(full, form.get("user"));
+                    res.put("output", "@" + form.get("user").trim().replaceFirst("^@", "") + " 님을 초대했어요. 받은 사람이 키트 화면의 \"기존 팀 참여하기\"에서 수락하면 팀원이 돼요");
+                    return res;
+                }
+                case "project-info":
+                    res.putAll(TeamSetup.projectInfo(form.get("path")));
+                    return res;
+                case "project":
+                    res.put("output", linkProject(ts, ts.requireConnected(form.get("repo")), form.get("url"), form.get("path")));
+                    return res;
+                case "leave": {   // 이 PC에서 팀 연결만 끊는다 (GitHub의 팀·권한은 그대로)
+                    String full = ts.requireConnected(form.get("repo"));
+                    Map<String, Object> r = run(java.util.Arrays.asList("team", "source", leaveArg(full), "--off"));
+                    res.put("code", r.get("code"));
+                    res.put("output", r.get("output"));
+                    return res;
+                }
+                default:
+                    break;
+            }
+            String login = (String) ts.github().get("login");
+            String url;
+            boolean admin = false;
+            if ("accept".equals(op)) {
+                url = ts.accept(Long.parseLong(form.getOrDefault("id", "0")));
+            } else if ("create".equals(op)) {
+                url = ts.createRepo(form.get("repo"), form.get("team"), myName(login), login);
+                admin = true;
+            } else if ("link".equals(op)) {
+                String full = TeamSetup.fullName(form.get("url"));
+                if (full == null) {
+                    throw new IllegalArgumentException("GitHub 저장소 주소를 확인해 주세요 (예: https://github.com/조직/team-ai-config)");
+                }
+                url = TeamSetup.cloneUrl(full);
+            } else {
+                res.put("code", 1);
+                res.put("output", "모르는 요청: " + op);
+                return res;
+            }
+            String full = TeamSetup.fullName(url);
+            if (!admin && login != null) {   // 쓰기 권한이 있으면 팀원 목록에 나를 넣는다. 없으면 관리자가 kit team add 로
+                res.put("memberAdded", ts.addMember(full, myName(login), login, false));
+            }
+            Map<String, Object> src = run(java.util.Arrays.asList("team", "source", url, "--add"));   // 지금 팀은 두고 함께 연결
+            StringBuilder out = new StringBuilder(String.valueOf(src.get("output")));
+            if ("create".equals(op) && (notBlank(form.get("projectUrl")) || notBlank(form.get("projectPath")))) {
+                out.append('\n').append(linkProject(ts, full, form.get("projectUrl"), form.get("projectPath")));
+            }
+            res.put("code", src.get("code"));
+            res.put("repo", full);
+            res.put("output", out.toString().trim());
+            return res;
+        } catch (IllegalArgumentException | IOException e) {
+            res.put("code", 1);
+            res.put("output", e.getMessage());
+            return res;
+        }
+    }
+
+    private static boolean notBlank(String s) {
+        return s != null && !s.trim().isEmpty();
+    }
+
+    /** 끊을 팀의 설치 기록상 주소 (화면은 owner/name 으로 알려 준다) */
+    private String leaveArg(String full) throws IOException {
+        kit.core.LockFile lock = kit.core.LockFile.readOrNull(env.lockFile());
+        if (lock != null) {
+            for (String u : lock.extraTeams) {
+                if (full.equals(TeamSetup.fullName(u))) {
+                    return u;
+                }
+            }
+            if (full.equals(TeamSetup.fullName(lock.teamRepo))) {
+                return lock.teamRepo;
+            }
+        }
+        throw new IllegalArgumentException("연결한 팀이 아니에요: " + full);
+    }
+
+    private String myName(String login) {
+        Profile p = Profile.read(env);
+        return p != null && !p.name.trim().isEmpty() ? p.name.trim() : login;
+    }
+
+    /** 개발 프로젝트 연결: 저장소 주소는 팀 정보(team.json)에, 로컬 폴더는 이 PC의 프로젝트 목록에. 프로젝트 저장소는 건드리지 않는다 */
+    private String linkProject(TeamSetup ts, String full, String url, String dir) throws IOException {
+        List<String> msg = new ArrayList<String>();
+        if (dir != null && !dir.trim().isEmpty()) {
+            Path p = Paths.get(dir.trim());
+            if (!Files.isDirectory(p)) {
+                throw new IllegalArgumentException("로컬 프로젝트 폴더가 없어요: " + dir.trim());
+            }
+            new UiData(env).linkProject(p.toAbsolutePath().normalize().toString());
+            msg.add("프로젝트 폴더를 연결했어요: " + p.toAbsolutePath().normalize());
+        }
+        if (url != null && !url.trim().isEmpty()) {
+            if (full == null) {
+                throw new IllegalArgumentException("연결된 GitHub 팀 설정 저장소가 없어요");
+            }
+            boolean ok = ts.addProject(full, url);
+            msg.add(ok ? "팀 프로젝트 목록에 넣었어요: " + url.trim()
+                    : "팀 프로젝트 목록에 넣지 못했어요 (팀 설정 저장소 쓰기 권한 필요)");
+            if (ok) {
+                refreshTeamDir(full);
+            }
+        }
+        return String.join("\n", msg);
+    }
+
+    /** GitHub에 바로 쓴 team.json을 받아 둔 팀 폴더에도 반영한다 (화면이 옛 목록을 보이지 않게) */
+    private void refreshTeamDir(String full) throws IOException {
+        for (Path dir : env.teamDirs()) {
+            if (full.equals(TeamSetup.fullName(kit.core.Git.originUrl(dir)))
+                    && kit.core.Git.run(dir, "fetch", "--quiet", "origin").ok()) {
+                kit.core.Git.run(dir, "checkout", "--quiet", "--detach", "origin/HEAD");
+            }
+        }
+    }
+
     private Map<String, Object> projectApi(String op, Map<String, String> form) {
         Map<String, Object> res = new LinkedHashMap<String, Object>();
         String dirArg = form.get("dir");

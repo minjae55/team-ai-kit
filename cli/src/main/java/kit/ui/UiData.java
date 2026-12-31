@@ -55,7 +55,8 @@ public final class UiData {
         String origin = repo ? Git.originUrl(env.repoDir()) : null;
         m.put("repoUrl", origin);                    // 어느 팀·회사의 키트를 받아 오는지
         m.put("repoWeb", Git.githubWebUrl(origin));  // GitHub면 웹 주소 (팀에 공유·이슈 링크용)
-        m.put("team", repo ? team(profile) : null);   // 팀 정보(kit/team.json). null 이면 개인으로 쓰는 키트
+        m.put("team", repo ? team(profile) : null);
+        m.put("teams", teams(profile));   // 연결한 팀 모두 (한 사람이 여러 팀에 속할 수 있다)   // 팀 정보(kit/team.json). null 이면 개인으로 쓰는 키트
         if (repo) {
             fetchInBackground(env.repoDir());   // GitHub의 새 버전을 확인 (화면을 막지 않게 뒤에서, 5분에 한 번)
         }
@@ -139,6 +140,20 @@ public final class UiData {
     public void selectMetricsProject(String path) throws IOException {
         com.fasterxml.jackson.databind.node.ObjectNode state = uiState();
         state.put("metricsProject", path == null ? "" : path);
+        writeUiState(state);
+    }
+
+    /** 온보딩·설정에서 연결한 개발 프로젝트 폴더. 아직 AI를 쓴 기록이 없어도 프로젝트 목록에 보인다 */
+    public void linkProject(String path) throws IOException {
+        com.fasterxml.jackson.databind.node.ObjectNode state = uiState();
+        com.fasterxml.jackson.databind.node.ArrayNode arr = state.has("linkedProjects") && state.get("linkedProjects").isArray()
+                ? (com.fasterxml.jackson.databind.node.ArrayNode) state.get("linkedProjects") : state.putArray("linkedProjects");
+        for (JsonNode n : arr) {
+            if (n.asText("").equalsIgnoreCase(path)) {
+                return;
+            }
+        }
+        arr.add(path);
         writeUiState(state);
     }
 
@@ -750,6 +765,79 @@ public final class UiData {
         }
         m.put("members", members);
         m.put("joined", joined);
+        m.put("repo", new TeamSetup(env).connectedRepo());
+        List<Map<String, Object>> projects = new ArrayList<Map<String, Object>>();
+        for (String f : new String[]{"team.json", kit.core.Team.PATH}) {
+            Path file = env.teamRepoDir().resolve(f);
+            if (Files.isRegularFile(file)) {
+                try {
+                    for (JsonNode p : JSON.readTree(file.toFile()).path("projects")) {
+                        Map<String, Object> e = new LinkedHashMap<String, Object>();
+                        e.put("name", p.path("name").asText(""));
+                        e.put("url", p.path("url").asText(""));
+                        projects.add(e);
+                    }
+                } catch (IOException ignored) {
+                    // 팀 정보는 위에서 읽었으니 프로젝트 목록만 비운다
+                }
+                break;
+            }
+        }
+        m.put("projects", projects);
         return m;
+    }
+
+    /** 연결한 팀마다 팀원·프로젝트. 프로젝트는 이 PC에서 연결한 폴더의 저장소 주소와 맞춰 로컬 경로를 붙인다 */
+    private List<Map<String, Object>> teams(Profile profile) throws IOException {
+        Map<String, String> local = new LinkedHashMap<String, String>();
+        for (JsonNode n : uiState().path("linkedProjects")) {
+            Path dir = java.nio.file.Paths.get(n.asText(""));
+            String full = Git.isRepo(dir) ? TeamSetup.fullName(Git.originUrl(dir)) : null;
+            if (full != null) {
+                local.put(full.toLowerCase(), dir.toString());
+            }
+        }
+        String me = profile == null ? null : profile.name;
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        for (Path dir : env.teamDirs()) {
+            kit.core.Team t = kit.core.Team.readDir(dir);
+            Map<String, Object> m = new LinkedHashMap<String, Object>();
+            String full = TeamSetup.fullName(Git.originUrl(dir));
+            m.put("repo", full);
+            m.put("name", t != null && !t.name.isEmpty() ? t.name : full != null ? full.replaceFirst(".*/", "") : dir.getFileName().toString());
+            m.put("primary", dir.equals(env.teamRepoDir()));
+            List<Map<String, Object>> members = new ArrayList<Map<String, Object>>();
+            if (t != null) {
+                for (kit.core.Team.Member x : t.members) {
+                    Map<String, Object> e = new LinkedHashMap<String, Object>();
+                    e.put("name", x.name);
+                    e.put("github", x.github);
+                    e.put("admin", x.admin);
+                    e.put("me", me != null && x.name.equalsIgnoreCase(me.trim()));
+                    members.add(e);
+                }
+            }
+            m.put("members", members);
+            List<Map<String, Object>> projects = new ArrayList<Map<String, Object>>();
+            for (String f : new String[]{"team.json", kit.core.Team.PATH}) {
+                Path file = dir.resolve(f);
+                if (!Files.isRegularFile(file)) {
+                    continue;
+                }
+                for (JsonNode p : JSON.readTree(file.toFile()).path("projects")) {
+                    Map<String, Object> e = new LinkedHashMap<String, Object>();
+                    String url = p.path("url").asText("");
+                    String pf = TeamSetup.fullName(url);
+                    e.put("name", p.path("name").asText(""));
+                    e.put("url", url);
+                    e.put("path", pf == null ? null : local.get(pf.toLowerCase()));
+                    projects.add(e);
+                }
+                break;
+            }
+            m.put("projects", projects);
+            out.add(m);
+        }
+        return out;
     }
 }

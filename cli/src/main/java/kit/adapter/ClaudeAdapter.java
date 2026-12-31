@@ -32,6 +32,14 @@ public final class ClaudeAdapter implements ToolAdapter {
     @Override
     public String contextBody(KitEnv env) {
         java.nio.file.Path mode = env.contextModeSource();
-        return "@" + env.display(env.contextSource()) + (mode != null ? "\n@" + env.display(mode) : "") + (env.hasTeamContext() ? "\n@" + env.display(env.teamContextSource()) : "");
+        return "@" + env.display(env.contextSource()) + (mode != null ? "\n@" + env.display(mode) : "") + teamImports(env);
+    }
+
+    private static String teamImports(KitEnv env) {
+        StringBuilder b = new StringBuilder();
+        for (java.nio.file.Path t : env.teamContextSources()) {   // 연결한 팀마다 팀 원칙 한 줄
+            b.append("\n@").append(env.display(t));
+        }
+        return b.toString();
     }
 }

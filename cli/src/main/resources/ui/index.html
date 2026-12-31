@@ -568,6 +568,20 @@ body.personal #nav [data-g=team]{display:none}
 @media(max-width:800px){.app{grid-template-columns:1fr}.side{position:static;height:auto;display:flex;padding:7px 10px;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}
   .nav{flex-direction:row}.nav a{padding:8px;white-space:nowrap;font-size:13px;justify-content:flex-start;min-height:0}.nav-note{display:none}.nav-h,.side-fold{display:none}.side{scrollbar-width:none}.side::-webkit-scrollbar{display:none}
   .main{padding:15px}.topbar{padding:0 15px}.topbar .sub,.search,.topbar .me>div:last-child{display:none}}
+/* 팀 현황 (팀 카드 → 펼친 상세) */
+.tm-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.tm-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;white-space:normal;padding:14px 16px;border-radius:11px;background:#fff;border:1px solid var(--line);min-height:104px}
+.tm-card:hover{background:#fff;border-color:#c9d2e6}.tm-card.on{border:2px solid var(--blue);padding:13px 15px}
+.tm-card b{font-size:15px}.tm-add{align-items:center;justify-content:center;color:var(--mut);border-style:dashed}
+.tm-avs{display:flex;align-items:center}.tm-avs .tm-av{margin-right:-6px;border:2px solid #fff}
+.tm-av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:#edf1fc;color:#324ca5;flex:none}
+.tm-av.t1{background:#eeecfb;color:#5b4fc4}.tm-av.t2{background:#e6f4ee;color:#19805c}.tm-av.t3{background:#fdf3e3;color:#a56717}
+.tm-detail{margin-top:14px}.tm-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.tm-sec{margin-top:14px}.tm-sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.tm-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line2);font-size:13px}.tm-row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-ico{width:26px;text-align:center;color:var(--blue)}.tm-path{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm-gh{width:120px;text-align:right}
+.tm-res{margin-top:10px;min-height:60px}#tmBody input{width:100%;border:1px solid #d9dee7;border-radius:7px;padding:9px 10px}
+#tmBody .with-btn input{width:auto;flex:1}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 /* 최초 실행 온보딩 (시안: 실제 GitHub 연동 없이 화면 흐름만) */
 .ob{position:fixed;inset:0;z-index:9;background:#f5f6f8;overflow:auto;padding:48px 20px;display:flex;flex-direction:column}
 .ob-box{max-width:860px;width:100%;margin:auto}
@@ -657,7 +671,7 @@ body.personal #nav [data-g=team]{display:none}
 
     <section class="page" id="p-team">
       <div class="hero"><h1>팀 현황</h1><p id="teamSub">팀원과 팀이 함께 쓰는 Skills·Rules예요.</p></div>
-      <div class="card"><div id="teamMembers"></div></div>
+      <div id="teamManage"></div>
       <div class="g2">
         <div class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go('library')" onkeydown="if(event.key==='Enter')go('library')"><b style="font-size:16px">공통 Skills <span id="teamSkillN"></span></b><div class="mut">팀원 모두의 AI 도구에 연결된 스킬 →</div></div>
         <div class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go('rules')" onkeydown="if(event.key==='Enter')go('rules')"><b style="font-size:16px">공통 Rules</b><div class="mut">팀원 AI가 모든 프로젝트에서 읽는 원칙 →</div></div>
@@ -762,6 +776,9 @@ body.personal #nav [data-g=team]{display:none}
   <div class="modal-body" id="wsModalBody"></div>
   <div class="modal-footer"><button id="wsExportBtn" onclick="wsExport([wsDraftSync()], WS.draft.id + '.json')" title="이 세션 설정을 파일로 받아 팀원이 '설정 가져오기'로 같은 Task를 만들게 해요">JSON 내보내기</button><button onclick="wsTplSave(this)" title="지금 설정(폴더 제외)을 템플릿으로 저장해 다음에 바로 쓰거나 팀에 공유해요">템플릿으로 저장</button><button id="wsDeleteBtn" class="danger" onclick="wsDelete()">세션 삭제</button><div class="spacer"></div><button onclick="wsClose()">취소</button><button class="primary" id="wsSaveBtn" onclick="wsSave(this)">설정 완료</button></div>
 </section></div>
+<div class="overlay" id="tmOverlay" hidden onclick="if(event.target===this)tmClose()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="tmTitle" style="width:min(520px,100%)">
+  <div class="modal-header"><div><div class="session-id">팀</div><h2 id="tmTitle"></h2></div><button class="icon-btn" onclick="tmClose()" aria-label="닫기">×</button></div>
+  <div class="modal-body" id="tmBody"></div></section></div>
 <div class="ob" id="onboard" hidden><div class="ob-box" id="obBody"></div></div>
 <div id="modal" onclick="if(event.target===this)this.style.display='none'"><div class="card" id="modalBody"></div></div>
 <div id="toast" class="card" onclick="if(!event.target.closest('.x'))openNoti()" title="눌러서 자세히 보기"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><div id="toastTitle" style="font-weight:600"></div><div id="toastBody" class="sub" style="margin-top:4px;white-space:pre-line"></div><div class="mut" style="margin-top:6px;font-size:12px">오른쪽 위 🔔 알림에서 다시 볼 수 있어요</div></div><button class="x" title="닫기" onclick="$('toast').style.display='none'">×</button></div></div>
@@ -971,9 +988,7 @@ function teamChoice(first) {
 function renderTeam() {
   const el = $("team"); if (!el) return;
   const t = S.team;
-  if (!t) { el.innerHTML = `<div class="sub"><b>개인으로 쓰는 중이에요</b> (팀 없음)<br>
-      <b>팀에 들어가려면</b>: 팀 관리자에게 팀 키트 저장소 주소를 받아, 아래 "키트 삭제 → 완전 삭제" 후 AI 도구에 "(그 주소) 설치해줘"라고 하세요.<br>
-      <b>팀을 만들려면</b>: 이 저장소를 포크(fork, 내 계정으로 복사)하고 그 복제본 폴더에서 <code>kit team init --name "팀 이름"</code>. 자세한 건 README의 "팀으로 쓰기".</div>`; return; }
+  if (!t) { el.innerHTML = `<div class="sub"><b>개인으로 쓰는 중이에요</b> (팀 없음)<br>팀을 만들거나 초대받은 팀에 참여하면 팀 공통 스킬·규칙을 함께 써요.</div><div style="margin-top:8px"><button class="primary" onclick="obStart()">팀 만들기 · 참여하기</button></div>`; return; }
   const admins = t.members.filter(m => m.admin);
   const row = m => `<div style="display:flex;gap:8px;align-items:center;padding:4px 0"><div class="av" style="width:26px;height:26px;font-size:12px">${esc((m.name || "?")[0].toUpperCase())}</div>
       <span>${esc(m.name)}${m.me ? " <b>(나)</b>" : ""}</span>${m.admin ? '<span class="mut">관리자</span>' : ""}${m.github ? `<span class="mut">@${esc(m.github)}</span>` : ""}</div>`;
@@ -1081,14 +1096,11 @@ function sideFold(set) {
 }
 sideFold(localStorage.getItem("kitSideCol") === "1");
 function renderTeamPage() {
-  const el = $("teamMembers"); if (!el) return;
+  const el = $("teamManage"); if (!el || !S) return;
   $("teamSkillN").textContent = String((S.skills || []).length) + "개";
-  const t = S.team;
-  if (!t) { $("teamSub").textContent = "팀 없이 쓰는 키트예요"; el.innerHTML = `<div class="sub"><b>개인으로 쓰는 중이에요</b> (팀 없음). 팀에 들어가거나 만드는 방법은 설정 → 내 팀에 있어요.</div>`; return; }
-  $("teamSub").textContent = `${t.name || "팀"} · 팀원 ${t.members.length}명`;
-  el.innerHTML = `<table class="mtable"><thead><tr><th>이름</th><th>역할</th><th>GitHub</th></tr></thead><tbody>${t.members.map(m =>
-    `<tr><td>${m.me ? `<span class="av">${AVATARS[S.icon] && !S.photo ? AVATARS[S.icon] : S.photo ? `<img alt="" src="${esc(S.photo)}">` : esc((m.name || "?")[0].toUpperCase())}</span>` : `<span class="av">${esc((m.name || "?")[0].toUpperCase())}</span>`}<b>${esc(m.name)}</b>${m.me ? " <span class=\"mut\">(나)</span>" : ""}</td><td>${m.admin ? "관리자" : "팀원"}</td><td class="mut">${m.github ? "@" + esc(m.github) : "-"}</td></tr>`).join("")}</tbody></table>
-    ${t.joined ? "" : `<div class="sub" style="margin-top:8px">나(${esc(S.user || "이름 없음")})는 아직 목록에 없어요. <button onclick="joinTeam(this)">팀 가입 요청…</button></div>`}`;
+  const n = tmTeams().length;
+  $("teamSub").textContent = n ? `내 팀 ${n}개 · 팀을 누르면 팀원과 프로젝트가 보여요` : "팀 없이 쓰는 키트예요";
+  el.innerHTML = teamManage();
 }
 function go(p) {
   document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-" + p));
@@ -2439,18 +2451,19 @@ async function load() {
   try { S = await api("/api/state"); render(); document.querySelectorAll(".item").forEach(el => { if (open.includes(el.textContent.slice(0, 40))) el.classList.add("open"); }); }
   catch (e) { $("hello").textContent = "불러오지 못했어요: " + e.message + " (화면을 다시 열어 보세요)"; }
 }
-/* 최초 실행 온보딩. 시안이라 GitHub 인증·저장소 생성·초대는 모두 가짜 데이터이고, 선택 결과는 이 브라우저(localStorage)에만 남는다 */
-const OB = { gh: false, invites: [{team: "결제플랫폼팀", from: "kim-lead", state: "대기"}, {team: "데이터팀", from: "park", state: "대기"}] };
+/* 최초 실행 온보딩: 개인 / 팀 만들기 / 팀 참여. GitHub 작업은 서버가 gh CLI로 하고(/api/team/*), 저장소 생성·초대 수락처럼 GitHub에 남는 일은 확인 창을 거친다.
+   팀 설정 저장소 = 팀 스킬·팀 원칙·팀 정보(team.json)만 담는 저장소. 개발 프로젝트 저장소는 건드리지 않는다 */
+const OB = { gh: null, invites: null, busy: false };
 function obTeam() { try { return (JSON.parse(localStorage.getItem("kitOnboard")) || {}).team || ""; } catch (e) { return ""; } }
 function obShow(html, start) { $("obBody").innerHTML = html; $("obBody").classList.toggle("ob-start", !!start); $("onboard").hidden = false; window.scrollTo(0, 0); }
+function obClose() { $("onboard").hidden = true; }
 function obDone(kind, team) {
   localStorage.setItem("kitOnboard", JSON.stringify({kind, team: team || "", at: Date.now()}));
   $("onboard").hidden = true;
   localStorage.setItem("kitCtx", kind === "personal" ? "personal" : "team"); ctxRender();
   if (S && !S.profileSet && !window._profAsked) { window._profAsked = true; openProfile(true); }
   if (kind === "personal") { go("home"); return; }
-  go("workspace");
-  toast("👥 " + team, (kind === "create" ? "팀을 만들었어요" : "팀에 참여했어요") + " (시안: 실제 저장소·권한은 바뀌지 않았어요)");
+  load().then(() => go("team"));
 }
 function obStart() {
   obShow(`<span class="mark">&gt;_</span><h1>Team AI Kit 시작하기</h1><p>AI 개발 환경을 어떻게 사용하시겠어요?</p>
@@ -2458,52 +2471,211 @@ function obStart() {
       <button class="ob-card" onclick="obDone('personal')"><div class="tico">👤</div><b>개인으로 시작하기</b><ul><li>개인 스킬·규칙·AI Workspace 관리</li><li>팀 가입 없이 사용</li><li>GitHub 인증 없어도 돼요</li></ul></button>
       <button class="ob-card" onclick="obCreate()"><div class="tico">＋</div><b>새로운 팀 만들기</b><ul><li>팀 공통 스킬·규칙 구성</li><li>협업 환경 만들기</li></ul></button>
       <button class="ob-card" onclick="obJoin()"><div class="tico">✉</div><b>기존 팀 참여하기</b><ul><li>초대받은 팀에 참여</li><li>팀 공통 스킬·규칙 동기화</li></ul></button>
-    </div><div class="ob-note">팀 생성 및 참여는 나중에도 가능합니다.</div>`, true);
+    </div><div class="ob-note">팀 생성 및 참여는 나중에도 가능합니다.${localStorage.getItem("kitOnboard") ? ` <button class="ghost" onclick="obClose()">닫기</button>` : ""}</div>`, true);
+}
+/* GitHub 연결 상태: gh 로그인 정보를 읽기만 한다. 로그인은 사람이 터미널에서 gh auth login */
+function obGhLoad(force) {   // 여러 화면이 동시에 불러도 GitHub 확인은 한 번만, 끝나면 팀 현황을 다시 그린다
+  if (OB.ghP && !force) return OB.ghP;
+  OB.ghP = api("/api/team/github", {}).catch(() => ({installed: false, login: null, hint: "키트 화면(kit ui)에서 열어야 GitHub 상태를 볼 수 있어요"}))
+    .then(g => { OB.gh = g; if (document.querySelector("#p-team.on")) renderTeamPage(); return g; });
+  return OB.ghP;
 }
 function obGh() {
-  return `<div class="ob-gh"><span>${OB.gh ? "✅ GitHub 계정 연결됨 <span class='mut'>@" + esc(S && S.user || "me") + "</span>" : "GitHub 계정이 연결되지 않았어요"}</span>
-    ${OB.gh ? "" : `<button onclick="OB.gh=true;obRe()">GitHub 연결</button>`}</div>`;
+  const g = OB.gh;
+  if (!g) return `<div class="ob-gh"><span class="mut">GitHub 연결 확인 중…</span></div>`;
+  if (g.login) return `<div class="ob-gh"><span>✅ GitHub 계정 연결됨 <b>@${esc(g.login)}</b></span></div>`;
+  return `<div class="ob-gh"><span>GitHub 계정이 연결되지 않았어요<br><span class="mut">${esc(g.hint || "")}</span>${g.installed ? `<br><code>gh auth login</code>` : ""}</span><button onclick="obRecheck(this)">다시 확인</button></div>`;
 }
+async function obRecheck(btn) { btn.disabled = true; await obGhLoad(true); obRe(); }
 function obRe() { (OB.page === "join" ? obJoin : obCreate)(); }
 function obVal(id) { const e = $(id); return e ? e.value : ""; }
 function obCreate() {
-  const keep = {name: obVal("obName"), repo: obVal("obRepo"), url: obVal("obRepoUrl"), purl: obVal("obProjUrl"), ppath: obVal("obProjPath"), pnew: obVal("obProjNew")};
+  const keep = {name: obVal("obName"), repo: obVal("obRepo"), url: obVal("obRepoUrl"), purl: obVal("obProjUrl"), ppath: obVal("obProjPath")};
   OB.page = "create"; OB.repo = OB.repo || "new"; OB.proj = OB.proj || "later";
   const radio = (grp, v, label) => `<label><input type="radio" name="${grp}" ${OB[grp] === v ? "checked" : ""} onchange="OB.${grp}='${v}';obCreate()"> ${label}</label>`;
   const f = (id, label, ph, v) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" placeholder="${ph}" value="${esc(v || "")}"></div>`;
-  obShow(`<h1>새로운 팀 만들기</h1><p>팀 설정 저장소는 공통 스킬·규칙을 관리하는 전용 저장소로, 개발 프로젝트 저장소와 분리돼요.</p>
+  const owner = OB.gh && OB.gh.login ? OB.gh.login + "/" : "";
+  obShow(`<h1>새로운 팀 만들기</h1><p>팀 설정 저장소는 공통 스킬·규칙을 관리하는 전용 비공개 저장소로, 개발 프로젝트 저장소와 분리돼요.</p>
     <div class="card"><h2>기본 정보</h2>${f("obName", "팀 이름", "예) 결제플랫폼팀", keep.name)}<div style="margin-top:12px">${obGh()}</div></div>
     <div class="card"><h2>팀 설정 저장소</h2><div class="radio-col">${radio("repo", "new", "새로운 팀 설정 저장소 생성")}${radio("repo", "link", "기존 팀 설정 저장소 연결")}</div>
-      ${OB.repo === "new" ? f("obRepo", "저장소 이름", "예) team-ai-config", keep.repo) : f("obRepoUrl", "저장소 URL", "https://github.com/org/team-ai-config", keep.url)}</div>
-    <div class="card"><h2>개발 프로젝트 연결 <span class="mut">(선택 · 팀 생성 후 여러 개 추가할 수 있어요)</span></h2>
-      <div class="radio-col">${radio("proj", "link", "기존 프로젝트 저장소 연결")}${radio("proj", "new", "새로운 프로젝트 저장소 생성")}${radio("proj", "later", "나중에 연결하기")}</div>
-      ${OB.proj === "link" ? f("obProjUrl", "저장소 URL", "https://github.com/org/my-service", keep.purl) + f("obProjPath", "로컬 프로젝트 경로", "C:\\work\\my-service", keep.ppath) : ""}
-      ${OB.proj === "new" ? f("obProjNew", "저장소 이름", "예) my-service", keep.pnew) : ""}</div>
-    <div class="ob-foot"><button onclick="obStart()">이전</button><button class="primary" onclick="obCreateDone()">팀 생성</button></div>`);
+      ${OB.repo === "new" ? f("obRepo", "저장소 이름", "예) team-ai-config 또는 조직/team-ai-config", keep.repo) + `<div class="mut" style="margin-top:6px">${owner ? `조직을 안 적으면 <b>${esc(owner)}</b> 아래에 비공개로 만들어요` : ""}</div>`
+        : f("obRepoUrl", "저장소 URL", "https://github.com/조직/team-ai-config", keep.url)}</div>
+    <div class="card"><h2>개발 프로젝트 연결 <span class="mut">(선택 · 팀 생성 후에도 팀 현황에서 추가할 수 있어요)</span></h2>
+      <div class="radio-col">${radio("proj", "link", "기존 프로젝트 저장소 연결")}${radio("proj", "later", "나중에 연결하기")}</div>
+      ${OB.proj === "link" ? f("obProjUrl", "저장소 URL", "https://github.com/조직/my-service", keep.purl) + f("obProjPath", "로컬 프로젝트 경로", "C:\\work\\my-service", keep.ppath) : ""}</div>
+    <div class="ob-foot"><button onclick="obStart()">이전</button><button class="primary" id="obGo" onclick="obCreateDone(this)">팀 생성</button></div>`);
+  if (!OB.gh) obGhLoad().then(() => { if (OB.page === "create" && !$("onboard").hidden) obCreate(); });
 }
-function obCreateDone() {
-  const name = obVal("obName").trim();
-  if (!name) { toast("⚠️ 팀 만들기", "팀 이름을 적어 주세요"); $("obName").focus(); return; }
-  if (!OB.gh) { toast("⚠️ 팀 만들기", "GitHub 계정을 먼저 연결해 주세요"); return; }
-  obDone("create", name);
+async function obCreateDone(btn) {
+  const team = obVal("obName").trim();
+  if (!team) { toast("⚠️ 팀 만들기", "팀 이름을 적어 주세요"); $("obName").focus(); return; }
+  if (!OB.gh || !OB.gh.login) { toast("⚠️ 팀 만들기", "GitHub 계정을 먼저 연결해 주세요 (터미널에서 gh auth login)"); return; }
+  const isNew = OB.repo === "new", repo = obVal(isNew ? "obRepo" : "obRepoUrl").trim();
+  if (!repo) { toast("⚠️ 팀 만들기", isNew ? "저장소 이름을 적어 주세요" : "저장소 URL을 적어 주세요"); return; }
+  const purl = OB.proj === "link" ? obVal("obProjUrl").trim() : "", ppath = OB.proj === "link" ? obVal("obProjPath").trim() : "";
+  const full = isNew ? (repo.includes("/") ? repo : OB.gh.login + "/" + repo) : repo;
+  const msg = (isNew ? `GitHub에 비공개 저장소 ${full}를 만들고 팀 정보(team.json, 나는 관리자)·팀 원칙 틀을 올린 뒤, 이 PC의 팀 설정 저장소로 연결해요.`
+                     : `${full} 을 이 PC의 팀 설정 저장소로 연결해요.`) + (purl ? `\n팀 프로젝트 목록에 ${purl} 를 기록해요.` : "") + (ppath ? `\n이 PC 프로젝트 목록에 ${ppath} 를 넣어요.` : "") + "\n\n진행할까요?";
+  if (!confirm(msg)) return;
+  btn.disabled = true; btn.textContent = isNew ? "만드는 중…" : "연결하는 중…";
+  try {
+    const r = await api(isNew ? "/api/team/create" : "/api/team/link", {team, repo, url: repo, projectUrl: purl, projectPath: ppath});
+    if (r.code !== 0) { toast("⚠️ 팀 만들기", r.output || "실패했어요", -1); return; }
+    if (!isNew && (purl || ppath)) await api("/api/team/project", {repo: r.repo, url: purl, path: ppath});
+    if (r.repo) tmPick(r.repo);
+    toast("👥 " + team, r.output.split("\n").slice(-3).join("\n"));
+    obDone("create", team);
+  } catch (e) { toast("⚠️ 팀 만들기", e.message); }
+  finally { btn.disabled = false; btn.textContent = "팀 생성"; }
+}
+async function obInvLoad() {
+  try { const r = await api("/api/team/invites", {}); OB.invites = r.code === 0 ? r.invites : {error: r.output}; }
+  catch (e) { OB.invites = {error: e.message}; }
+  if (OB.page === "join" && !$("onboard").hidden) obJoin();
 }
 function obJoin() {
-  OB.page = "join";
-  const code = obVal("obCode"), open = OB.invites.filter(i => i.state === "대기");
-  obShow(`<h1>기존 팀 참여하기</h1><p>초대받은 팀을 수락하면 팀 공통 스킬과 규칙이 동기화돼요.</p>
+  const code = obVal("obCode"); OB.page = "join";
+  const g = OB.gh, inv = OB.invites, list = Array.isArray(inv) ? inv.filter(v => !v.expired) : [];
+  let box;
+  if (!g || !g.login) box = `<div class="empty">GitHub을 연결하면 받은 초대가 보여요</div>`;
+  else if (inv === null) box = `<div class="empty">받은 초대를 불러오는 중…</div>`;
+  else if (!Array.isArray(inv)) box = `<div class="empty">초대를 읽지 못했어요: ${esc(inv.error || "")}</div>`;
+  else if (!list.length) box = `<div class="empty">받은 팀 초대가 없어요. 팀 관리자에게 GitHub 아이디(@${esc(g.login)})로 초대해 달라고 하거나, 아래에 팀 설정 저장소 주소를 넣으세요.<div style="margin-top:8px"><button class="ghost" onclick="obDone('personal')">개인 Workspace로 가기</button></div></div>`;
+  else box = list.map(v => `<div class="ob-inv"><div><b>${esc(v.repo)}</b><div class="mut">@${esc(v.from)}님이 초대</div></div><span class="chip blue">대기</span>
+      <button onclick="obDecline(${v.id}, ${jsq(v.repo)}, this)">거절</button><button class="primary" onclick="obAccept(${v.id}, ${jsq(v.repo)}, this)">수락</button></div>`).join("");
+  obShow(`<h1>기존 팀 참여하기</h1><p>초대받은 팀을 수락하면 팀 공통 스킬과 규칙이 이 PC의 AI 도구에 동기화돼요.</p>
     <div class="card"><h2>GitHub 계정</h2>${obGh()}</div>
-    <div class="card"><h2>받은 팀 초대</h2>${!OB.gh ? `<div class="empty">GitHub을 연결하면 받은 초대가 보여요</div>`
-      : OB.invites.map((v, i) => `<div class="ob-inv"><div><b>${esc(v.team)}</b><div class="mut">@${esc(v.from)}님이 초대</div></div><span class="chip ${v.state === "대기" ? "blue" : ""}">${v.state}</span>
-          ${v.state === "대기" ? `<button onclick="OB.invites[${i}].state='거절됨';obJoin()">거절</button><button class="primary" onclick="obDone('join', ${jsq(v.team)})">수락</button>` : ""}</div>`).join("")}
-      ${OB.gh && !open.length ? `<div class="empty" style="margin-top:8px">대기 중인 초대가 없어요. <button class="ghost" onclick="obDone('personal')">개인 Workspace로 가기</button></div>` : ""}</div>
-    <div class="card"><h2>초대 코드 또는 링크</h2><div style="display:flex;gap:8px"><input id="obCode" style="flex:1;border:1px solid #d9dee7;border-radius:7px;padding:9px 10px" placeholder="초대 코드 또는 https://… 링크" value="${esc(code)}"><button onclick="obCodeJoin()">참여</button></div></div>
+    <div class="card"><h2>받은 팀 초대 ${g && g.login ? `<button class="ghost" onclick="OB.invites=null;obJoin();obInvLoad()">새로고침</button>` : ""}</h2>${box}</div>
+    <div class="card"><h2>초대 링크 (팀 설정 저장소 주소)</h2><div style="display:flex;gap:8px"><input id="obCode" style="flex:1;border:1px solid #d9dee7;border-radius:7px;padding:9px 10px" placeholder="https://github.com/조직/team-ai-config" value="${esc(code)}"><button onclick="obCodeJoin(this)">참여</button></div></div>
     <div class="ob-foot"><button onclick="obStart()">이전</button><button onclick="obDone('personal')">개인으로 계속하기</button></div>`);
+  if (!g) obGhLoad().then(gg => { if (gg.login) obInvLoad(); else obJoin(); });
+  else if (g.login && inv === null && !OB.invLoading) { OB.invLoading = true; obInvLoad().finally(() => OB.invLoading = false); }
 }
-function obCodeJoin() {
+async function obJoinRun(btn, path, body, label) {
+  btn.disabled = true; const old = btn.textContent; btn.textContent = "연결하는 중…";
+  try {
+    const r = await api(path, body);
+    if (r.code !== 0) { toast("⚠️ 팀 참여", r.output || "실패했어요", -1); return; }
+    if (r.repo) { TM.sel = r.repo; localStorage.setItem("kitTeamSel", r.repo); }
+    const tail = r.memberAdded === false ? "\n팀원 목록에는 관리자가 넣어 줘야 보여요 (팀 현황 → 가입 요청)" : "";
+    toast("👥 팀 참여", (label + " 팀 설정 저장소를 연결했어요") + tail);
+    obDone("join", label);
+  } catch (e) { toast("⚠️ 팀 참여", e.message); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+function obAccept(id, repo, btn) {
+  if (!confirm(`GitHub에서 ${repo} 초대를 받고, 이 PC의 팀 설정 저장소로 연결해요.\n(쓰기 권한이 있으면 팀 정보에 나를 팀원으로 추가해요)\n\n진행할까요?`)) return;
+  obJoinRun(btn, "/api/team/accept", {id}, repo);
+}
+async function obDecline(id, repo, btn) {
+  if (!confirm(`GitHub에서 ${repo} 초대를 거절할까요? 되돌리려면 관리자가 다시 초대해야 해요.`)) return;
+  btn.disabled = true;
+  try { const r = await api("/api/team/decline", {id}); toast(r.code === 0 ? "초대 거절" : "⚠️ 초대 거절", r.output); OB.invites = null; obJoin(); obInvLoad(); }
+  catch (e) { toast("⚠️ 초대 거절", e.message); btn.disabled = false; }
+}
+function obCodeJoin(btn) {
   const c = obVal("obCode").trim();
-  if (!c) { toast("⚠️ 팀 참여", "초대 코드나 링크를 넣어 주세요"); return; }
-  if (!OB.gh) { toast("⚠️ 팀 참여", "GitHub 계정을 먼저 연결해 주세요"); return; }
-  obDone("join", "초대받은 팀");
+  if (!c) { toast("⚠️ 팀 참여", "팀 설정 저장소 주소를 넣어 주세요"); return; }
+  if (!confirm(`${c} 을 이 PC의 팀 설정 저장소로 연결해요. 진행할까요?`)) return;
+  obJoinRun(btn, "/api/team/link", {url: c}, c.replace(/\.git$/, "").replace(/^.*github\.com[/:]/, ""));
+}
+/* 팀 현황 (A안): 내 팀을 카드로 보여 주고, 누른 팀의 팀원·프로젝트를 아래에 펼친다. 한 사람이 여러 팀에 속할 수 있다 */
+const TM = { sel: localStorage.getItem("kitTeamSel") || "", pending: {}, search: [], tmr: 0, proj: null };
+const tmTeams = () => (S && S.teams) || [];
+const tmCur = () => tmTeams().find(t => t.repo === TM.sel) || tmTeams()[0];
+const tmIsMe = m => m.me || (OB.gh && OB.gh.login && m.github && m.github.toLowerCase() === OB.gh.login.toLowerCase());
+const tmAdmin = t => !!t && t.members.some(m => tmIsMe(m) && m.admin);
+const tmAv = (name, i) => `<span class="tm-av t${i % 4}" title="${esc(name)}">${esc((name || "?")[0].toUpperCase())}</span>`;
+function teamManage() {
+  const ts = tmTeams();
+  if (!OB.gh) obGhLoad();
+  const cards = ts.map(t => { const me = t.members.find(tmIsMe);
+    return `<button class="tm-card${tmCur() === t ? " on" : ""}" onclick="tmPick(${jsq(t.repo || "")})" aria-pressed="${tmCur() === t}">
+      <b>${esc(t.name)}</b><span class="tm-avs">${t.members.slice(0, 5).map((m, i) => tmAv(m.name, i)).join("")}${t.members.length > 5 ? `<span class="mut">+${t.members.length - 5}</span>` : ""}</span>
+      <span class="mut">팀원 ${t.members.length} · 프로젝트 ${t.projects.length}${me ? " · " + (me.admin ? "관리자" : "팀원") : ""}</span></button>`; }).join("");
+  const add = `<button class="tm-card tm-add" onclick="obStart()"><span style="font-size:20px">＋</span><span>팀 만들기 · 참여하기</span></button>`;
+  return `<div class="tm-cards">${cards}${add}</div>${ts.length ? tmDetail(tmCur()) : `<div class="empty" style="margin-top:14px">아직 팀이 없어요. 팀을 만들거나 초대받은 팀에 참여하면 팀 공통 스킬·규칙을 함께 써요.</div>`}`;
+}
+function tmPick(repo) { TM.sel = repo; localStorage.setItem("kitTeamSel", repo); renderTeamPage(); }
+function tmDetail(t) {
+  const admin = tmAdmin(t), pend = TM.pending[t.repo];
+  if (admin && t.repo && pend === undefined) { TM.pending[t.repo] = null; api("/api/team/pending", {repo: t.repo}).then(r => { TM.pending[t.repo] = r.pending || []; renderTeamPage(); }).catch(() => {}); }
+  const members = t.members.map((m, i) => `<div class="tm-row">${tmAv(m.name, i)}<span class="t">${esc(m.name)}${tmIsMe(m) ? ' <span class="mut">(나)</span>' : ""}</span><span class="mut">${m.admin ? "관리자" : "팀원"}</span><span class="mut tm-gh">${m.github ? "@" + esc(m.github) : ""}</span></div>`).join("") || `<div class="mut tm-row">팀원 목록이 비어 있어요</div>`;
+  const pending = (pend || []).map(p => `<div class="tm-row"><span class="tm-av">…</span><span class="t">@${esc(p.login)} <span class="mut">초대 대기 중</span></span><button class="ghost" onclick="tmCancel(${jsq(t.repo)}, ${p.id}, ${jsq(p.login)}, this)">취소</button></div>`).join("");
+  const projects = t.projects.map(p => `<div class="tm-row"><span class="tm-ico">▤</span><span class="t">${esc(p.name)}</span><span class="mut tm-path" title="${esc(p.url)}">${p.path ? esc(p.path) : "이 PC에 없음"}</span></div>`).join("") || `<div class="mut tm-row">연결한 프로젝트가 없어요</div>`;
+  return `<section class="card tm-detail">
+    <div class="tm-head"><div><b style="font-size:17px">${esc(t.name)}</b><div class="mut">${t.repo ? `팀 설정 저장소 <code>${esc(t.repo)}</code>` : ""}</div></div>
+      ${t.repo ? `<button class="ghost" style="color:var(--mut)" onclick="tmLeave(${jsq(t.repo)}, ${jsq(t.name)}, this)">이 PC에서 연결 끊기</button>` : ""}</div>
+    <div class="tm-sec"><div class="tm-sh"><b>팀원 ${t.members.length}</b>${admin ? `<button onclick="tmInviteOpen()">+ 팀원 초대</button>` : OB.gh ? `<span class="mut">초대는 관리자만 할 수 있어요</span>` : ""}</div>${members}${pending}</div>
+    <div class="tm-sec"><div class="tm-sh"><b>프로젝트 ${t.projects.length}</b><button onclick="tmProjOpen()">+ 프로젝트</button></div>${projects}</div></section>`;
+}
+function tmModal(title, body) {
+  $("tmTitle").textContent = title; $("tmBody").innerHTML = body; $("tmOverlay").hidden = false;
+  setTimeout(() => { const f = $("tmBody").querySelector("input"); if (f) f.focus(); }, 30);
+}
+function tmClose() { $("tmOverlay").hidden = true; TM.proj = null; }
+/* 프로젝트 연결: 폴더를 고르면 저장소 주소는 그 폴더의 git 설정에서 읽는다. 프로젝트 저장소는 건드리지 않는다 */
+function tmProjOpen() { TM.proj = null; tmProjRender(""); }
+function tmProjRender(path) {
+  const p = TM.proj, t = tmCur();
+  tmModal(`${t.name}에 프로젝트 연결`, `<div class="with-btn"><input id="tmPath" placeholder="프로젝트 폴더 (예: C:\\work\\my-service)" value="${esc(path)}" onchange="tmProjRead(this.value)"><button onclick="tmPickFolder(this)">📁 폴더 고르기</button></div>
+    ${p ? (p.url ? `<div class="tm-row" style="margin-top:10px"><span class="tm-ico">⎇</span><span class="t">${esc(p.url)}</span><span class="mut">git에서 읽음</span></div>`
+            : `<div class="hint warn" style="margin-top:10px">이 폴더는 git 저장소가 아니거나 origin 주소가 없어요. 이 PC 프로젝트 목록에만 넣어요.</div>`) : `<div class="hint" style="margin-top:10px">폴더를 고르면 저장소 주소를 자동으로 읽어요.</div>`}
+    <div class="modal-actions"><button onclick="tmClose()">취소</button><button class="primary" onclick="tmProjSave(this)" ${p ? "" : "disabled"}>연결</button></div>`);
+}
+async function tmPickFolder(btn) {
+  btn.disabled = true;
+  try { const r = await api("/api/pick-folder", {}); if (r.code !== 0) toast("⚠️ 폴더 고르기", r.output); else if (r.path) await tmProjRead(r.path); }
+  catch (e) { toast("⚠️ 폴더 고르기", e.message); } finally { btn.disabled = false; }
+}
+async function tmProjRead(path) {
+  if (!path.trim()) return;
+  const r = await api("/api/team/project-info", {path});
+  if (r.code !== 0) { toast("⚠️ 프로젝트 연결", r.output); return; }
+  TM.proj = r; tmProjRender(r.path);
+}
+async function tmProjSave(btn) {
+  const p = TM.proj, t = tmCur(); if (!p) return;
+  btn.disabled = true; btn.textContent = "연결하는 중…";
+  try {
+    const r = await api("/api/team/project", {repo: t.repo, path: p.path, url: p.url || ""});
+    toast(r.code === 0 ? "📁 프로젝트 연결" : "⚠️ 프로젝트 연결", r.output, r.code === 0 ? undefined : -1);
+    if (r.code === 0) { tmClose(); await load(); go("team"); }
+  } catch (e) { toast("⚠️ 프로젝트 연결", e.message); } finally { btn.disabled = false; btn.textContent = "연결"; }
+}
+/* 팀원 초대: GitHub 아이디를 검색해 고르면 팀 설정 저장소에 초대한다. 받은 사람은 "기존 팀 참여하기"에서 수락 */
+function tmInviteOpen() { TM.search = []; tmModal(`${tmCur().name}에 팀원 초대`, `<input id="tmQ" placeholder="GitHub 아이디 검색" autocomplete="off" oninput="tmSearch(this.value)"><div id="tmRes" class="tm-res"><div class="hint">아이디 앞부분을 적으면 찾아요</div></div>`); }
+function tmSearch(q) {
+  clearTimeout(TM.tmr); const v = q.trim().replace(/^@/, "");
+  if (v.length < 2) { $("tmRes").innerHTML = `<div class="hint">아이디 앞부분을 적으면 찾아요</div>`; return; }
+  TM.tmr = setTimeout(async () => {
+    $("tmRes").innerHTML = `<div class="hint">찾는 중…</div>`;
+    try {
+      const r = await api("/api/team/search", {q: v}); if ($("tmQ").value.trim().replace(/^@/, "") !== v) return;
+      const t = tmCur(), have = new Set(t.members.map(m => (m.github || "").toLowerCase()).concat((TM.pending[t.repo] || []).map(p => p.login.toLowerCase())));
+      $("tmRes").innerHTML = r.code !== 0 ? `<div class="hint warn">${esc(r.output)}</div>` : (r.users || []).map(u => `<div class="tm-row"><span class="tm-av">${esc(u.login[0].toUpperCase())}</span><span class="t">${esc(u.login)}</span>${have.has(u.login.toLowerCase()) ? `<span class="mut">이미 팀원·초대됨</span>` : `<button onclick="tmInvite(${jsq(u.login)}, this)">초대</button>`}</div>`).join("") || `<div class="hint">찾는 아이디가 없어요</div>`;
+    } catch (e) { $("tmRes").innerHTML = `<div class="hint warn">${esc(e.message)}</div>`; }
+  }, 300);
+}
+async function tmInvite(login, btn) {
+  const t = tmCur(); btn.disabled = true; btn.textContent = "보내는 중…";
+  try {
+    const r = await api("/api/team/invite", {repo: t.repo, user: login});
+    if (r.code !== 0) { toast("⚠️ 팀원 초대", r.output, -1); btn.disabled = false; btn.textContent = "초대"; return; }
+    btn.outerHTML = `<span class="mut">초대 보냄</span>`; delete TM.pending[t.repo]; toast("👥 팀원 초대", r.output);
+  } catch (e) { toast("⚠️ 팀원 초대", e.message); btn.disabled = false; btn.textContent = "초대"; }
+}
+async function tmCancel(repo, id, login, btn) {
+  if (!confirm(`@${login} 님에게 보낸 초대를 취소할까요?`)) return;
+  btn.disabled = true;
+  try { const r = await api("/api/team/cancel", {repo, id}); toast(r.code === 0 ? "초대 취소" : "⚠️ 초대 취소", r.output); delete TM.pending[repo]; renderTeamPage(); }
+  catch (e) { toast("⚠️ 초대 취소", e.message); btn.disabled = false; }
+}
+async function tmLeave(repo, name, btn) {
+  if (!confirm(`이 PC에서 ${name} 연결을 끊을까요?\n팀 스킬·원칙이 내 AI 도구에서 빠져요. GitHub의 팀과 권한은 그대로라 다시 연결할 수 있어요.`)) return;
+  btn.disabled = true;
+  try { const r = await api("/api/team/leave", {repo}); toast(r.code === 0 ? "연결 끊기" : "⚠️ 연결 끊기", r.output.split("\n").slice(-2).join("\n")); if (r.code === 0) { await load(); go("team"); } }
+  catch (e) { toast("⚠️ 연결 끊기", e.message); } finally { btn.disabled = false; }
 }
 if (!localStorage.getItem("kitOnboard") || /[?&]onboard\b/.test(location.search)) obStart();
 load();

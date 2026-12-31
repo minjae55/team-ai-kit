@@ -89,8 +89,11 @@ public class TeamCommand extends Common implements Callable<Integer> {
         @Parameters(index = "0", arity = "0..1", paramLabel = "<주소>", description = "팀 저장소 git 주소 (skills/<이름>/SKILL.md, context/AGENTS.md)")
         String url;
 
-        @Option(names = "--off", description = "팀 저장소 연결을 끊고 팀 스킬을 내 AI 도구에서 뺀다")
+        @Option(names = "--off", description = "팀 저장소 연결을 끊고 팀 스킬을 내 AI 도구에서 뺀다 (함께 연결한 팀은 주소와 같이: kit team source <주소> --off)")
         boolean off;
+
+        @Option(names = "--add", description = "지금 팀은 두고 다른 팀 저장소를 함께 연결한다 (여러 팀에 속할 때). 두 팀의 스킬·원칙이 모두 설치된다")
+        boolean add;
 
         @Override
         KitEnv env() {
@@ -114,11 +117,17 @@ public class TeamCommand extends Common implements Callable<Integer> {
                     List<String> skills = kit.core.Installer.skillNames(env.teamSkillsSource());
                     stdout.println("  팀 스킬 " + skills.size() + "개" + (skills.isEmpty() ? "" : ": " + String.join(", ", skills)));
                     stdout.println("  팀 원칙: " + (env.hasTeamContext() ? env.teamContextSource() : "없음"));
+                    for (String extra : lock.extraTeams) {
+                        stdout.println("  함께 연결한 팀 저장소: " + extra + " (" + lock.extraTeamCommits.getOrDefault(extra, "아직 안 받음") + ")");
+                    }
                     for (String name : kit.core.TeamSource.overrides(env)) {
                         stdout.println("  " + name + ": 팀 스킬이 같은 이름의 공용 스킬을 대신합니다");
                     }
                 }
                 return 0;
+            }
+            if (add || (off && url != null && lock.extraTeams.contains(url.trim()))) {
+                return extra(env, lock, url == null ? "" : url.trim());
             }
             String next = off ? null : url.trim();
             if (next != null && next.equals(lock.teamRepo)) {
@@ -131,6 +140,35 @@ public class TeamCommand extends Common implements Callable<Integer> {
             lock.teamCommit = null;
             lock.write(env.lockFile());
             stdout.println(off ? "팀 저장소 연결을 끊었습니다" : "팀 저장소를 연결합니다: " + next);
+            kit.core.SyncService.Options o = new kit.core.SyncService.Options();
+            o.version = lock.pinned;
+            return new kit.core.SyncService(env, out(), stdout).run(o);
+        }
+
+        /** 다른 팀을 함께 연결(--add)하거나, 함께 연결한 팀 하나를 끊는다(<주소> --off). 처음 연결한 팀은 그대로 둔다 */
+        private int extra(KitEnv env, kit.core.LockFile lock, String u) throws Exception {
+            if (u == null || u.isEmpty()) {
+                error("팀 저장소 주소를 알려 주세요");
+                return 1;
+            }
+            if (add && lock.teamRepo == null) {   // 아직 팀이 없으면 첫 팀으로 연결한다
+                lock.teamRepo = u;
+                lock.teamCommit = null;
+                stdout.println("팀 저장소를 연결합니다: " + u);
+            } else if (add) {
+                if (u.equals(lock.teamRepo) || lock.extraTeams.contains(u)) {
+                    stdout.println("이미 연결된 팀 저장소입니다: " + u + " (업데이트는 kit sync)");
+                    return 0;
+                }
+                lock.extraTeams.add(u);
+                stdout.println("팀 저장소를 함께 연결합니다: " + u);
+            } else {
+                lock.extraTeams.remove(u);
+                lock.extraTeamCommits.remove(u);
+                kit.core.Installer.deleteTree(env.extraTeamDir(u));   // ~/.kit/teams 안의 받아 둔 폴더만 지운다
+                stdout.println("팀 저장소 연결을 끊었습니다: " + u);
+            }
+            lock.write(env.lockFile());
             kit.core.SyncService.Options o = new kit.core.SyncService.Options();
             o.version = lock.pinned;
             return new kit.core.SyncService(env, out(), stdout).run(o);

@@ -386,6 +386,44 @@ class KitCliTest {
     }
 
     @Test
+    void 여러_팀에_속하면_팀마다_스킬과_원칙이_함께_설치되고_한_팀만_끊을_수_있다() throws IOException {
+        assertEquals(0, kit("install"));
+        Path a = teamRepo("stylehub", "stylehub-rules", "- 스타일허브는 BigDecimal");
+        Path b = teamRepo("fitlog", "fitlog-rules", "- 핏로그는 Kotlin");
+
+        assertEquals(0, kit("team", "source", a.toString(), "--add"));   // 팀이 없으면 첫 팀이 된다
+        assertEquals(0, kit("team", "source", b.toString(), "--add"));
+        LockFile lock = LockFile.readOrNull(home.resolve(".kit/kit.lock.json"));
+        assertEquals(a.toString(), lock.teamRepo);
+        assertEquals(java.util.Collections.singletonList(b.toString()), lock.extraTeams);
+        assertTrue(installed(home.resolve(".claude/skills/stylehub-rules")) && installed(home.resolve(".claude/skills/fitlog-rules")), "두 팀 스킬 모두");
+        String claude = ManagedBlock.read(home.resolve(".claude/CLAUDE.md")).replace('\\', '/');
+        assertTrue(claude.contains("team-repo/context/AGENTS.md") && claude.contains("teams/"), "Claude는 두 팀 원칙을 모두 불러옴: " + claude);
+        String codex = ManagedBlock.read(home.resolve(".codex/AGENTS.md"));
+        assertTrue(codex.contains("스타일허브는 BigDecimal") && codex.contains("핏로그는 Kotlin"), "Codex에는 두 팀 원칙 모두 복사");
+        assertEquals(0, kit("team", "source", b.toString(), "--add"), "이미 연결한 팀은 그대로");
+
+        assertEquals(0, kit("team", "source", b.toString(), "--off"));
+        assertFalse(Files.exists(home.resolve(".claude/skills/fitlog-rules"), java.nio.file.LinkOption.NOFOLLOW_LINKS), "끊은 팀 스킬만 빠짐");
+        assertTrue(installed(home.resolve(".claude/skills/stylehub-rules")), "다른 팀은 그대로");
+        assertFalse(ManagedBlock.read(home.resolve(".codex/AGENTS.md")).contains("핏로그는 Kotlin"));
+        assertTrue(LockFile.readOrNull(home.resolve(".kit/kit.lock.json")).extraTeams.isEmpty());
+    }
+
+    private Path teamRepo(String name, String skill, String rule) throws IOException {
+        Path r = Files.createDirectories(tmp.resolve(name));
+        git(r, "init", "--quiet", "-b", "main");
+        git(r, "config", "user.email", "test@example.com");
+        git(r, "config", "user.name", "test");
+        write(r.resolve("skills/" + skill + "/SKILL.md"), "---\nname: " + skill + "\ndescription: team\n---\n");
+        write(r.resolve("context/AGENTS.md"), "# " + name + " 팀 원칙\n" + rule + "\n");
+        write(r.resolve("team.json"), "{\"name\":\"" + name + "\",\"members\":[]}\n");
+        git(r, "add", "-A");
+        git(r, "commit", "--quiet", "-m", "팀");
+        return r;
+    }
+
+    @Test
     void sync_picks_up_new_tag_and_new_skill() throws IOException {
         assertEquals(0, kit("install"));
 
