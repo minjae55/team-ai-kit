@@ -372,6 +372,26 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .ru-add{display:flex;gap:8px;padding:10px 16px}.ru-add input{flex:1;width:auto;max-width:none}
 .ru-msg{font-size:12px;color:var(--mut);padding:0 16px 10px}.ru-msg:empty{display:none}
 .ru-more{margin-top:14px}.ru-more summary{cursor:pointer;color:var(--mut);font-size:13px;margin-bottom:8px}
+.dc-wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+.dc-list{padding:10px}
+.dc-g{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);font-weight:700;padding:10px 8px 4px}
+.dc-it{display:block;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:7px 8px;font-size:13px;color:var(--ink)}
+.dc-it:hover{background:var(--soft)}.dc-it.on{background:#eaf2ff}
+.dc-it small{display:block;color:var(--mut);font-size:11px}
+.dc-none{font-size:12px;color:var(--mut);padding:2px 8px 6px}
+.dc-doc{padding:28px 36px;min-height:420px}
+.dc-crumb{font-size:12px;color:var(--mut)}
+.dc-title{display:block;font-size:26px;font-weight:800;letter-spacing:-.5px;margin:6px 0 14px;border:0;outline:0;width:100%;background:none;padding:0}
+.dc-props{display:grid;grid-template-columns:90px minmax(0,1fr);gap:7px 10px;font-size:13px;margin-bottom:14px;align-items:center}
+.dc-props>span:nth-child(odd){color:var(--mut)}
+.dc-props input,.dc-props select{padding:5px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px;width:100%;max-width:420px;height:auto}
+.dc-hr{border-top:1px solid var(--line2);margin:4px 0 8px}
+.dc-body{display:block;width:100%;min-height:380px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:13px/1.65 ui-monospace,Menlo,Consolas,monospace;resize:vertical;box-sizing:border-box}
+.dc-acts{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:14px}.dc-acts .mut{flex:1}
+.dc-link{border:0;background:none;color:var(--blue);padding:0 6px 0 0;font-size:13px}
+.dc-tpl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dc-tpl button{text-align:left;padding:14px;border-radius:14px}.dc-tpl b{display:block;font-size:15px;margin-bottom:2px}
+@media(max-width:900px){.dc-wrap{grid-template-columns:1fr}}
 /* Rules: 프로젝트 설명·규칙 */
 .pr-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .pr-bar select{width:auto;max-width:340px;height:34px}
@@ -682,6 +702,7 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
       <a data-p="rules" data-g="solo" title="Rules"><small>◇</small> <span class="lb">Rules</span></a>
       <a data-p="tasks" data-proj="" title="모든 프로젝트의 태스크"><small>▤</small> <span class="lb">태스크</span><span class="nav-badge" id="tkNavBadge" title="나를 기다리는 태스크"></span></a>
       <div id="navProjects" class="nav-projs"></div>
+      <a data-p="docs" title="회의록·요구사항·DB 설계"><small>▧</small> <span class="lb">문서</span></a>
       <a data-p="workspace" hidden title="AI Workspace"><small>▤</small> <span class="lb">AI Workspace</span><span class="nav-badge" id="wsNavBadge" title="승인 대기 세션"></span></a>
       <a data-p="approvals" hidden title="개인 승인"><small>⏸</small> <span class="lb">개인 승인</span><span class="nav-badge" id="apNavBadge" title="승인 대기 세션"></span></a>
       <a data-p="activity" title="실행 기록"><small>◷</small> <span class="lb">실행 기록</span></a>
@@ -757,6 +778,12 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
       <div id="prBody"></div>
       <details class="ru-more"><summary>팀 공통 원칙 · 모든 프로젝트 <span class="mut" id="rulesModeName"></span></summary><div class="card"><div id="rulesMode" class="sub" style="margin-bottom:10px"></div><div id="rulesPrinciples" class="empty">불러오는 중…</div>
         <div id="rulesTeamWrap" style="display:none;margin-top:12px"><b>우리 팀 원칙</b><div id="rulesTeam"></div></div><div style="margin-top:12px"><b>모드 부가 지침</b><div id="rulesModeRules"></div></div></div></details>
+    </section>
+
+    <section class="page" id="p-docs">
+      <div class="tk-ph"><h1>문서</h1><span class="st" id="docStat">회의록·요구사항·DB 설계를 프로젝트 docs/ 폴더에 마크다운으로 저장해요</span><span style="flex:1"></span>
+        <select id="docDir" class="ru-dir" aria-label="프로젝트" onchange="docSwitch(this.value)"></select><button onclick="docPick(this)" title="다른 프로젝트 폴더 고르기">📁</button><button class="primary" onclick="docNew()">+ 새 문서</button></div>
+      <div class="dc-wrap"><nav class="card dc-list" id="docList" aria-label="문서 목록"></nav><article class="card dc-doc" id="docMain"></article></div>
     </section>
 
     <section class="page" id="p-workspace">
@@ -864,7 +891,7 @@ function mdToHtml(src) {
     const h = l.match(/^(#{1,3})\s+(.*)/); if (h) { close(); out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
     if (/^>\s?/.test(l)) { close(); out.push(`<blockquote>${inline(l.replace(/^>\s?/, ""))}</blockquote>`); i++; continue; }
     const li = l.match(/^\s*(?:[-*]|\d+\.)\s+(.*)/);
-    if (li) { const t = /^\s*\d+\./.test(l) ? "ol" : "ul"; if (list !== t) { close(); out.push(`<${t}>`); list = t; } out.push(`<li>${inline(li[1])}</li>`); i++; continue; }
+    if (li) { const t = /^\s*\d+\./.test(l) ? "ol" : "ul"; if (list !== t) { close(); out.push(`<${t}>`); list = t; } out.push(`<li>${inline(li[1]).replace(/^\[ \]\s/, "☐ ").replace(/^\[[xX]\]\s/, "☑ ")}</li>`); i++; continue; }
     close(); if (l.trim()) out.push(`<p>${inline(l)}</p>`); i++;
   }
   close(); return `<div class="mdx">${out.join("")}</div>`;
@@ -1170,6 +1197,7 @@ function go(p) {
   topSub();
   if (p === "workspace" || p === "approvals" || p === "tasks" || p === "home") { wsRender(); wsRefresh(); }
   if (p === "rules") loadRules();
+  if (p === "docs") docInit();
 }
 $("nav").addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return;
   if (a.dataset.addProj !== undefined) { tkAddProj(a); return; }
@@ -1638,6 +1666,134 @@ async function prAdd(btn) {
     if (r.code === 0) { $("prRule").value = ""; await prLoad(dir); }
     $("prAddMsg").textContent = (r.output || "").split("\n")[0] + (r.code === 0 ? " · 커밋은 하지 않았어요" : "");
   } catch (e) { $("prAddMsg").textContent = e.message; } finally { btn.disabled = false; }
+}
+
+/* ---- 문서: 프로젝트 docs/<종류>/ 의 회의록·요구사항·DB 설계를 목록으로 보고 양식으로 쓴다. 저장만 하고 커밋은 하지 않는다
+   맨 위 --- 사이 "키: 값" 줄이 화면의 속성 줄이 된다 (AI 도구와 git 차이 보기에서도 그대로 읽히게) */
+const DOC_KINDS = [
+  {k: "meetings", name: "회의록", desc: "일시·참석자·결정 사항·할 일"},
+  {k: "requirements", name: "요구사항", desc: "ID·요구사항·우선순위·완료 기준"},
+  {k: "db", name: "DB 설계", desc: "관계도·테이블 컬럼·바뀐 기록"},
+  {k: "etc", name: "기타", desc: "속성만 있는 빈 문서"}];
+const DOC_PROPS = {
+  meetings: [["date", "일시"], ["attendees", "참석자"], ["status", "상태"], ["related", "관련"]],
+  requirements: [["version", "버전"], ["owner", "담당"], ["status", "상태"], ["related", "근거"]],
+  db: [["version", "버전"], ["status", "상태"], ["related", "요구사항"]],
+  etc: [["status", "상태"], ["related", "관련"]]};
+const DOC_STATUS = ["초안", "진행 중", "검토 중", "확정", "완료"];
+const DOC = {dir: "", list: [], cur: null, edit: false, dirty: false};
+const docKind = k => DOC_KINDS.find(x => x.k === k) || DOC_KINDS[3];
+const docToday = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+function docTpl(kind) {
+  const me = S && S.user || "";
+  if (kind === "meetings") return {fm: {date: docToday() + " 14:00", attendees: me, status: "진행 중", related: ""},
+    body: "## 안건\n- \n\n## 논의 내용\n- \n\n## 결정 사항\n- \n\n## 할 일\n- [ ] 할 일 · 담당 · 기한\n"};
+  if (kind === "requirements") return {fm: {version: "v0.1", owner: me, status: "초안", related: ""},
+    body: "## 배경\n- \n\n## 요구사항\n| ID | 요구사항 | 우선순위 | 완료 기준 |\n|---|---|---|---|\n| REQ-01 |  | 높음 |  |\n| REQ-02 |  | 보통 |  |\n\n## 범위 밖\n- \n"};
+  if (kind === "db") return {fm: {version: "v0.1", status: "초안", related: ""},
+    body: "## 관계도\n```mermaid\nerDiagram\n  ORDERS ||--o{ PAYMENTS : has\n```\n\n## 테이블: orders\n| 컬럼 | 타입 | 제약 | 설명 |\n|---|---|---|---|\n| id | BIGINT | PK |  |\n|  |  |  |  |\n\n## 바뀐 기록\n- " + docToday() + " · 무엇을 · 관련 REQ · 마이그레이션 버전\n"};
+  return {fm: {status: "초안", related: ""}, body: "\n"};
+}
+function docParse(text) {
+  const m = String(text).match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/), fm = {};
+  if (m) m[1].split(/\r?\n/).forEach(l => { const i = l.indexOf(":"); if (i > 0) fm[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
+  return {fm, body: m ? text.slice(m[0].length) : String(text)};
+}
+const docSerialize = (fm, body) => "---\n" + Object.keys(fm).map(k => `${k}: ${String(fm[k] == null ? "" : fm[k]).replace(/\r?\n/g, " ")}`).join("\n") + "\n---\n" + String(body).replace(/^\n+/, "");
+const docChip = st => !st ? "" : `<span class="chip ${/확정|완료/.test(st) ? "green" : /진행/.test(st) ? "amber" : /검토/.test(st) ? "blue" : ""}">${esc(st)}</span>`;
+const docLeave = () => !(DOC.edit && DOC.dirty) || confirm("저장하지 않은 내용이 있어요. 버리고 넘어갈까요?");
+window.addEventListener("beforeunload", e => { if (DOC.edit && DOC.dirty) { e.preventDefault(); e.returnValue = ""; } });
+function docInit() {
+  const sel = $("docDir"), cur = DOC.dir || localStorage.getItem("docDir") || localStorage.getItem("prDir") || ((S && S.projects || [])[0] || {}).path || "";
+  const list = (S && S.projects || []).map(p => p.path); if (cur && !list.includes(cur)) list.unshift(cur);
+  sel.innerHTML = list.map(p => `<option value="${esc(p)}">${esc(((S && S.projects || []).find(x => x.path === p) || {}).name || p.split(/[\\/]/).pop())}</option>`).join("") || `<option value="">프로젝트 없음 · 폴더를 골라 주세요</option>`;
+  sel.value = cur;
+  if (!cur) { $("docList").innerHTML = `<div class="dc-none">📁로 프로젝트 폴더를 골라 주세요</div>`; $("docMain").innerHTML = ""; return; }
+  if (cur !== DOC.dir || !DOC.list.length) docLoad(cur); else { docRenderList(); docRender(); }
+}
+function docSwitch(dir) { if (!docLeave()) { $("docDir").value = DOC.dir; return; } DOC.cur = null; DOC.edit = DOC.dirty = false; docLoad(dir); }
+async function docPick(btn) {
+  btn.disabled = true;
+  try { const r = await api("/api/pick-folder", {}); if (r.code !== 0) toast("⚠️ 폴더 고르기", r.output); else if (r.path && docLeave()) { localStorage.setItem("docDir", r.path); DOC.dir = ""; DOC.cur = null; DOC.edit = DOC.dirty = false; docInit(); } }
+  catch (e) { toast("⚠️ 폴더 고르기", e.message); } finally { btn.disabled = false; }
+}
+async function docLoad(dir) {
+  DOC.dir = dir; localStorage.setItem("docDir", dir);
+  $("docList").innerHTML = `<div class="dc-none">불러오는 중…</div>`;
+  try {
+    const r = await api("/api/docs/list", {dir});
+    if (r.code !== 0) { $("docList").innerHTML = `<div class="dc-none">${esc(r.output)}</div>`; return; }
+    DOC.list = r.docs || [];
+    $("docStat").textContent = `문서 ${DOC.list.length}개 · docs/ 폴더에 저장, 커밋은 직접 해요`;
+    docRenderList(); docRender();
+  } catch (e) { $("docList").innerHTML = `<div class="dc-none">불러오지 못했어요: ${esc(e.message)}</div>`; }
+}
+function docRenderList() {
+  const cur = DOC.cur && DOC.cur.path;
+  $("docList").innerHTML = DOC_KINDS.map(K => { const items = DOC.list.filter(d => d.kind === K.k);
+    return `<div class="dc-g"><span>${K.name}</span><span>${items.length}</span></div>` + (items.map(d =>
+      `<button class="dc-it ${d.path === cur ? "on" : ""}" onclick="docOpen(${jsq(d.path)})">${esc(d.title)}<small>${esc([d.date ? d.date.slice(0, 10) : d.version, d.status].filter(Boolean).join(" · ") || ago(d.modified))}</small></button>`).join("")
+      || `<div class="dc-none">아직 없어요</div>`); }).join("");
+}
+async function docOpen(path) {
+  if (!docLeave()) return;
+  try {
+    const r = await api("/api/docs/read", {dir: DOC.dir, path});
+    if (r.code !== 0) { toast("⚠️ 문서 열기", r.output); return; }
+    const p = docParse(r.text);
+    DOC.cur = {path, kind: path.split("/")[0], modified: r.modified, fm: p.fm, body: p.body}; DOC.edit = DOC.dirty = false;
+    docRenderList(); docRender();
+  } catch (e) { toast("⚠️ 문서 열기", e.message); }
+}
+function docNew() {
+  if (!DOC.dir) { toast("⚠️ 새 문서", "프로젝트 폴더를 먼저 골라 주세요"); return; }
+  modal(`<b style="font-size:18px">새 문서</b><div class="sub">양식을 고르면 칸이 채워진 채로 열려요</div>
+    <div class="dc-tpl">${DOC_KINDS.map(K => `<button onclick="docStart('${K.k}')"><b>${K.name}</b><span class="mut">${K.desc}</span></button>`).join("")}</div>`);
+}
+function docStart(kind) {
+  $("modal").style.display = "none"; if (!docLeave()) return;
+  const t = docTpl(kind); DOC.cur = {path: "", kind, modified: 0, fm: Object.assign({type: kind, title: ""}, t.fm), body: t.body};
+  DOC.edit = true; DOC.dirty = false; docRenderList(); docRender(); $("docTitle").focus();
+}
+function docEdit(on) { if (!on && !docLeave()) return; DOC.edit = on; DOC.dirty = false; if (!on && !DOC.cur.path) DOC.cur = null; docRender(); }
+function docRelated(v) {
+  return String(v || "").split(",").map(x => x.trim()).filter(Boolean).map(x => {
+    const d = DOC.list.find(y => y.title === x || y.path === x || y.path === x.replace(/^docs\//, ""));
+    return d ? `<button class="dc-link" onclick="docOpen(${jsq(d.path)})">${esc(d.title)}</button>` : `<span>${esc(x)}</span> `; }).join("");
+}
+function docRender() {
+  const el = $("docMain"), c = DOC.cur;
+  if (!c) { el.innerHTML = `<div class="empty" style="margin-top:40px">${DOC.list.length ? "왼쪽에서 문서를 고르거나 " : ""}<b>+ 새 문서</b>로 회의록·요구사항·DB 설계를 양식에 맞춰 써 보세요.<br><span class="mut">프로젝트의 docs/ 폴더에 마크다운으로 저장돼서 git으로 팀과 공유되고, AI 도구도 읽어요.</span></div>`; return; }
+  const K = docKind(c.kind), props = DOC_PROPS[c.kind] || DOC_PROPS.etc, where = c.path ? "docs/" + c.path : "저장 전";
+  if (!DOC.edit) {
+    el.innerHTML = `<div class="dc-crumb">${esc(K.name)} · ${esc(where)}</div><div class="dc-title">${esc(c.fm.title || "제목 없음")}</div>
+      <div class="dc-props">${props.map(([k, n]) => `<span>${n}</span><span>${k === "status" ? docChip(c.fm[k]) || "-" : k === "related" ? docRelated(c.fm[k]) || "-" : esc(c.fm[k] || "-")}</span>`).join("")}</div>
+      <div class="dc-hr"></div>${mdToHtml(c.body)}
+      <div class="dc-acts"><span class="mut">마지막 수정 ${esc(ago(c.modified))}</span><button onclick="docEdit(true)">편집</button></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="dc-crumb">${esc(K.name)} · ${esc(where)}</div>
+    <input id="docTitle" class="dc-title" placeholder="제목" value="${esc(c.fm.title || "")}" aria-label="제목" oninput="DOC.dirty=true">
+    <div class="dc-props">${props.map(([k, n]) => `<span>${n}</span>` + (k === "status"
+      ? `<select data-k="status" aria-label="${n}" onchange="DOC.dirty=true">${DOC_STATUS.concat(DOC_STATUS.includes(c.fm.status) || !c.fm.status ? [] : [c.fm.status]).map(s => `<option ${s === c.fm.status ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`
+      : `<input data-k="${k}" aria-label="${n}" value="${esc(c.fm[k] || "")}" placeholder="${k === "related" ? "문서 제목을 쉼표로 (예: 결제 개편 요구사항)" : k === "attendees" ? "이름을 쉼표로" : ""}" oninput="DOC.dirty=true">`)).join("")}</div>
+    <textarea id="docBody" class="dc-body" aria-label="본문" spellcheck="false" oninput="DOC.dirty=true">${esc(c.body)}</textarea>
+    <div class="dc-acts"><span class="mut" id="docMsg">마크다운으로 써요 · 표는 | 칸 |, 체크박스는 - [ ]</span><button onclick="docEdit(false)">취소</button><button class="primary" onclick="docSave(this)">저장</button></div>`;
+}
+async function docSave(btn) {
+  const c = DOC.cur, title = $("docTitle").value.trim();
+  if (!title) { $("docMsg").textContent = "제목을 적어 주세요"; $("docTitle").focus(); return; }
+  const fm = Object.assign({}, c.fm, {type: c.kind, title});
+  document.querySelectorAll("#docMain [data-k]").forEach(x => { fm[x.dataset.k] = x.value.trim(); });
+  const body = $("docBody").value, text = docSerialize(fm, body);
+  btn.disabled = true;
+  try {
+    const r = await api("/api/docs/save", {dir: DOC.dir, path: c.path, kind: c.kind, title, text, base: String(c.modified || 0)});
+    if (r.code !== 0) { $("docMsg").textContent = r.output; return; }
+    DOC.cur = {path: r.path, kind: c.kind, modified: r.modified, fm, body: docParse(text).body}; DOC.edit = DOC.dirty = false;
+    toast("📝 문서 저장", `docs/${r.path} · 커밋은 하지 않았어요`);
+    await docLoad(DOC.dir);
+  } catch (e) { $("docMsg").textContent = e.message; } finally { btn.disabled = false; }
 }
 
 /* ---- 워크스페이스: 세션 카드(대화 + 실행 로그 + 승인)와 업무 설정 창 ----

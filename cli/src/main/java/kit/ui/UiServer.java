@@ -268,6 +268,10 @@ public final class UiServer {
                 json(ex, 200, projectApi(path.substring("/api/project-".length()), form));
                 return;
             }
+            if (path.startsWith("/api/docs/")) {   // 문서 화면: 프로젝트 docs/ 의 회의록·요구사항·DB 설계 목록, 읽기, 저장 (커밋은 안 함)
+                json(ex, 200, docsApi(path.substring("/api/docs/".length()), form));
+                return;
+            }
             if (path.startsWith("/api/ws/")) {
                 json(ex, 200, workspaceApi(path.substring("/api/ws/".length()), form));
                 return;
@@ -753,6 +757,42 @@ public final class UiServer {
         }
         res.put("code", 1);
         res.put("output", "없는 기능이에요: " + op);
+        return res;
+    }
+
+    private Map<String, Object> docsApi(String op, Map<String, String> form) {
+        Map<String, Object> res = new LinkedHashMap<String, Object>();
+        String dirArg = form.get("dir");
+        Path dir = dirArg == null || dirArg.trim().isEmpty() ? null : Paths.get(dirArg.trim()).toAbsolutePath().normalize();
+        if (dir == null || !Files.isDirectory(dir)) {
+            res.put("code", 1);
+            res.put("output", "프로젝트 폴더를 찾지 못했어요: " + (dirArg == null ? "" : dirArg));
+            return res;
+        }
+        DocsStore store = new DocsStore(dir);
+        try {
+            if ("list".equals(op)) {
+                res.put("docs", store.list());
+            } else if ("read".equals(op)) {
+                res.putAll(store.read(form.get("path")));
+            } else if ("save".equals(op)) {
+                long base = 0;
+                try {
+                    base = Long.parseLong(form.getOrDefault("base", "0"));
+                } catch (NumberFormatException ignored) {
+                    // 새 문서는 base 가 없다
+                }
+                res.putAll(store.save(form.get("path"), form.get("kind"), form.get("title"), form.get("text"), base));
+            } else {
+                res.put("code", 1);
+                res.put("output", "없는 기능이에요: " + op);
+                return res;
+            }
+            res.put("code", 0);
+        } catch (IllegalArgumentException | IllegalStateException | IOException e) {
+            res.put("code", 1);
+            res.put("output", e.getMessage());
+        }
         return res;
     }
 
