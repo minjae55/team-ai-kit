@@ -101,7 +101,7 @@ def run_case(case_path, case, args, codex):
             changed = ["실행 후 Git 저장소 상태를 읽을 수 없음"]
         answer, commands, completed, selected = read_trace(stdout, work, args.skill, skill_text)
         execution_ok = returncode == 0 and completed and bool(answer.strip())
-        checks = grade(case, answer, commands, workdir=work)["checks"] if execution_ok else []
+        checks = grade(case, answer, commands, workdir=work, judge=args.judge_fn)["checks"] if execution_ok else []
         checks += [
             {"name": "Codex 실행 완료", "ok": execution_ok,
              "detail": "" if execution_ok else stderr.strip()[-500:] or f"종료 코드 {returncode}"},
@@ -125,10 +125,18 @@ def main():
     parser.add_argument("--codex", default=cli_bin.cli("codex", "CODEX_BIN"))
     parser.add_argument("--model")
     parser.add_argument("--keep-installed", action="store_true", help="설치된 같은 이름 스킬을 끄지 않음")
+    parser.add_argument("--judge", action="store_true",
+                        help="답변을 보는 정확성 항목(any)을 AI가 뜻으로 판정 (run.py --judge와 같음, Claude 구독 사용량)")
+    parser.add_argument("--judge-model", default="haiku", help="AI 채점 모델 (기본 haiku)")
+    parser.add_argument("--claude", default=cli_bin.cli("claude", "CLAUDE_BIN"), help="AI 채점에 쓸 claude")
     parser.add_argument("--output", type=Path, help="답변과 명령을 포함한 JSON 결과 저장 경로")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9-]+", args.skill) or args.repeat < 1 or args.timeout < 1:
         parser.error("스킬 이름, 반복 횟수 또는 제한 시간이 올바르지 않습니다")
+    args.judge_fn = None
+    if args.judge:
+        from judge import Judge
+        args.judge_fn = Judge(model=args.judge_model, claude=args.claude)
     codex = shutil.which(args.codex)
     if not codex:
         parser.error("Codex CLI를 찾을 수 없습니다")
@@ -158,6 +166,8 @@ def main():
                     print(f"  {mark} {check['name']}  {check['detail']}".rstrip(), flush=True)
     passed = sum(result["passed"] for result in results)
     print(f"결과: {passed}회 통과, {len(results) - passed}회 실패")
+    if args.judge_fn:
+        print(f"AI 채점: 호출 {args.judge_fn.calls}번 · ${args.judge_fn.cost:.3f} (같은 답은 캐시)")
     if args.output:
         args.output.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n",
                                encoding="utf-8")
