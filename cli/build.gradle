@@ -54,5 +54,9 @@ tasks.register('fatJar', Jar) {
 
 test {
     useJUnitPlatform()
-    testLogging { events 'failed'; exceptionFormat 'full' }
+    // CI는 --quiet로 돌린다. 그 수준에서도 실패한 테스트 이름과 원인이 로그에 남게 한다
+    testLogging {
+        events 'failed'; exceptionFormat 'full'
+        quiet { events 'failed'; exceptionFormat 'full' }
+    }
 }
