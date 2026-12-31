@@ -499,11 +499,16 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .dbx-sql{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
 .dbx-sqlh{display:flex;align-items:center;gap:6px;margin-bottom:6px}.dbx-sqlh .grow{flex:1}.dbx-sqlh button{padding:5px 12px;border-radius:10px;font-size:13px}
 .dbx-sql pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px 14px;font:12.5px/1.6 ui-monospace,Consolas,monospace;overflow:auto;max-height:420px;margin:0 0 6px;white-space:pre}
+.dbx-mw{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px}.dbx-mw div{font-size:12.5px;padding:6px 10px;border-radius:8px;line-height:1.5}
+.dbx-mw b{margin-right:8px;font-size:11.5px}.dbx-mw .red{background:#fdecec;color:#b42318}.dbx-mw .amber{background:var(--amber-bg);color:var(--amber)}.dbx-mw .blue{background:#eef4ff;color:#3b5bdb}
+.dbx-link{border:0;background:none;padding:0;color:#3b5bdb;text-decoration:underline;font-size:inherit;cursor:pointer}
+.dbx-sql code{font-family:ui-monospace,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:5px}
 .dbx-notes{font-size:12px;color:var(--mut);font-weight:700;margin:8px 0 2px;padding-top:12px;border-top:1px solid var(--line2)}
 .dc-genbtn{border:1px solid #d8e2f7;background:#f5f8ff;color:#3b5bdb;border-radius:9px;padding:4px 10px;font-size:12.5px;font-weight:700;margin-right:6px}.dc-genbtn:hover{background:#eaf0ff}.dc-genbtn.on{background:#fff1f0;color:var(--red);border-color:#f5c2c0}
 .dc-gen{width:380px;max-width:80vw}.dc-gen b{display:block;margin-bottom:2px}
 .dc-gen-in{width:100%;box-sizing:border-box;min-height:110px;margin:10px 0 8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:13.5px;line-height:1.55;resize:vertical}
 .dc-gen-in:focus{outline:0;border-color:#b9cff5;box-shadow:0 0 0 3px #eaf2ff}
+.dc-gen-ref{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--sub)}.dc-gen-ref select{flex:1;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px}
 .dc-gen-f{display:flex;justify-content:space-between;align-items:center}.dc-gen-f button{padding:6px 14px;border-radius:10px}
 .dc-ed.dc-gening{opacity:.45;pointer-events:none;transition:opacity .2s}
 .dc-tpl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -2033,11 +2038,11 @@ function docNew() {
     <div class="dc-tpl">${DOC_KINDS.map(K => `<button onclick="docStart('${K.k}', $('docGenNew').value)"><b>${K.icon} ${K.name}</b><span class="mut">${K.desc}</span></button>`).join("")}</div>`);
   setTimeout(() => $("docGenNew") && $("docGenNew").focus(), 50);
 }
-async function docStart(kind, ask) {
+async function docStart(kind, ask, ref) {
   $("modal").style.display = "none"; if (!await docFlush()) return;
   const t = docTpl(kind); DOC.cur = {path: "", kind, modified: 0, fm: Object.assign({title: ""}, t.fm), body: t.body, schema: t.schema || null}; DBX.sel = 0; if (DOC.cur.schema) DOC.cur.base = JSON.parse(JSON.stringify(DOC.cur.schema));
   DOC.dirty = false; docRenderList(); docRender(); $("docTitle").focus();
-  if (ask && ask.trim()) docGen(ask.trim());
+  if (ask && ask.trim()) docGen(ask.trim(), ref);
 }
 function docSt(html) { const el = $("docSaveSt"); if (el) el.innerHTML = html; }
 function docTouch() { DOC.dirty = true; clearTimeout(DOC.timer); DOC.timer = setTimeout(docSave, 1000); docSt("편집 중…"); }
@@ -2197,7 +2202,7 @@ function docRender() {
   if (!c) { el.className = "card dc-doc"; el.innerHTML = `<div class="empty" style="margin-top:40px">${DOC.list.length ? "왼쪽에서 문서를 고르거나 " : ""}<b>+ 새 문서</b>로 회의록·요구사항·DB 설계를 써 보세요.<br><span class="mut">노션처럼 바로 꾸며 쓰고, 프로젝트의 docs/ 폴더에 마크다운으로 자동 저장돼요. git으로 팀과 공유되고 AI 도구도 읽어요.</span></div>`; return; }
   const K = docKind(c.kind), props = DOC_PROPS[c.kind] || DOC_PROPS.etc;
   el.className = "card dc-doc" + (c.fm.font === "serif" ? " f-serif" : c.fm.font === "mono" ? " f-mono" : "");
-  el.innerHTML = `<div class="dc-top"><span class="grow"></span><span class="dc-save" id="docSaveSt"></span><button class="dc-genbtn" id="docGenBtn" onclick="docGenAsk(this)" title="말로 적으면 이 양식에 맞춰 채워요">✨ 초안 생성</button><button class="dc-more" onclick="docMore(this)" aria-label="페이지 메뉴" title="글꼴·마크다운">⋯</button></div>
+  el.innerHTML = `<div class="dc-top"><span class="grow"></span><span class="dc-save" id="docSaveSt"></span>${c.kind === "requirements" ? `<button class="dc-genbtn" onclick="docReqToDb()" title="이 요구사항을 읽고 새 DB 설계 문서에 테이블 초안을 만들어요">🗄️ DB 설계 초안</button>` : ""}<button class="dc-genbtn" id="docGenBtn" onclick="docGenAsk(this)" title="말로 적으면 이 양식에 맞춰 채워요">✨ 초안 생성</button><button class="dc-more" onclick="docMore(this)" aria-label="페이지 메뉴" title="글꼴·마크다운">⋯</button></div>
     <div class="dc-page">
       ${c.fm.icon ? `<button class="dc-icon" onclick="docIconPick(this)" aria-label="아이콘 바꾸기">${esc(c.fm.icon)}</button>` : `<button class="dc-addicon" onclick="docIconPick(this)">☺ 아이콘 추가</button>`}
       <input id="docTitle" class="dc-title" placeholder="제목 없음" value="${esc(c.fm.title || "")}" aria-label="제목" oninput="docTouch()" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();docFocusStart()}">
@@ -2467,7 +2472,8 @@ function dbxSplit(body) {
 function dbxStringify(s) {
   const col = c => JSON.stringify(Object.fromEntries(Object.entries(c).filter(([k, v]) => v !== "" && v !== false && v !== undefined && v !== null)));
   return `{"dialect": ${JSON.stringify(s.dialect || "mysql")}, "tables": [\n` + s.tables.map(t =>
-    ` {"name": ${JSON.stringify(t.name)}, "comment": ${JSON.stringify(t.comment || "")}, "x": ${Math.round(t.x || 0)}, "y": ${Math.round(t.y || 0)}, "columns": [\n` + t.columns.map(c => "  " + col(c)).join(",\n") + "\n ]}").join(",\n") + "\n]}";
+    ` {"name": ${JSON.stringify(t.name)}, ${t.was ? `"was": ${JSON.stringify(t.was)}, ` : ""}"comment": ${JSON.stringify(t.comment || "")}, "x": ${Math.round(t.x || 0)}, "y": ${Math.round(t.y || 0)}, "columns": [\n` + t.columns.map(c => "  " + col(c)).join(",\n") + "\n ]}").join(",\n") + "\n]"
+    + (Array.isArray(s.applied) ? `,\n"applied": [\n` + s.applied.map(t => " " + JSON.stringify({name: t.name, comment: t.comment || "", columns: t.columns.map(c => Object.fromEntries(Object.entries(c).filter(([k, v]) => v !== "" && v !== false && v !== undefined && v !== null)))})).join(",\n") + "\n]" : "") + "}";
 }
 const dbxBlock = s => "```dbschema\n" + dbxStringify(s) + "\n```\n";
 const DBX = {sel: 0, sql: false, drag: null, h: +localStorage.getItem("dbxH") || 0};
@@ -2502,7 +2508,7 @@ function dbxRender() {
   DBX.sel = Math.min(DBX.sel, Math.max(0, s.tables.length - 1));
   box.innerHTML = `<div class="dbx-bar"><button class="primary" onclick="dbxAddTable()">+ 테이블</button>
       <span class="dbx-seg" role="radiogroup" aria-label="SQL 문법">${[["mysql", "MySQL"], ["postgresql", "PostgreSQL"]].map(([k, n]) => `<button role="radio" aria-checked="${s.dialect === k}" class="${s.dialect === k ? "on" : ""}" onclick="dbxDialect('${k}')">${n}</button>`).join("")}</span>
-      <span class="grow"></span><button onclick="dbxFull()" id="dbxFullBtn" title="크게 보기 (Esc로 닫기)">${box.classList.contains("full") ? "✕ 닫기" : "⛶ 크게 보기"}</button><button onclick="DBX.sql=!DBX.sql;dbxDraw()" id="dbxSqlBtn">${DBX.sql ? "SQL 닫기" : "SQL 보기"}</button></div>
+      <span class="grow"></span><button onclick="dbxAutoLayout()" title="참조 관계 순서로 테이블을 격자에 다시 놓아요">⊞ 자동 배치</button><button onclick="dbxFull()" id="dbxFullBtn" title="크게 보기 (Esc로 닫기)">${box.classList.contains("full") ? "✕ 닫기" : "⛶ 크게 보기"}</button><button onclick="DBX.sql=!DBX.sql;dbxDraw()" id="dbxSqlBtn">${DBX.sql ? "SQL 닫기" : "SQL 보기"}</button></div>
     <div class="dbx-erd" id="dbxErd" style="height:${DBX.h || 320}px"></div>
     <div id="dbxSql"></div>
     <div class="dbx-tabs" id="dbxTabs"></div>
@@ -2518,6 +2524,21 @@ function dbxFull(on) {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("dbx") && $("dbx").classList.contains("full")) dbxFull(false); });
 /* 사용자가 모서리를 끌어 바꾼 ERD 높이를 기억한다 */
 new ResizeObserver(() => { const e = $("dbxErd"); if (e && !$("dbx").classList.contains("full") && e.offsetHeight > 100) { DBX.h = e.offsetHeight; localStorage.setItem("dbxH", DBX.h); } }).observe(document.documentElement);
+/* 참조되는 테이블을 왼쪽·위에 두고, 참조 관계가 이어지는 테이블끼리 가깝게 격자로 놓는다 */
+function dbxAutoLayout() {
+  const s = dbxS(), byName = new Map(s.tables.map(t => [t.name, t])), depth = new Map();
+  const dep = (t, seen) => { if (depth.has(t.name)) return depth.get(t.name); if (seen.has(t.name)) return 0; seen.add(t.name);
+    const d = Math.max(0, ...t.columns.filter(c => c.fk).map(c => { const r = byName.get(c.fk.split(".")[0]); return r && r !== t ? dep(r, seen) + 1 : 0; })); depth.set(t.name, d); return d; };
+  s.tables.forEach(t => dep(t, new Set()));
+  const order = s.tables.slice().sort((a, b) => depth.get(a.name) - depth.get(b.name)), per = Math.max(3, Math.ceil(Math.sqrt(order.length * 1.6)));
+  let y = 30;
+  for (let i = 0; i < order.length; i += per) {
+    const row = order.slice(i, i + per);
+    row.forEach((t, k) => { t.x = 40 + k * (DBX_W + 60); t.y = y; });
+    y += Math.max(...row.map(dbxH)) + 50;
+  }
+  dbxDraw(); docTouch();
+}
 function dbxDialect(k) { dbxS().dialect = k; dbxRender(); docTouch(); }
 
 /* ---- 테이블·컬럼 편집 ---- */
@@ -2558,7 +2579,8 @@ function dbxTable() {
 function dbxCol(i, k, v) {
   const t = dbxS().tables[DBX.sel], c = t.columns[i];
   if (k === "name" && v && t.columns.some((x, j) => j !== i && x.name === v)) toast("⚠️ 컬럼", `${t.name}에 ${v} 컬럼이 이미 있어요`);
-  if (k === "name") { const old = c.name; dbxS().tables.forEach(x => x.columns.forEach(y => { if (y.fk === t.name + "." + old) y.fk = t.name + "." + v; })); }
+  if (k === "name") { const old = c.name; dbxS().tables.forEach(x => x.columns.forEach(y => { if (y.fk === t.name + "." + old) y.fk = t.name + "." + v; }));
+    const at = dbxApplied(t); if (!c.was && old && at && at.columns.some(x => x.name === old)) c.was = old; if (c.was === v) delete c.was; }
   c[k] = v;
   if (k === "pk" && v) c.nn = true;
   if (k === "ai" && v) { c.pk = c.pk || !t.columns.some(x => x.pk); c.nn = true; }
@@ -2570,6 +2592,7 @@ function dbxRename(v) {
   v = v.trim(); const s = dbxS(), t = s.tables[DBX.sel]; if (!v || v === t.name) { dbxDraw(); return; }
   if (s.tables.some(x => x !== t && x.name === v)) { toast("⚠️ 테이블", v + " 테이블이 이미 있어요"); dbxDraw(); return; }
   s.tables.forEach(x => x.columns.forEach(c => { if (c.fk && c.fk.startsWith(t.name + ".")) c.fk = v + c.fk.slice(t.name.length); }));
+  if (!t.was && (s.applied || []).some(x => x.name === t.name)) t.was = t.name; if (t.was === v) delete t.was;
   t.name = v; dbxChanged();
 }
 function dbxAddCol(focus) {
@@ -2616,7 +2639,7 @@ function dbxErd() {
   const W = Math.max(700, ...s.tables.map(t => (t.x || 0) + DBX_W + 40)), H = Math.max(260, ...s.tables.map(t => (t.y || 0) + dbxH(t) + 40));
   const boxes = s.tables.map((t, i) => `<g class="tb${i === DBX.sel ? " on" : ""}" data-i="${i}" transform="translate(${t.x || 0},${t.y || 0})" role="button" tabindex="0" aria-label="${esc(t.name)} 테이블 (끌어서 옮기기)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();DBX.sel=${i};dbxDraw()}">
       <rect class="box" width="${DBX_W}" height="${dbxH(t)}" rx="8"/><rect class="head" width="${DBX_W}" height="${DBX_HEAD}" rx="8"/><rect class="head" y="${DBX_HEAD - 8}" width="${DBX_W}" height="8"/>
-      <text x="10" y="20" class="tn">${esc(t.name || "(이름 없음)")}</text>${t.comment ? `<text x="${DBX_W - 10}" y="20" class="tc" text-anchor="end">${esc(t.comment.slice(0, 12))}</text>` : ""}
+      <text x="10" y="20" class="tn">${esc(t.name || "(이름 없음)")}</text>${t.comment && (t.name || "").length < 18 ? `<text x="${DBX_W - 10}" y="20" class="tc" text-anchor="end">${esc(t.comment.slice(0, Math.max(4, 16 - (t.name || "").length)))}</text>` : ""}<title>${esc(t.name + (t.comment ? " · " + t.comment : ""))}</title>
       ${t.columns.map((c, k) => `<text x="10" y="${DBX_HEAD + k * DBX_ROW + 15}" class="cn">${c.pk ? "🔑 " : c.fk ? "🔗 " : ""}${esc(c.name || "-")}</text><text x="${DBX_W - 10}" y="${DBX_HEAD + k * DBX_ROW + 15}" class="ct" text-anchor="end">${esc(dbxTypeText(c, s.dialect))}${c.nn && !c.pk ? " NN" : ""}</text>`).join("")}
     </g>`).join("");
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="ERD: 테이블 ${s.tables.length}개"><g id="dbxLines">${dbxLines(s)}</g>${boxes}</svg>`;
@@ -2649,36 +2672,117 @@ function dbxDefault(v, d) {
   if (/^'.*'$/.test(u)) return u;
   return "'" + u.replace(/'/g, "''") + "'";
 }
+const dbxQ = d => n => d === "mysql" ? "`" + String(n).replace(/`/g, "``") + "`" : '"' + String(n).replace(/"/g, '""') + '"';
+const dbxStr = v => "'" + String(v).replace(/'/g, "''") + "'";
+function dbxColDef(c, d, alter) {
+  const q = dbxQ(d); let l = q(c.name) + " " + dbxTypeText(c, d);
+  if (c.ai && d === "postgresql") l += " GENERATED BY DEFAULT AS IDENTITY";
+  if (c.nn || c.pk) l += " NOT NULL"; else if (alter && d === "mysql") l += " NULL";   // MODIFY는 빠진 속성을 기본값으로 되돌리므로 NULL 허용도 적는다
+  if (c.def) l += " DEFAULT " + dbxDefault(c.def, d);
+  if (c.ai && d === "mysql") l += " AUTO_INCREMENT";
+  if (c.comment && d === "mysql") l += " COMMENT " + dbxStr(c.comment);
+  return l;
+}
+const dbxFkName = (t, c) => "fk_" + t + "_" + c, dbxUkName = (t, c) => "uk_" + t + "_" + c;
+function dbxAddFk(tn, c, d) {
+  const q = dbxQ(d), [rt, rc] = c.fk.split("."), out = [`ALTER TABLE ${q(tn)} ADD CONSTRAINT ${q(dbxFkName(tn, c.name))} FOREIGN KEY (${q(c.name)}) REFERENCES ${q(rt)} (${q(rc)});`];
+  if (d === "postgresql") out.push(`CREATE INDEX ${q("idx_" + tn + "_" + c.name)} ON ${q(tn)} (${q(c.name)});`);
+  return out;
+}
+/* 표 하나의 CREATE TABLE (FK는 따로 돌려줘서 모든 표를 만든 뒤 붙인다) */
+function dbxCreate(t, d) {
+  const q = dbxQ(d), cols = t.columns.filter(c => c.name), lines = cols.map(c => "  " + dbxColDef(c, d)), out = [];
+  const pk = cols.filter(c => c.pk); if (pk.length) lines.push(`  PRIMARY KEY (${pk.map(c => q(c.name)).join(", ")})`);
+  cols.filter(c => c.uq && !(c.pk && pk.length === 1)).forEach(c => lines.push(d === "mysql" ? `  UNIQUE KEY ${q(dbxUkName(t.name, c.name))} (${q(c.name)})` : `  CONSTRAINT ${q(dbxUkName(t.name, c.name))} UNIQUE (${q(c.name)})`));
+  out.push(`CREATE TABLE ${q(t.name)} (\n${lines.join(",\n")}\n)${d === "mysql" ? ` ENGINE=InnoDB DEFAULT CHARSET=utf8mb4${t.comment ? " COMMENT=" + dbxStr(t.comment) : ""}` : ""};`);
+  if (d === "postgresql") {
+    if (t.comment) out.push(`COMMENT ON TABLE ${q(t.name)} IS ${dbxStr(t.comment)};`);
+    cols.filter(c => c.comment).forEach(c => out.push(`COMMENT ON COLUMN ${q(t.name)}.${q(c.name)} IS ${dbxStr(c.comment)};`));
+  }
+  return {sql: out, fks: cols.filter(c => c.fk && c.fk.includes(".")).flatMap(c => dbxAddFk(t.name, c, d))};
+}
 function dbxSql(s) {
-  const d = s.dialect === "postgresql" ? "postgresql" : "mysql", q = n => d === "mysql" ? "`" + String(n).replace(/`/g, "``") + "`" : '"' + String(n).replace(/"/g, '""') + '"';
-  const str = v => "'" + String(v).replace(/'/g, "''") + "'", out = [], tail = [];
+  const d = s.dialect === "postgresql" ? "postgresql" : "mysql", out = [], tail = [];
   out.push(`-- ${d === "mysql" ? "MySQL 8" : "PostgreSQL"} · 팀 AI 키트 문서에서 만든 SQL · 실행 전에 확인하세요`);
-  s.tables.filter(t => t.name).forEach(t => {
-    const cols = t.columns.filter(c => c.name), lines = [];
-    cols.forEach(c => {
-      let l = "  " + q(c.name) + " " + dbxTypeText(c, d);
-      if (c.ai && d === "postgresql") l += " GENERATED BY DEFAULT AS IDENTITY";
-      if (c.nn || c.pk) l += " NOT NULL";
-      if (c.def) l += " DEFAULT " + dbxDefault(c.def, d);
-      if (c.ai && d === "mysql") l += " AUTO_INCREMENT";
-      if (c.comment && d === "mysql") l += " COMMENT " + str(c.comment);
-      lines.push(l);
-    });
-    const pk = cols.filter(c => c.pk); if (pk.length) lines.push(`  PRIMARY KEY (${pk.map(c => q(c.name)).join(", ")})`);
-    cols.filter(c => c.uq && !(c.pk && pk.length === 1)).forEach(c => lines.push(d === "mysql" ? `  UNIQUE KEY ${q("uk_" + t.name + "_" + c.name)} (${q(c.name)})` : `  CONSTRAINT ${q("uk_" + t.name + "_" + c.name)} UNIQUE (${q(c.name)})`));
-    out.push(`\nCREATE TABLE ${q(t.name)} (\n${lines.join(",\n")}\n)${d === "mysql" ? ` ENGINE=InnoDB DEFAULT CHARSET=utf8mb4${t.comment ? " COMMENT=" + str(t.comment) : ""}` : ""};`);
-    if (d === "postgresql") {
-      if (t.comment) out.push(`COMMENT ON TABLE ${q(t.name)} IS ${str(t.comment)};`);
-      cols.filter(c => c.comment).forEach(c => out.push(`COMMENT ON COLUMN ${q(t.name)}.${q(c.name)} IS ${str(c.comment)};`));
-    }
-    cols.filter(c => c.fk && c.fk.includes(".")).forEach(c => {
-      const [rt, rc] = c.fk.split(".");
-      tail.push(`ALTER TABLE ${q(t.name)} ADD CONSTRAINT ${q("fk_" + t.name + "_" + c.name)} FOREIGN KEY (${q(c.name)}) REFERENCES ${q(rt)} (${q(rc)});`);
-      if (d === "postgresql") tail.push(`CREATE INDEX ${q("idx_" + t.name + "_" + c.name)} ON ${q(t.name)} (${q(c.name)});`);
-    });
-  });
+  s.tables.filter(t => t.name).forEach(t => { const r = dbxCreate(t, d); out.push("", ...r.sql); tail.push(...r.fks); });
   if (tail.length) out.push("\n-- 외래 키" + (d === "postgresql" ? "와 외래 키 인덱스 (PostgreSQL은 FK 인덱스를 자동으로 만들지 않아요)" : ""), ...tail);
   return out.join("\n") + "\n";
+}
+
+/* ---- 마이그레이션: 마지막으로 마이그레이션한 설계(applied)와 지금 설계의 차이를 ALTER 로 만든다 ---- */
+function dbxApplied(t) { const s = dbxS(); return (s && s.applied || []).find(x => x.name === (t.was || t.name)); }
+function dbxSnapshot(s) { return s.tables.filter(t => t.name).map(t => ({name: t.name, comment: t.comment || "", columns: t.columns.filter(c => c.name).map(c => { const o = Object.assign({}, c); delete o.was; return o; })})); }
+const dbxLen = c => { const n = parseInt(String(c.len || "").split(",")[0], 10); return isNaN(n) ? 0 : n; };
+function dbxMigrate(s) {
+  const d = s.dialect === "postgresql" ? "postgresql" : "mysql", q = dbxQ(d), A = new Map((s.applied || []).map(t => [t.name, t])), used = new Set();
+  const pre = [], main = [], create = [], fks = [], drops = [], warn = [], what = [];
+  const W = (lvl, text) => warn.push({lvl, text});
+  s.tables.filter(t => t.name).forEach(t => {
+    const on = t.was || t.name, o = A.get(on), T = q(t.name);
+    if (!o) { const r = dbxCreate(t, d); create.push(...r.sql); fks.push(...r.fks); what.push("create_" + t.name); return; }
+    used.add(on);
+    if (on !== t.name) { main.push(d === "mysql" ? `RENAME TABLE ${q(on)} TO ${T};` : `ALTER TABLE ${q(on)} RENAME TO ${T};`); what.push("rename_" + on + "_to_" + t.name); W("주의", `${on} → ${t.name}: 테이블 이름을 바꿔요. 이 테이블을 쓰는 코드·쿼리도 함께 바꿔야 해요`); }
+    const oc = new Map(o.columns.map(c => [c.name, c])), seen = new Set();
+    t.columns.filter(c => c.name).forEach(c => {
+      const cn = c.was || c.name, x = oc.get(cn), C = q(c.name), L = `${t.name}.${c.name}`;
+      if (!x) {
+        main.push(`ALTER TABLE ${T} ADD COLUMN ${dbxColDef(c, d, true)};`); what.push(t.name + "_add_" + c.name);
+        if (d === "postgresql" && c.comment) main.push(`COMMENT ON COLUMN ${T}.${C} IS ${dbxStr(c.comment)};`);
+        if ((c.nn || c.pk) && !c.def && !c.ai) W("실패 가능", `${L}: NOT NULL인데 기본값이 없어요. 테이블에 행이 있으면 실패해요. 기본값을 넣거나 NULL 허용으로 추가한 뒤 값을 채우고 NOT NULL로 바꾸세요`);
+        if (c.uq) main.push(d === "mysql" ? `ALTER TABLE ${T} ADD UNIQUE KEY ${q(dbxUkName(t.name, c.name))} (${C});` : `ALTER TABLE ${T} ADD CONSTRAINT ${q(dbxUkName(t.name, c.name))} UNIQUE (${C});`);
+        if (c.fk) fks.push(...dbxAddFk(t.name, c, d));
+        return;
+      }
+      seen.add(cn);
+      if (cn !== c.name) { main.push(`ALTER TABLE ${T} RENAME COLUMN ${q(cn)} TO ${C};`); what.push(t.name + "_rename_" + cn); W("주의", `${t.name}.${cn} → ${c.name}: 컬럼 이름을 바꿔요 (데이터는 그대로). 이 컬럼을 쓰는 코드도 함께 바꿔야 해요`); }
+      const typeChanged = dbxTypeText(c, d) !== dbxTypeText(x, d), nnC = !!(c.nn || c.pk) !== !!(x.nn || x.pk), defC = (c.def || "") !== (x.def || ""), comC = (c.comment || "") !== (x.comment || ""), aiC = !!c.ai !== !!x.ai;
+      if (typeChanged) W(c.type === x.type && dbxLen(c) < dbxLen(x) || c.type !== x.type ? "실패 가능" : "주의",
+        c.type === x.type && dbxLen(c) < dbxLen(x) ? `${L}: 길이를 줄여요 (${x.len} → ${c.len}). 더 긴 값이 있으면 잘리거나 실패해요. 먼저 최대 길이를 확인하세요` : `${L}: 타입이 ${dbxTypeText(x, d)} → ${dbxTypeText(c, d)}로 바뀌어요. 기존 값이 새 타입으로 바뀌는지 먼저 확인하세요`);
+      if (nnC && (c.nn || c.pk)) W("실패 가능", `${L}: NOT NULL로 바꿔요. NULL인 행이 있으면 실패해요. 먼저 값을 채우세요`);
+      if (aiC) W("직접 확인", `${L}: 자동 증가 설정이 바뀌어요. ${d === "postgresql" ? "IDENTITY 추가·삭제는 직접 작성해야 해요" : "MODIFY 로 바꾸지만 PK·인덱스가 있는지 확인하세요"}`);
+      if (typeChanged || nnC || defC || comC || aiC) {
+        what.push(t.name + "_modify_" + c.name);
+        if (d === "mysql") main.push(`ALTER TABLE ${T} MODIFY COLUMN ${dbxColDef(c, d, true)};`);
+        else {
+          if (typeChanged) main.push(`ALTER TABLE ${T} ALTER COLUMN ${C} TYPE ${dbxTypeText(c, d)};`);
+          if (nnC) main.push(`ALTER TABLE ${T} ALTER COLUMN ${C} ${c.nn || c.pk ? "SET" : "DROP"} NOT NULL;`);
+          if (defC) main.push(c.def ? `ALTER TABLE ${T} ALTER COLUMN ${C} SET DEFAULT ${dbxDefault(c.def, d)};` : `ALTER TABLE ${T} ALTER COLUMN ${C} DROP DEFAULT;`);
+          if (comC) main.push(`COMMENT ON COLUMN ${T}.${C} IS ${c.comment ? dbxStr(c.comment) : "NULL"};`);
+        }
+      }
+      if (!!c.uq !== !!x.uq) {
+        const U = q(dbxUkName(t.name, c.name)); what.push(t.name + (c.uq ? "_unique_" : "_drop_unique_") + c.name);
+        main.push(c.uq ? (d === "mysql" ? `ALTER TABLE ${T} ADD UNIQUE KEY ${U} (${C});` : `ALTER TABLE ${T} ADD CONSTRAINT ${U} UNIQUE (${C});`) : (d === "mysql" ? `ALTER TABLE ${T} DROP INDEX ${U};` : `ALTER TABLE ${T} DROP CONSTRAINT ${U};`));
+        if (c.uq) W("실패 가능", `${L}: UNIQUE를 걸어요. 이미 같은 값이 두 번 이상 있으면 실패해요`);
+      }
+      if ((c.fk || "") !== (x.fk || "")) {
+        if (x.fk) pre.push(d === "mysql" ? `ALTER TABLE ${q(on)} DROP FOREIGN KEY ${q(dbxFkName(on, cn))};` : `ALTER TABLE ${q(on)} DROP CONSTRAINT ${q(dbxFkName(on, cn))};`);
+        if (c.fk) { fks.push(...dbxAddFk(t.name, c, d)); W("실패 가능", `${L}: 외래 키를 걸어요. ${c.fk}에 없는 값이 있으면 실패해요`); }
+        what.push(t.name + "_fk_" + c.name);
+      }
+    });
+    o.columns.filter(x => !seen.has(x.name) && !t.columns.some(c => (c.was || c.name) === x.name)).forEach(x => {
+      if (x.fk) pre.push(d === "mysql" ? `ALTER TABLE ${q(on)} DROP FOREIGN KEY ${q(dbxFkName(on, x.name))};` : `ALTER TABLE ${q(on)} DROP CONSTRAINT ${q(dbxFkName(on, x.name))};`);
+      main.push(`ALTER TABLE ${T} DROP COLUMN ${q(x.name)};`); what.push(t.name + "_drop_" + x.name);
+      W("데이터 삭제", `${t.name}.${x.name}: 컬럼을 지워요. 그 데이터는 되돌릴 수 없어요. 이름을 바꾼 거라면 표에서 이름만 고치세요 (그러면 RENAME으로 나와요)`);
+    });
+    const newPk = t.columns.filter(c => c.name && c.pk).map(c => c.was || c.name).join(","), oldPk = o.columns.filter(c => c.pk).map(c => c.name).join(",");
+    if (newPk !== oldPk) {
+      const P = t.columns.filter(c => c.name && c.pk).map(c => q(c.name)).join(", ");
+      main.push(d === "mysql" ? `ALTER TABLE ${T} DROP PRIMARY KEY${P ? `, ADD PRIMARY KEY (${P})` : ""};` : `ALTER TABLE ${T} DROP CONSTRAINT ${q(on + "_pkey")};` + (P ? `\nALTER TABLE ${T} ADD PRIMARY KEY (${P});` : ""));
+      W("직접 확인", `${t.name}: 기본 키가 바뀌어요. 이 키를 참조하는 외래 키가 있으면 먼저 풀어야 해요${d === "postgresql" ? ` (PK 이름이 ${on}_pkey 가 아니면 고쳐 주세요)` : ""}`);
+      what.push(t.name + "_pk");
+    }
+    if ((t.comment || "") !== (o.comment || "")) { main.push(d === "mysql" ? `ALTER TABLE ${T} COMMENT = ${dbxStr(t.comment || "")};` : `COMMENT ON TABLE ${T} IS ${t.comment ? dbxStr(t.comment) : "NULL"};`); what.push(t.name + "_comment"); }
+  });
+  A.forEach((o, n) => { if (used.has(n)) return; drops.push(`DROP TABLE ${q(n)};`); what.push("drop_" + n);
+    W("데이터 삭제", `${n}: 테이블을 지워요. 그 데이터는 되돌릴 수 없어요. 다른 테이블이 참조하고 있으면 실패해요`); });
+  const body = [...pre, ...main, ...create, ...fks, ...drops];
+  const order = {"데이터 삭제": 0, "실패 가능": 1, "직접 확인": 2, "주의": 3}; warn.sort((a, b) => order[a.lvl] - order[b.lvl]);
+  const head = [`-- ${d === "mysql" ? "MySQL 8" : "PostgreSQL"} 마이그레이션 · 팀 AI 키트 문서에서 만든 변경분 · DB에 실행하기 전에 확인하세요`]
+    .concat(warn.map(w => `-- ⚠️ [${w.lvl}] ${w.text}`));
+  const desc = what.length ? what.slice(0, 2).join("_and_") + (what.length > 2 ? "_etc" : "") : "";
+  return {sql: body.length ? head.join("\n") + "\n\n" + body.join("\n") + "\n" : "", warn, desc, count: body.length, first: !Array.isArray(s.applied)};
 }
 function dbxWarnings(s) {
   const w = [];
@@ -2696,10 +2800,40 @@ function dbxWarnings(s) {
 function dbxWarn() { const el = $("dbxWarn"); if (!el) return; const w = dbxWarnings(dbxS()); el.innerHTML = w.length ? `<b>확인할 것 ${w.length}</b><ul>${w.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; }
 function dbxSqlPanel() {
   const el = $("dbxSql"); if (!el) return; if (!DBX.sql) { el.innerHTML = ""; return; }
-  const s = dbxS(), sql = dbxSql(s);
-  el.innerHTML = `<div class="dbx-sql"><div class="dbx-sqlh"><b>${s.dialect === "postgresql" ? "PostgreSQL" : "MySQL"} CREATE TABLE</b><span class="grow"></span>
-      <button onclick="navigator.clipboard.writeText(dbxSql(dbxS())).then(()=>{this.textContent='복사됨 ✓'})">복사</button><button onclick="dbxSaveSql(this)" title="문서 옆에 .sql 파일로 저장해요 (같은 이름이 있으면 덮어써요)">.sql 파일로 저장</button></div>
-    <pre>${esc(sql)}</pre><div class="mut">DB에 직접 실행하지 않아요. 확인한 뒤 DB 도구나 마이그레이션(Flyway 등)에 넣어 실행하세요.</div></div>`;
+  const s = dbxS(), m = dbxMigrate(s), name = s.dialect === "postgresql" ? "PostgreSQL" : "MySQL";
+  if (!DBX.view) DBX.view = m.first ? "create" : "alter";
+  const tabs = `<span class="dbx-seg">${[["alter", `변경분 ALTER${m.count ? " " + m.count : ""}`], ["create", "전체 CREATE"]].map(([k, n]) => `<button class="${DBX.view === k ? "on" : ""}" onclick="DBX.view='${k}';dbxSqlPanel()">${n}</button>`).join("")}</span>`;
+  if (DBX.view === "create") {
+    el.innerHTML = `<div class="dbx-sql"><div class="dbx-sqlh">${tabs}<span class="grow"></span>
+        <button onclick="navigator.clipboard.writeText(dbxSql(dbxS())).then(()=>{this.textContent='복사됨 ✓'})">복사</button><button onclick="dbxSaveSql(this)" title="문서 옆에 .sql 파일로 저장해요 (같은 이름이 있으면 덮어써요)">.sql 파일로 저장</button></div>
+      <div class="mut" style="margin:2px 0 6px">${name} · 테이블을 처음부터 만드는 SQL이에요. 이미 테이블이 있는 DB에는 <b>변경분 ALTER</b>를 쓰세요</div>
+      <pre>${esc(dbxSql(s))}</pre><div class="mut">DB에 직접 실행하지 않아요. 확인한 뒤 DB 도구나 마이그레이션(Flyway 등)에 넣어 실행하세요.</div></div>`;
+    return;
+  }
+  const lv = {"데이터 삭제": "red", "실패 가능": "amber", "직접 확인": "amber", "주의": "blue"};
+  el.innerHTML = `<div class="dbx-sql"><div class="dbx-sqlh">${tabs}<span class="grow"></span>
+      ${m.count ? `<button onclick="navigator.clipboard.writeText(dbxMigrate(dbxS()).sql).then(()=>{this.textContent='복사됨 ✓'})">복사</button><button class="primary" onclick="dbxSaveMig(this)">마이그레이션 파일로 저장</button>` : ""}</div>
+    <div class="mut" style="margin:2px 0 6px">${m.first ? "아직 마이그레이션을 만든 적이 없어서 모든 테이블을 새로 만드는 SQL이 나와요. DB에 이미 이 테이블들이 있으면 " : "마지막 마이그레이션 뒤로 바꾼 것만 모았어요 · "}<button class="dbx-link" onclick="dbxMarkApplied()">지금 설계를 DB와 같은 상태로 표시</button></div>
+    ${m.warn.length ? `<div class="dbx-mw">${m.warn.map(w => `<div class="${lv[w.lvl]}"><b>${esc(w.lvl)}</b>${esc(w.text)}</div>`).join("")}</div>` : ""}
+    ${m.count ? `<pre>${esc(m.sql)}</pre><div class="mut" id="dbxMigTo">DB에 직접 실행하지 않아요. 파일로 저장하면 이 설계가 다음 비교의 기준이 돼요.</div>` : `<div class="dbx-none" style="padding:24px">마지막 마이그레이션 뒤로 바뀐 게 없어요</div>`}</div>`;
+  if (m.count) api("/api/docs/migration-info", {dir: DOC.dir, desc: m.desc}).then(r => { const t = $("dbxMigTo"); if (t && r.code === 0) t.innerHTML = `저장 위치: <code>${esc(r.dir)}/${esc(r.name)}</code>${r.flyway ? " (프로젝트의 Flyway 폴더)" : " (Flyway 폴더를 못 찾아 문서 옆에 둬요)"} · DB에 직접 실행하지 않아요`; }).catch(() => {});
+}
+/* 저장하거나 DB에 반영했다고 표시하면 지금 설계가 다음 비교의 기준이 되고, 이름 바꾼 표시(was)는 지운다 */
+function dbxSetApplied() { const s = dbxS(); s.applied = dbxSnapshot(s); s.tables.forEach(t => { delete t.was; t.columns.forEach(c => delete c.was); }); DBX.view = "alter"; dbxChanged(); }
+function dbxMarkApplied() {
+  if (!confirm("지금 설계를 'DB에 이미 반영된 상태'로 표시할까요? 다음부터는 여기서 바꾼 것만 ALTER로 나와요 (파일은 만들지 않아요)")) return;
+  dbxSetApplied(); toast("🗄️ 기준 맞춤", "지금 설계를 DB와 같은 상태로 표시했어요");
+}
+async function dbxSaveMig(btn) {
+  const c = DOC.cur, m = dbxMigrate(dbxS()); if (!m.count) return;
+  if (!c.path) { await docSave(); if (!c.path) { toast("⚠️ 마이그레이션", "제목을 먼저 써 주세요"); return; } }
+  if (m.warn.some(w => w.lvl === "데이터 삭제") && !confirm("데이터를 지우는 변경이 들어 있어요. 그래도 파일로 저장할까요? (DB에 실행하지는 않아요)")) return;
+  btn.disabled = true;
+  try {
+    const r = await api("/api/docs/migration", {dir: DOC.dir, desc: m.desc, text: m.sql});
+    if (r.code !== 0) { toast("⚠️ 마이그레이션", r.output); return; }
+    dbxSetApplied(); toast("🗄️ 마이그레이션 저장", `${r.path} · DB에는 실행하지 않았어요. 커밋은 직접 해요`);
+  } catch (e) { toast("⚠️ 마이그레이션", e.message); } finally { btn.disabled = false; }
 }
 async function dbxSaveSql(btn) {
   const c = DOC.cur; if (!c.path) { await docSave(); if (!c.path) { toast("⚠️ SQL 저장", "제목을 먼저 써 주세요"); return; } }
@@ -2716,18 +2850,34 @@ function docGenAsk(btn) {
   if (DOCGEN.id) { api("/api/chat/stop", {id: DOCGEN.id}); return; }
   const rc = btn.getBoundingClientRect();
   docPop(`<div class="dc-gen"><b>✨ 초안 생성</b><div class="mut">${esc(docKind(DOC.cur.kind).name)} 양식에 맞춰 채워요. 회의 메모를 그대로 붙여 넣어도 돼요</div>
-    <textarea id="docGenIn" class="dc-gen-in" maxlength="6000" placeholder="무엇을 쓸지 말로 적어 주세요" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();docGenGo()}"></textarea>
+    ${DOC.cur.kind === "db" ? docGenRefSelect() : ""}
+    <textarea id="docGenIn" class="dc-gen-in" maxlength="6000" placeholder="${DOC.cur.kind === "db" ? "요구사항 문서를 골랐으면 비워 둬도 돼요. 더할 말이 있으면 적어 주세요" : "무엇을 쓸지 말로 적어 주세요"}" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();docGenGo()}"></textarea>
     <div class="dc-gen-f"><span class="mut">${docGenFilled() ? "지금 본문을 바꿔요 · " : ""}Ctrl+Enter</span><button class="primary" onclick="docGenGo()">만들기</button></div></div>`, rc.right - 400, rc.bottom + 6);
   setTimeout(() => $("docGenIn") && $("docGenIn").focus(), 30);
 }
-function docGenGo() { const v = ($("docGenIn") || {}).value || ""; if (!v.trim()) return; docPopClose(); docGen(v.trim()); }
+function docGenGo() {
+  const v = (($("docGenIn") || {}).value || "").trim(), ref = ($("docGenRef") || {}).value || "";
+  if (!v && !ref) return; docPopClose(); docGen(v || "이 요구사항에 필요한 테이블을 설계해 줘", ref);
+}
+/* DB 설계 초안의 근거로 쓸 요구사항 문서 (관련에 걸린 요구사항이 있으면 그걸 먼저 고른다) */
+function docGenRefSelect() {
+  const reqs = DOC.list.filter(d => d.kind === "requirements"); if (!reqs.length) return "";
+  const rel = $("docRel") ? docSplit(docRelVal()) : [], pick = (reqs.find(d => rel.includes(d.title)) || {}).path || "";
+  return `<label class="dc-gen-ref">참고할 요구사항 <select id="docGenRef"><option value="">없음</option>${reqs.map(d => `<option value="${esc(d.path)}" ${d.path === pick ? "selected" : ""}>📋 ${esc(d.title)}</option>`).join("")}</select></label>`;
+}
+/* 요구사항 문서에서 바로 DB 설계 초안 만들기: 새 DB 설계 문서를 열고 그 요구사항을 읽게 한다 */
+async function docReqToDb() {
+  const c = DOC.cur; if (!c || c.kind !== "requirements") return;
+  if (!c.path) { await docSave(); if (!c.path) { toast("⚠️ DB 설계 초안", "요구사항 문서를 먼저 저장해 주세요 (제목)"); return; } }
+  await docStart("db", "이 요구사항에 필요한 테이블을 설계해 줘", c.path);
+}
 /* 양식 그대로인지: 사람이 쓴 게 있으면 바꾸기 전에 묻는다 */
 function docGenFilled() {
   const c = DOC.cur; if (!c) return false; docCollect();
   const t = docTpl(c.kind), norm = x => String(x || "").replace(/\s+/g, "").replace(/\d{4}-\d\d-\d\d/g, "");
   return norm(c.body) !== norm(t.body) || (c.schema && JSON.stringify(c.schema.tables.map(x => x.name)) !== JSON.stringify((t.schema || dbxEmpty()).tables.map(x => x.name)));
 }
-function docGenPrompt(kind, ask) {
+function docGenPrompt(kind, ask, ref) {
   const K = docKind(kind), t = docTpl(kind), members = docMembers().join(", ");
   const sample = docSerialize(kind, Object.assign({title: "제목"}, t.fm), (t.schema ? dbxBlock(t.schema) + "\n" : "") + t.body).replace(/\n?$/, "\n");
   const rules = [
@@ -2743,14 +2893,15 @@ function docGenPrompt(kind, ask) {
   return `팀 문서 양식으로 '${K.name}' 문서 초안을 써 줘. 파일을 만들거나 고치지 말고 답변으로만 줘.
 오늘: ${docToday()}${members ? "\n팀원: " + members : ""}
 [요청]
-${ask}
+${ask}${ref ? `
+[참고 문서] 프로젝트의 docs/${ref} 파일을 먼저 읽고 그 내용을 근거로 쓴다. ${kind === "db" ? "요구사항마다 필요한 테이블·컬럼을 뽑고, 테이블·컬럼 설명(comment)에 근거 요구사항 ID(예: REQ-03)를 붙인다. 요구사항에 없는 테이블은 만들지 않는다" : "그 문서에 없는 내용은 지어내지 않는다"}` : ""}
 [규칙]
 ${rules.map(x => "- " + x).join("\n")}
 [출력 형식] <<<DOC 줄과 DOC>>> 줄 사이에 아래 형식 그대로 쓰고, 앞뒤에 다른 말은 쓰지 마.
 <<<DOC
 ${sample}DOC>>>`;
 }
-async function docGen(ask) {
+async function docGen(ask, ref) {
   const c = DOC.cur; if (!c || DOCGEN.id) return;
   if (docGenFilled() && !confirm("지금 쓴 본문을 초안으로 바꿀까요? (자동 저장 전이면 되돌릴 수 없어요)")) return;
   const btn = $("docGenBtn"), ed = $("docEd");
@@ -2758,7 +2909,7 @@ async function docGen(ask) {
   const busy = on => { const b = $("docGenBtn"); if (b) { b.textContent = on ? "■ 멈추기 · " + mmss() : "✨ 초안 생성"; b.classList.toggle("on", on); } const e = $("docEd"); if (e) e.classList.toggle("dc-gening", on);
     docSt(on ? `초안 만드는 중… ${mmss()} 지남 · 보통 1분 안팎, 길면 몇 분 걸려요` : ""); };
   let r;
-  try { r = await api("/api/chat/send", {dir: DOC.dir, message: docGenPrompt(c.kind, ask), mode: "read", session: "", model: localStorage.getItem("docGenModel") || "claude-sonnet-5-6"}); }
+  try { r = await api("/api/chat/send", {dir: DOC.dir, message: docGenPrompt(c.kind, ask, ref), mode: "read", session: "", model: localStorage.getItem("docGenModel") || "claude-sonnet-5-6"}); }
   catch (e) { toast("⚠️ 초안 생성", e.message); return; }
   if (r.code !== 0) { toast("⚠️ 초안 생성", r.output); return; }
   DOCGEN.id = r.id; busy(true);
@@ -2773,7 +2924,7 @@ async function docGen(ask) {
   if (DOC.cur !== c) return;   // 기다리는 동안 다른 문서로 옮겼다
   const out = docGenParse(c.kind, result || text);
   if (!out) { toast("⚠️ 초안 생성", err || "양식대로 된 답을 받지 못했어요. 한 번 더 눌러 보세요"); return; }
-  docGenApply(c, out); toast("✨ 초안 생성", "채웠어요. 고칠 곳을 확인해 주세요");
+  docGenApply(c, out, ref); toast("✨ 초안 생성", "채웠어요. 고칠 곳을 확인해 주세요");
 }
 function docGenParse(kind, text) {
   const m = String(text || "").match(/<<<DOC[ \t]*\r?\n([\s\S]*?)\r?\n?DOC>>>/); if (!m) return null;
@@ -2783,13 +2934,15 @@ function docGenParse(kind, text) {
     schema.tables.forEach((t, i) => { t.name = String(t.name || ""); t.columns = Array.isArray(t.columns) ? t.columns : []; if (typeof t.x !== "number") t.x = 40 + (i % 3) * 270; if (typeof t.y !== "number") t.y = 30 + Math.floor(i / 3) * 230; }); }
   return {fm: p.fm, body, schema};
 }
-function docGenApply(c, out) {
+function docGenApply(c, out, ref) {
   const keys = (DOC_PROPS[c.kind] || DOC_PROPS.etc).map(x => x[0]);
   if (out.fm.title && !($("docTitle").value || "").trim()) c.fm.title = out.fm.title;
   else c.fm.title = ($("docTitle").value || "").trim() || out.fm.title || "";
   keys.forEach(k => { if (out.fm[k] !== undefined && k !== "related") c.fm[k] = k === "status" && !DOC_STATUS.includes(out.fm[k]) ? c.fm[k] : out.fm[k]; });
   c.body = out.body;
-  if (out.schema) { c.schema = out.schema; if (!c.path) c.base = JSON.parse(JSON.stringify(out.schema)); DBX.sel = 0; }
+  const refDoc = ref && DOC.list.find(d => d.path === ref);   // 근거 문서는 관련 칸에 걸어 둔다
+  if (refDoc) { const rel = String(c.fm.related || "").split(",").map(x => x.trim()).filter(Boolean); if (!rel.includes(refDoc.title)) rel.push(refDoc.title); c.fm.related = rel.join(", "); }
+  if (out.schema) { if (c.schema && Array.isArray(c.schema.applied)) out.schema.applied = c.schema.applied; c.schema = out.schema; if (!c.path) c.base = JSON.parse(JSON.stringify(out.schema)); DBX.sel = 0; }
   DOC.raw = false; docRender(); docTouch();
 }
 

@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -125,6 +126,88 @@ public final class DocsStore {
         m.put("path", rel);
         m.put("modified", Files.getLastModifiedTime(f).toMillis());
         return m;
+    }
+
+    private static final Pattern FLYWAY = Pattern.compile("[Vv](\\d+)(?:[._]\\d+)*__.+\\.sql");
+    private static final java.util.Set<String> SKIP = new java.util.HashSet<String>(java.util.Arrays.asList(
+            ".git", "node_modules", "build", "target", "out", "dist", ".gradle", ".idea", "bin", ".claude", "docs"));
+
+    /** 마이그레이션을 둘 곳: 프로젝트의 Flyway 폴더(…/db/migration, src/main/resources 아래 우선), 없으면 docs/db/migrations */
+    Path migrationDir() throws IOException {
+        Path project = docs.getParent();
+        List<Path> found = new ArrayList<Path>();
+        findMigration(project, 0, found);
+        for (Path p : found) {
+            if (p.toString().replace('\\', '/').contains("src/main/resources/")) {
+                return p;
+            }
+        }
+        return found.isEmpty() ? docs.resolve("db").resolve("migrations") : found.get(0);
+    }
+
+    private static void findMigration(Path dir, int depth, List<Path> found) throws IOException {
+        if (depth > 7 || found.size() > 5) {
+            return;
+        }
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir)) {
+            for (Path p : ds) {
+                String n = p.getFileName().toString();
+                if (!Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS) || SKIP.contains(n)) {
+                    continue;
+                }
+                if ("migration".equals(n) && "db".equals(String.valueOf(p.getParent().getFileName()))) {
+                    found.add(p);
+                } else {
+                    findMigration(p, depth + 1, found);
+                }
+            }
+        } catch (java.nio.file.AccessDeniedException ignored) {
+            // 읽을 수 없는 폴더는 건너뛴다
+        }
+    }
+
+    /** 다음 마이그레이션 파일 이름과 위치 (저장 전에 화면에 보여 준다) */
+    public Map<String, Object> migrationInfo(String desc) throws IOException {
+        Path dir = migrationDir();
+        int max = 0;
+        if (Files.isDirectory(dir)) {
+            try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir)) {
+                for (Path p : ds) {
+                    Matcher m = FLYWAY.matcher(p.getFileName().toString());
+                    if (m.matches()) {
+                        max = Math.max(max, Integer.parseInt(m.group(1)));
+                    }
+                }
+            }
+        }
+        String d = desc == null ? "" : desc.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+        if (d.length() > 50) {
+            d = d.substring(0, 50).replaceAll("_+$", "");
+        }
+        String name = "V" + (max + 1) + "__" + (d.isEmpty() ? "schema_change" : d) + ".sql";
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("dir", docs.getParent().relativize(dir).toString().replace('\\', '/'));
+        m.put("name", name);
+        m.put("flyway", !dir.startsWith(docs));
+        return m;
+    }
+
+    /** 설계 차이로 만든 ALTER SQL 을 다음 버전 마이그레이션 파일로 새로 만든다 (있는 파일은 덮어쓰지 않음, DB에는 실행하지 않음) */
+    public Map<String, Object> saveMigration(String desc, String text) throws IOException {
+        byte[] bytes = (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
+        if (bytes.length == 0 || bytes.length > MAX_BYTES) {
+            throw new IllegalArgumentException("마이그레이션 SQL이 비었거나 너무 커요");
+        }
+        Map<String, Object> info = migrationInfo(desc);
+        Path dir = docs.getParent().resolve((String) info.get("dir")).normalize();
+        if (!dir.startsWith(docs.getParent())) {
+            throw new IllegalArgumentException("프로젝트 밖에는 저장하지 않아요");
+        }
+        Files.createDirectories(dir);
+        Path out = dir.resolve((String) info.get("name"));
+        Files.write(out, bytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        info.put("path", info.get("dir") + "/" + info.get("name"));
+        return info;
     }
 
     /** DB 설계 문서에서 만든 CREATE TABLE 을 문서 옆 &lt;이름&gt;.&lt;문법&gt;.sql 로 저장한다 (같은 이름이면 덮어씀) */

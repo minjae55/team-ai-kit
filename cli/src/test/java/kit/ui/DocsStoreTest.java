@@ -117,4 +117,28 @@ class DocsStoreTest {
         assertThrows(IllegalArgumentException.class, () -> s.saveSql(meeting, "mysql", "x"));
         assertThrows(IllegalArgumentException.class, () -> s.saveSql("db/../../x.md", "mysql", "x"));
     }
+
+    @Test
+    void 마이그레이션은_Flyway_폴더에_다음_번호로_새로_만든다() throws Exception {
+        DocsStore s = new DocsStore(tmp);
+        Path fw = tmp.resolve("src/main/resources/db/migration");
+        Files.createDirectories(fw);
+        Files.write(fw.resolve("V1__init.sql"), "x".getBytes(StandardCharsets.UTF_8));
+        Files.write(fw.resolve("V2_1__add_index.sql"), "x".getBytes(StandardCharsets.UTF_8));
+        Files.createDirectories(tmp.resolve("build/resources/main/db/migration"));   // 빌드 결과 폴더는 무시
+        Map<String, Object> r = s.saveMigration("Orders memo 추가!", "ALTER TABLE orders ADD COLUMN memo TEXT;");
+        assertEquals("src/main/resources/db/migration/V3__orders_memo.sql", r.get("path"));
+        assertEquals(true, r.get("flyway"));
+        assertEquals("V4__schema_change.sql", s.migrationInfo("한글만").get("name"));
+        assertEquals("ALTER TABLE orders ADD COLUMN memo TEXT;", new String(Files.readAllBytes(fw.resolve("V3__orders_memo.sql")), StandardCharsets.UTF_8));
+        assertThrows(IllegalArgumentException.class, () -> s.saveMigration("x", ""));
+    }
+
+    @Test
+    void Flyway_폴더가_없으면_docs_db_migrations에_V1부터() throws Exception {
+        DocsStore s = new DocsStore(tmp);
+        assertEquals("docs/db/migrations/V1__users.sql", s.saveMigration("users", "CREATE TABLE users (id INT);").get("path"));
+        assertEquals(false, s.migrationInfo("a").get("flyway"));
+        assertEquals("V2__a.sql", s.migrationInfo("a").get("name"));
+    }
 }

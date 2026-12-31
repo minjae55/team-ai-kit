@@ -834,6 +834,10 @@ public final class UiServer {
                 res.put("docs", store.list());
             } else if ("read".equals(op)) {
                 res.putAll(store.read(form.get("path")));
+            } else if ("migration-info".equals(op)) {
+                res.putAll(store.migrationInfo(form.get("desc")));
+            } else if ("migration".equals(op)) {
+                res.putAll(store.saveMigration(form.get("desc"), form.get("text")));
             } else if ("sql".equals(op)) {
                 res.putAll(store.saveSql(form.get("path"), form.get("dialect"), form.get("text")));
             } else if ("save".equals(op)) {
