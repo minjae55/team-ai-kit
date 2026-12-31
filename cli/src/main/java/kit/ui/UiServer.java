@@ -120,6 +120,14 @@ public final class UiServer {
                 send(ex, 403, "application/json", "{\"error\":\"token\"}");
                 return;
             }
+            if ("/api/docs/file".equals(path) && "GET".equals(ex.getRequestMethod())) {   // 문서 본문의 이미지·영상 (토큰이 필요해 화면이 받아서 보여 준다)
+                docsFile(ex);
+                return;
+            }
+            if ("/api/docs/upload".equals(path) && "POST".equals(ex.getRequestMethod())) {   // 본문에 넣을 이미지·영상: 요청 본문이 파일 그대로
+                json(ex, 200, docsUpload(ex));
+                return;
+            }
             if ("/api/state".equals(path) && "GET".equals(ex.getRequestMethod())) {
                 json(ex, 200, new UiData(env).state());
                 return;
@@ -758,6 +766,57 @@ public final class UiServer {
         res.put("code", 1);
         res.put("output", "없는 기능이에요: " + op);
         return res;
+    }
+
+    private static Path docsDir(String dirArg) {
+        Path dir = dirArg == null || dirArg.trim().isEmpty() ? null : Paths.get(dirArg.trim()).toAbsolutePath().normalize();
+        return dir != null && Files.isDirectory(dir) ? dir : null;
+    }
+
+    private static Map<String, String> query(HttpExchange ex) throws IOException {
+        String q = ex.getRequestURI().getRawQuery();
+        return parse(q == null ? "" : q);
+    }
+
+    private Map<String, Object> docsUpload(HttpExchange ex) throws IOException {
+        Map<String, String> q = query(ex);
+        Map<String, Object> res = new LinkedHashMap<String, Object>();
+        Path dir = docsDir(q.get("dir"));
+        if (dir == null) {
+            res.put("code", 1);
+            res.put("output", "프로젝트 폴더를 찾지 못했어요");
+            return res;
+        }
+        try (InputStream in = ex.getRequestBody()) {
+            res.putAll(new DocsStore(dir).saveAsset(q.get("name"), in));
+            res.put("code", 0);
+        } catch (IllegalArgumentException e) {
+            res.put("code", 1);
+            res.put("output", e.getMessage());
+        }
+        return res;
+    }
+
+    private void docsFile(HttpExchange ex) throws IOException {
+        Map<String, String> q = query(ex);
+        Path dir = docsDir(q.get("dir"));
+        Path f;
+        try {
+            f = dir == null ? null : new DocsStore(dir).asset(q.get("path"));
+        } catch (IllegalArgumentException e) {
+            f = null;
+        }
+        if (f == null) {
+            send(ex, 404, "text/plain", "not found");
+            return;
+        }
+        ex.getResponseHeaders().set("Content-Type", DocsStore.mime(f));
+        ex.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        ex.getResponseHeaders().set("Cache-Control", "no-store");
+        ex.sendResponseHeaders(200, Files.size(f));
+        try (OutputStream out = ex.getResponseBody()) {
+            Files.copy(f, out);
+        }
     }
 
     private Map<String, Object> docsApi(String op, Map<String, String> form) {

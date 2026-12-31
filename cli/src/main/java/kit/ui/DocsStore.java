@@ -1,6 +1,8 @@
 package kit.ui;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -8,11 +10,14 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -25,6 +30,10 @@ public final class DocsStore {
     public static final List<String> KINDS = Collections.unmodifiableList(Arrays.asList("meetings", "requirements", "db", "etc"));
     private static final Pattern REL = Pattern.compile("(meetings|requirements|db|etc)/[^/\\\\]+\\.md");
     private static final int MAX_BYTES = 1024 * 1024;
+    private static final String MEDIA_EXT = "png|jpe?g|gif|webp|mp4|webm|mov";
+    private static final Pattern ASSET = Pattern.compile("assets/[^/\\\\]+\\.(" + MEDIA_EXT + ")", Pattern.CASE_INSENSITIVE);
+    /** git 저장소에 함께 올라가므로 GitHub 경고선(50MB) 아래로 막는다 */
+    public static final long MAX_ASSET = 50L * 1024 * 1024;
 
     private final Path docs;
 
@@ -51,6 +60,7 @@ public final class DocsStore {
                     m.put("kind", kind);
                     m.put("path", kind + "/" + name);
                     m.put("title", nz(fm.get("title"), name.substring(0, name.length() - 3)));
+                    m.put("icon", nz(fm.get("icon"), ""));
                     m.put("status", nz(fm.get("status"), ""));
                     m.put("date", nz(fm.get("date"), ""));
                     m.put("version", nz(fm.get("version"), ""));
@@ -115,6 +125,84 @@ public final class DocsStore {
         m.put("path", rel);
         m.put("modified", Files.getLastModifiedTime(f).toMillis());
         return m;
+    }
+
+    /** 본문에 넣을 이미지·영상을 docs/assets/ 에 저장한다. 이름은 시각-원래이름이라 겹치지 않는다 */
+    public Map<String, Object> saveAsset(String name, InputStream in) throws IOException {
+        String n = name == null ? "" : name.replace('\\', '/');
+        n = n.substring(n.lastIndexOf('/') + 1);
+        int dot = n.lastIndexOf('.');
+        String ext = dot < 0 ? "" : n.substring(dot + 1).toLowerCase(Locale.ROOT);
+        if (!ext.matches(MEDIA_EXT)) {
+            throw new IllegalArgumentException("이미지(png·jpg·gif·webp)와 영상(mp4·webm·mov)만 넣을 수 있어요");
+        }
+        String stem = slug(dot < 0 ? n : n.substring(0, dot));
+        String base = "assets/" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + "-" + (stem.isEmpty() ? "file" : stem);
+        String rel = base + "." + ext;
+        for (int i = 2; Files.exists(assetPath(rel), LinkOption.NOFOLLOW_LINKS); i++) {
+            rel = base + "-" + i + "." + ext;
+        }
+        Path f = assetPath(rel);
+        Files.createDirectories(f.getParent());
+        Path tmp = Files.createTempFile(f.getParent(), ".upload-", ".part");
+        long total = 0;
+        try {
+            byte[] buf = new byte[65536];
+            try (OutputStream out = Files.newOutputStream(tmp)) {
+                for (int r; (r = in.read(buf)) > 0; ) {
+                    total += r;
+                    if (total > MAX_ASSET) {
+                        throw new IllegalArgumentException("파일이 너무 커요 (50MB 이하). 큰 영상은 링크로 걸어 주세요");
+                    }
+                    out.write(buf, 0, r);
+                }
+            }
+            if (total == 0) {
+                throw new IllegalArgumentException("빈 파일이에요");
+            }
+            Files.move(tmp, f);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("path", rel);
+        m.put("size", total);
+        return m;
+    }
+
+    /** 저장된 첨부 파일. docs/assets/ 바로 아래의 이미지·영상만 준다 */
+    public Path asset(String rel) throws IOException {
+        Path f = assetPath(rel);
+        if (!Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalArgumentException("첨부 파일을 찾지 못했어요: " + rel);
+        }
+        return f;
+    }
+
+    static String mime(Path f) {
+        String n = f.getFileName().toString().toLowerCase(Locale.ROOT);
+        String ext = n.substring(n.lastIndexOf('.') + 1);
+        switch (ext) {
+            case "png": return "image/png";
+            case "jpg": case "jpeg": return "image/jpeg";
+            case "gif": return "image/gif";
+            case "webp": return "image/webp";
+            case "mp4": return "video/mp4";
+            case "webm": return "video/webm";
+            case "mov": return "video/quicktime";
+            default: return "application/octet-stream";
+        }
+    }
+
+    private Path assetPath(String rel) throws IOException {
+        if (rel == null || !ASSET.matcher(rel).matches() || rel.contains("..")) {
+            throw new IllegalArgumentException("첨부 경로가 올바르지 않아요: " + rel);
+        }
+        Path f = docs.resolve(rel).normalize();
+        if (!f.startsWith(docs) || Files.isSymbolicLink(docs) || Files.isSymbolicLink(f.getParent())) {
+            throw new IllegalArgumentException("첨부 경로가 올바르지 않아요: " + rel);
+        }
+        return f;
     }
 
     /** docs/&lt;종류&gt;/&lt;이름&gt;.md 만 허용한다. 하위 폴더·.. ·다른 확장자·링크로 docs 밖을 가리키는 경로는 막는다 */

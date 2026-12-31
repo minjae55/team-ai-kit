@@ -3,6 +3,7 @@ package kit.ui;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,7 +36,7 @@ class DocsStoreTest {
     void 목록은_속성_줄에서_제목과_상태를_읽고_없으면_파일_이름을_쓴다() throws Exception {
         Files.createDirectories(tmp.resolve("docs/requirements"));
         Files.createDirectories(tmp.resolve("docs/db/old"));
-        Files.write(tmp.resolve("docs/requirements/결제.md"), "---\ntitle: 결제 개편 요구사항\nstatus: 검토 중\nversion: v1.2\n---\n".getBytes(StandardCharsets.UTF_8));
+        Files.write(tmp.resolve("docs/requirements/결제.md"), "---\ntitle: 결제 개편 요구사항\nicon: 📋\nstatus: 검토 중\nversion: v1.2\n---\n".getBytes(StandardCharsets.UTF_8));
         Files.write(tmp.resolve("docs/db/주문.md"), "# 그냥 마크다운\n".getBytes(StandardCharsets.UTF_8));
         Files.write(tmp.resolve("docs/db/old/숨김.md"), "x".getBytes(StandardCharsets.UTF_8));
         Files.write(tmp.resolve("docs/project-map.md"), "x".getBytes(StandardCharsets.UTF_8));
@@ -45,6 +46,7 @@ class DocsStoreTest {
         assertEquals("결제 개편 요구사항", req.get("title"));
         assertEquals("검토 중", req.get("status"));
         assertEquals("v1.2", req.get("version"));
+        assertEquals("📋", req.get("icon"));
         assertEquals("주문", list.stream().filter(m -> "db".equals(m.get("kind"))).findFirst().get().get("title"));
     }
 
@@ -72,5 +74,35 @@ class DocsStoreTest {
         assertThrows(IllegalArgumentException.class, () -> s.save("", "../x", "t", "x", 0));
         assertFalse(Files.exists(tmp.resolve("x")));
         assertTrue(DocsStore.slug("../../etc/passwd").indexOf('/') < 0);
+    }
+
+    @Test
+    void 첨부는_docs_assets에_시각_이름으로_저장하고_이미지_영상만_받는다() throws Exception {
+        DocsStore s = new DocsStore(tmp);
+        Map<String, Object> a = s.saveAsset("C:\\Users\\me\\화면 캡처.PNG", new ByteArrayInputStream(new byte[]{1, 2, 3}));
+        String rel = (String) a.get("path");
+        assertTrue(rel.matches("assets/\\d{8}-\\d{6}-화면-캡처\\.png"), rel);
+        assertEquals(3L, a.get("size"));
+        assertEquals(3, Files.size(s.asset(rel)));
+        assertEquals("image/png", DocsStore.mime(s.asset(rel)));
+        Map<String, Object> b = s.saveAsset("화면 캡처.png", new ByteArrayInputStream(new byte[]{4}));
+        assertFalse(rel.equals(b.get("path")));
+        assertThrows(IllegalArgumentException.class, () -> s.saveAsset("x.svg", new ByteArrayInputStream(new byte[]{1})));
+        assertThrows(IllegalArgumentException.class, () -> s.saveAsset("x.exe", new ByteArrayInputStream(new byte[]{1})));
+        assertThrows(IllegalArgumentException.class, () -> s.saveAsset("empty.mp4", new ByteArrayInputStream(new byte[0])));
+        try (java.util.stream.Stream<Path> left = Files.list(tmp.resolve("docs/assets"))) {
+            assertEquals(2, left.count());   // 실패한 업로드의 임시 파일이 남지 않는다
+        }
+    }
+
+    @Test
+    void 첨부_경로는_docs_assets_바로_아래_이미지_영상만() throws Exception {
+        Files.write(tmp.resolve("secret.png"), new byte[]{1});
+        Files.createDirectories(tmp.resolve("docs/meetings"));
+        Files.write(tmp.resolve("docs/meetings/a.md"), new byte[]{1});
+        DocsStore s = new DocsStore(tmp);
+        for (String bad : new String[]{"../secret.png", "assets/../../secret.png", "meetings/a.md", "assets/a/b.png", "assets/x.md", "secret.png"}) {
+            assertThrows(IllegalArgumentException.class, () -> s.asset(bad), bad);
+        }
     }
 }
