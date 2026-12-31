@@ -30,7 +30,8 @@ final class AgentEvents {
     /**
      * 권한 단계별 실행 명령. 지시는 표준 입력으로 넘긴다.
      * codex: read=read-only 샌드박스, edit·test=workspace-write(작업 폴더만 쓰기, 네트워크 막힘). 승인은 묻지 않음(never)
-     * gemini: read=plan(읽기만), edit=auto_edit(파일 수정만 자동 허용), test=auto_edit + 빌드·테스트 명령만 허용
+     * gemini: read=plan(읽기만), edit=auto_edit(파일 수정만 자동 허용), test=auto_edit + 빌드·테스트 명령만 허용, all=yolo
+     * codex all: 샌드박스 없이 (danger-full-access). 사람이 "모두 허용"을 고른 때만
      * -c 값은 따옴표 없이 쓴다: TOML로 못 읽으면 문자열로 쓰는 codex 규칙을 이용해 Windows 따옴표 처리를 피한다
      */
     static List<String> command(String tool, String exe, String mode, String sessionId) {
@@ -49,7 +50,7 @@ final class AgentEvents {
                 cmd.add("resume");
             }
             cmd.addAll(Arrays.asList("--json", "--skip-git-repo-check",
-                    "-c", "sandbox_mode=" + ("read".equals(mode) ? "read-only" : "workspace-write"),
+                    "-c", "sandbox_mode=" + ("read".equals(mode) ? "read-only" : "all".equals(mode) ? "danger-full-access" : "workspace-write"),
                     "-c", "approval_policy=never"));
             if (m) {
                 cmd.addAll(Arrays.asList("-c", "model=" + model));
@@ -59,7 +60,7 @@ final class AgentEvents {
             }
             cmd.add("-");
         } else if ("gemini".equals(tool)) {
-            cmd.addAll(Arrays.asList("-o", "stream-json", "--approval-mode", "read".equals(mode) ? "plan" : "auto_edit"));
+            cmd.addAll(Arrays.asList("-o", "stream-json", "--approval-mode", "read".equals(mode) ? "plan" : "all".equals(mode) ? "yolo" : "auto_edit"));
             if (m) {
                 cmd.addAll(Arrays.asList("-m", model));
             }

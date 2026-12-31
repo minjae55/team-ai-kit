@@ -158,6 +158,14 @@ public final class UiData {
         writeUiState(state);
     }
 
+    public List<String> linkedProjects() throws IOException {
+        List<String> out = new ArrayList<String>();
+        for (JsonNode n : uiState().path("linkedProjects")) {
+            out.add(n.asText(""));
+        }
+        return out;
+    }
+
     /** 화면 상태 (~/.kit/ui-state.json): 숨긴 후보, 고른 프로젝트 등 */
     private com.fasterxml.jackson.databind.node.ObjectNode uiState() throws IOException {
         Path f = env.kitDir().resolve("ui-state.json");

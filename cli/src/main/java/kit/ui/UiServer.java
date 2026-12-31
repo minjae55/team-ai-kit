@@ -40,10 +40,6 @@ public final class UiServer {
     private final String token;
     private HttpServer server;
     private volatile WorkspaceRunner workspace;
-    /** AI가 만든 HTML 미리보기 전용 서버. 화면과 포트(출처)가 달라 그 HTML의 스크립트가 화면 토큰·API에 닿지 못한다 */
-    private HttpServer preview;
-    private String previewKey;
-
     public UiServer(KitEnv env) {
         this(env, null);
     }
@@ -83,65 +79,9 @@ public final class UiServer {
         if (server != null) {
             server.stop(0);
         }
-        if (preview != null) {
-            preview.stop(0);
-        }
+        DevPreview.stopAll();
     }
 
-    private synchronized String previewBase() throws IOException {
-        if (preview == null) {
-            previewKey = newToken();
-            preview = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-            preview.createContext("/", this::previewHandle);
-            preview.setExecutor(Executors.newFixedThreadPool(2));
-            preview.start();
-        }
-        return "http://127.0.0.1:" + preview.getAddress().getPort() + "/p/" + previewKey + "/";
-    }
-
-    private static final Map<String, String> PREVIEW_TYPES = new java.util.HashMap<String, String>();
-    static {
-        String[][] t = {{"html", "text/html; charset=utf-8"}, {"htm", "text/html; charset=utf-8"}, {"css", "text/css; charset=utf-8"},
-                {"js", "text/javascript; charset=utf-8"}, {"svg", "image/svg+xml"}, {"png", "image/png"}, {"jpg", "image/jpeg"},
-                {"jpeg", "image/jpeg"}, {"gif", "image/gif"}, {"webp", "image/webp"}, {"json", "text/plain; charset=utf-8"},
-                {"md", "text/plain; charset=utf-8"}, {"markdown", "text/plain; charset=utf-8"}, {"txt", "text/plain; charset=utf-8"},
-                {"csv", "text/plain; charset=utf-8"}};
-        for (String[] x : t) {
-            PREVIEW_TYPES.put(x[0], x[1]);
-        }
-    }
-
-    /** GET /p/<key>/<세션 id>/<상대 경로>. 키가 맞고 WorkspaceRunner.previewFile 검사를 통과한 파일만, 샌드박스 CSP를 붙여 준다 */
-    private void previewHandle(HttpExchange ex) throws IOException {
-        try {
-            String host = ex.getRequestHeaders().getFirst("Host");
-            String[] parts = ex.getRequestURI().getPath().split("/", 5);
-            WorkspaceRunner w = workspace;
-            if (!"GET".equals(ex.getRequestMethod()) || host == null || !host.startsWith("127.0.0.1:") || w == null || parts.length < 5
-                    || !"p".equals(parts[1]) || !java.security.MessageDigest.isEqual(parts[2].getBytes(StandardCharsets.UTF_8), previewKey.getBytes(StandardCharsets.UTF_8))) {
-                send(ex, 404, "text/plain", "not found");
-                return;
-            }
-            Path f = w.previewFile(parts[3], java.net.URLDecoder.decode(parts[4].replace("+", "%2B"), "UTF-8"));
-            String name = f.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
-            String type = PREVIEW_TYPES.get(name.substring(name.lastIndexOf('.') + 1));
-            byte[] b = Files.readAllBytes(f);
-            ex.getResponseHeaders().set("Content-Type", type == null ? "application/octet-stream" : type);
-            ex.getResponseHeaders().set("Content-Security-Policy",
-                    "sandbox allow-scripts; default-src 'self' data: blob: 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-ancestors http://127.0.0.1:* http://localhost:*");
-            ex.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
-            ex.getResponseHeaders().set("Cache-Control", "no-store");
-            ex.getResponseHeaders().set("Referrer-Policy", "no-referrer");
-            ex.sendResponseHeaders(200, b.length);
-            try (java.io.OutputStream o = ex.getResponseBody()) {
-                o.write(b);
-            }
-        } catch (IllegalArgumentException | IOException e) {
-            send(ex, 404, "text/plain; charset=utf-8", e.getMessage() == null ? "not found" : e.getMessage());
-        } finally {
-            ex.close();
-        }
-    }
 
     private void handle(HttpExchange ex) throws IOException {
         try {
@@ -243,9 +183,9 @@ public final class UiServer {
             if ("/api/agent-name".equals(path)) {   // 화면에서 AI 도구를 부를 이름·아이콘
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 try {
-                    AgentNames.save(env, form.get("tool"), form.get("name"), form.get("icon"));
+                    AgentNames.save(env, form.get("tool"), form.get("name"), form.get("icon"), form.get("model"));
                     res.put("code", 0);
-                    res.put("output", "AI 이름을 저장했어요");
+                    res.put("output", "AI 설정을 저장했어요");
                 } catch (IllegalArgumentException e) {
                     res.put("code", 1);
                     res.put("output", e.getMessage());
@@ -353,6 +293,10 @@ public final class UiServer {
                     res.put("output", e.getMessage());
                 }
                 json(ex, 200, res);
+                return;
+            }
+            if ("/api/repo-open".equals(path)) {
+                json(ex, 200, repoOpen(form));
                 return;
             }
             if ("/api/install-agent".equals(path)) {
@@ -735,6 +679,36 @@ public final class UiServer {
         }
     }
 
+    /** GitHub 주소로 프로젝트 열기: 받아 둔 폴더가 있으면 연결(code 0), 없으면 받을 곳을 묻고(code 2) confirm=1이면 받아서 연결 */
+    private Map<String, Object> repoOpen(Map<String, String> form) {
+        Map<String, Object> res = new LinkedHashMap<String, Object>();
+        try {
+            String full = ProjectRepo.requireFullName(form.get("url"));
+            ProjectRepo repo = new ProjectRepo(env);
+            UiData data = new UiData(env);
+            List<String> known = new ArrayList<String>(data.linkedProjects());
+            known.addAll(java.util.Arrays.asList(String.valueOf(form.getOrDefault("known", "")).split("\n")));
+            Path found = repo.findLocal(full, known);
+            res.put("name", full.replaceFirst(".*/", ""));
+            if (found == null && !"1".equals(form.get("confirm"))) {
+                res.put("code", 2);
+                res.put("path", repo.managedDir(full).toString());
+                res.put("output", "이 PC에 아직 받아 둔 폴더가 없어요");
+                return res;
+            }
+            Path dir = found != null ? found : repo.cloneManaged(full);
+            data.linkProject(dir.toString());
+            res.put("code", 0);
+            res.put("path", dir.toString());
+            res.put("found", found != null);
+            res.put("output", (found != null ? "이미 받아 둔 폴더를 연결했어요: " : "받아서 연결했어요: ") + dir);
+        } catch (IllegalArgumentException | IOException e) {
+            res.put("code", 1);
+            res.put("output", e.getMessage());
+        }
+        return res;
+    }
+
     private Map<String, Object> projectApi(String op, Map<String, String> form) {
         Map<String, Object> res = new LinkedHashMap<String, Object>();
         String dirArg = form.get("dir");
@@ -914,6 +888,12 @@ public final class UiServer {
                 case "delete":
                     w.delete(id);
                     break;
+                case "archive":
+                    res.put("session", w.archive(id, "1".equals(form.get("cleanup"))));
+                    break;
+                case "unarchive":
+                    res.put("session", w.unarchive(id));
+                    break;
                 case "start":
                     res.put("session", w.start(id, "1".equals(form.get("confirm"))));
                     break;
@@ -937,6 +917,15 @@ public final class UiServer {
                     break;
                 case "model":
                     res.put("session", w.setModel(id, form.get("model")));
+                    break;
+                case "perm-mode":
+                    res.put("session", w.setPermission(id, form.get("mode")));
+                    break;
+                case "permit":
+                    res.put("session", w.permit(id, form.get("req"), form.get("answer")));
+                    break;
+                case "resume-limit":
+                    res.put("session", w.resumeLimit(id));
                     break;
                 case "stop":
                     res.put("session", w.stop(id));
@@ -974,15 +963,16 @@ public final class UiServer {
                 case "restore":
                     res.put("session", w.restore(id, Integer.parseInt(form.getOrDefault("step", "-1")), "1".equals(form.get("confirm"))));
                     break;
-                case "preview":
-                    res.put("base", previewBase() + id + "/");
-                    res.put("files", w.previewFiles(id));
+                case "preview":   // 미리보기 상태: .claude/launch.json 설정과 띄운 개발 서버
+                    res.putAll(DevPreview.status(id, w.previewRoot(id)));
                     break;
-                case "filetext": {   // Markdown·텍스트 미리보기: 화면이 안전하게 변환해 보여 준다
-                    Path f = w.previewFile(id, form.get("path"));
-                    res.put("text", new String(Files.readAllBytes(f), StandardCharsets.UTF_8));
+                case "preview-start":
+                    res.putAll(DevPreview.start(id, w.previewRoot(id), form.get("name")));
                     break;
-                }
+                case "preview-stop":
+                    DevPreview.stop(id);
+                    res.putAll(DevPreview.status(id, w.previewRoot(id)));
+                    break;
                 case "templates":
                     res.put("templates", w.templates());
                     break;

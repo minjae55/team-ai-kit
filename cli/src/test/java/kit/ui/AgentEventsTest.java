@@ -138,6 +138,13 @@ class AgentEventsTest {
         assertEquals(Arrays.asList("Bash(./gradlew test -q)", "Bash(awk '{t+=$2;s+=$4} END{print t}' r.txt)"),
                 ChatRunner.allowRules("Bash", m.readTree("{\"command\":\"cd /c/p/cli && ./gradlew test -q 2>&1 | tail -30; ls b/*.xml | wc -l; awk '{t+=$2;s+=$4} END{print t}' r.txt\"}")),
                 "cd·이미 열린 명령·와일드카드는 빼고, 따옴표 안의 ;에서 나누지 않는다");
+        StringBuilder add = new StringBuilder("git add");
+        for (int i = 0; i < 11; i++) {
+            add.append(" cli/src/main/java/kit/ui/SomeLongClassName").append(i).append(".java");
+        }
+        assertTrue(add.length() > 400);
+        assertEquals(Arrays.asList("Bash(" + add + ")"), ChatRunner.allowRules("Bash", JSON.createObjectNode().put("command", add.toString())),
+                "파일을 여러 개 고른 긴 git add도 허용 버튼이 떠야 한다 (400자에서 잘려 버튼 없이 막혔다)");
         for (String bad : Arrays.asList("Bash(git push origin main)", "Bash(curl http://x)", "Bash(sudo ls)", "Bash(ls *)",
                 "Bash(echo $(cat .env))", "Read(.env)", "Bash()", "Bash(a\nb)")) {
             assertFalse(ChatRunner.isAllowRule(bad), bad);
@@ -146,6 +153,17 @@ class AgentEventsTest {
         assertTrue(t[0].contains("Bash(npx tsc --noEmit)"), t[0]);
         assertFalse(t[0].contains("rm -rf") || t[0].contains(",Edit"), "검사를 통과한 규칙만 더한다: " + t[0]);
         assertTrue(t[1].contains("Bash(rm *)"), "막는 목록은 그대로");
+    }
+
+    @Test
+    void 읽기_단계도_조사에_필요한_도구는_연다() {
+        String allowed = new ChatRunner(new KitEnv(tmp, "unused")).tools("read")[0];
+        for (String r : Arrays.asList("Agent", "Bash(git blame *)", "Bash(git grep *)", "Bash(python ~/.claude/skills/*)",
+                "Bash(bash ~/.claude/skills/*)")) {
+            assertTrue(Arrays.asList(allowed.split(",")).contains(r), r + " 없음: " + allowed);
+        }
+        assertFalse(allowed.contains("Bash(git branch*)") || allowed.contains("Bash(cat"), "브랜치 삭제·비밀값 읽기 우회는 열지 않는다");
+        assertTrue(ChatRunner.allowRules("Bash", JSON.createObjectNode().put("command", "git blame a.java")).isEmpty(), "이미 열린 명령은 허용 버튼을 만들지 않는다");
     }
 
     @Test

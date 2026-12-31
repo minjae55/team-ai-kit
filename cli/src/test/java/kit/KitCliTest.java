@@ -1903,7 +1903,10 @@ class KitCliTest {
         Path args = tmp.resolve("chat-args.txt");
         Path fake = tmp.resolve("fake-claude-chat.sh");
         Path stdin = tmp.resolve("chat-stdin.txt");
-        Files.write(fake, ("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + args + "\"\npwd >> \"" + args + "\"\ncat > \"" + stdin + "\"\ncat <<'J'\n"
+        Path settings = tmp.resolve("chat-settings.json");
+        // 입력은 stream-json 한 줄. 답(result)을 내기 전에는 입력이 닫히지 않으므로 한 줄만 읽는다. 설정 파일은 끝나면 지워져서 복사해 둔다
+        Files.write(fake, ("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + args + "\"\npwd >> \"" + args + "\"\nhead -n 1 > \"" + stdin + "\"\n"
+                + "for a in \"$@\"; do case \"$a\" in *kit-perm-*) cat \"$a\" > \"" + settings + "\";; esac; done\ncat <<'J'\n"
                 + "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"11111111-2222-3333-4444-555555555555\"}\n"
                 + "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"file_path\":\"/x/A.java\"}}]}}\n"
                 + "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/x/A.java\"}}]}}\n"
@@ -1934,15 +1937,19 @@ class KitCliTest {
             assertTrue(events.contains("권한이 없어 막았어요: Edit"), events);
 
             java.util.List<String> a = Files.readAllLines(args, StandardCharsets.UTF_8);
-            assertEquals("이 쿼리 왜 느려?", new String(Files.readAllBytes(stdin), StandardCharsets.UTF_8), "메시지는 표준 입력으로 그대로");
+            com.fasterxml.jackson.databind.JsonNode in = new com.fasterxml.jackson.databind.ObjectMapper().readTree(stdin.toFile());
+            assertEquals("이 쿼리 왜 느려?", in.path("message").path("content").asText(), "메시지는 표준 입력(stream-json)으로 그대로");
             assertFalse(a.contains("이 쿼리 왜 느려?"), "메시지를 명령줄 인자로 넘기지 않는다 (Windows cmd.exe에서 잘리거나 해석됨)");
-            String allowed = a.get(a.indexOf("--allowedTools") + 1);
+            assertFalse(a.contains("--allowedTools"), "허용 목록도 명령줄이 아니라 설정 파일로 (cmd.exe가 따옴표·경로가 든 규칙을 깨뜨림)");
+            assertEquals("stdio", a.get(a.indexOf("--permission-prompt-tool") + 1), "허용 목록 밖은 실행 중에 묻는다");
+            com.fasterxml.jackson.databind.JsonNode set = new com.fasterxml.jackson.databind.ObjectMapper().readTree(settings.toFile());
+            String allowed = set.path("permissions").path("allow").toString();
             assertFalse(allowed.contains("Edit"), "읽기만 단계는 수정 도구가 없다: " + allowed);
             assertTrue(allowed.contains("Bash(~/.kit/bin/kit notices*)") && allowed.contains("Bash(kit archive list*)")
                     && allowed.contains("Bash(head *)"), "읽기만 단계에서도 키트 안내·출력 자르기 명령은 허용: " + allowed);
             assertFalse(allowed.contains("kit sync") || allowed.contains("kit uninstall"), "바꾸는 kit 명령은 열지 않는다: " + allowed);
-            assertTrue(a.get(a.indexOf("--disallowedTools") + 1).contains("Bash(git push*)"));
-            assertEquals("dontAsk", a.get(a.indexOf("--permission-mode") + 1));
+            assertTrue(set.path("permissions").path("deny").toString().contains("Bash(git push*)"));
+            assertFalse(a.contains("--permission-mode"), "매번 묻기는 Claude 기본 모드");
             assertFalse(a.contains("--resume"), "첫 메시지는 새 세션");
             assertTrue(a.get(a.size() - 1).endsWith("chat-proj"), "프로젝트 폴더에서 실행");
 
@@ -1953,15 +1960,53 @@ class KitCliTest {
             }
             a = Files.readAllLines(args, StandardCharsets.UTF_8);
             assertEquals("11111111-2222-3333-4444-555555555555", a.get(a.indexOf("--resume") + 1));
-            String allowed2 = a.get(a.indexOf("--allowedTools") + 1);
+            String allowed2 = new com.fasterxml.jackson.databind.ObjectMapper().readTree(settings.toFile()).path("permissions").path("allow").toString();
             assertTrue(allowed2.contains("Edit") && allowed2.contains("Bash(./gradlew *)"), allowed2);
+            assertEquals("acceptEdits", a.get(a.indexOf("--permission-mode") + 1), "편집 자동 허용");
 
             try {
-                new kit.ui.ChatRunner(env).send(proj.toString(), "x", null, "all");
+                new kit.ui.ChatRunner(env).send(proj.toString(), "x", null, "root");
                 org.junit.jupiter.api.Assertions.fail("모르는 권한 단계는 거부");
             } catch (IllegalArgumentException expected) {
                 // 통과
             }
+        } finally {
+            kit.ui.ChatRunner.useClaudeForTest(null);
+        }
+    }
+
+    @Test
+    void chatUsesDefaultModelUnlessSessionPicksOne() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeFalse(System.getProperty("os.name").toLowerCase().contains("win"));
+        Path home = tmp.resolve("model-home");
+        Path proj = tmp.resolve("model-proj");
+        Files.createDirectories(proj);
+        Path args = tmp.resolve("model-args.txt");
+        Path fake = tmp.resolve("fake-claude-model.sh");
+        Files.write(fake, ("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + args + "\"\nhead -n 1 > /dev/null\ncat <<'J'\n"
+                + "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\",\"session_id\":\"s\"}\n"
+                + "J\n").getBytes(StandardCharsets.UTF_8));
+        fake.toFile().setExecutable(true);
+        kit.ui.ChatRunner.useClaudeForTest(fake.toString());
+        try {
+            kit.core.KitEnv env = new kit.core.KitEnv(home, "unused");
+            java.util.function.Function<String, java.util.List<String>> run = model -> {
+                try {
+                    String id = new kit.ui.ChatRunner(env).send(proj.toString(), "안녕", null, "read", null, model);
+                    for (int i = 0; i < 100 && !Boolean.TRUE.equals(kit.ui.ChatRunner.poll(id, 0).get("done")); i++) {
+                        Thread.sleep(50);
+                    }
+                    return Files.readAllLines(args, StandardCharsets.UTF_8);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            };
+            assertFalse(run.apply(null).contains("--model"), "기본 모델을 정하지 않았으면 도구 기본");
+            kit.ui.AgentNames.save(env, "claude", "", "", "claude-sonnet-5-6");
+            java.util.List<String> a = run.apply("");
+            assertEquals("claude-sonnet-5-6", a.get(a.indexOf("--model") + 1), "세션에서 안 골랐으면 AI 설정의 기본 모델");
+            a = run.apply("claude-haiku-5-5");
+            assertEquals("claude-haiku-5-5", a.get(a.indexOf("--model") + 1), "세션에서 고른 모델이 우선");
         } finally {
             kit.ui.ChatRunner.useClaudeForTest(null);
         }

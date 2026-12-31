@@ -37,6 +37,15 @@ public final class WorkspaceRunner {
         Map<String, Object> poll(String runId, int from);
 
         boolean stop(String runId);
+
+        /** 실행 중 권한 질문에 답한다 (allow·always·deny). always면 기억할 규칙을 돌려준다 */
+        default List<String> answer(String runId, String req, String decision) {
+            throw new IllegalArgumentException("이 AI 도구는 실행 중에 권한을 묻지 않아요");
+        }
+
+        /** 실행 중에 "모두 허용"을 켜고 끈다 */
+        default void allowAll(String runId, boolean on) {
+        }
     }
 
     public static final class Step {
@@ -78,6 +87,8 @@ public final class WorkspaceRunner {
         public boolean askChat;
         /** 질문이 "막힌 명령을 허용할까요?"인지. 예면 막힌 명령을 모두 허용하고 이어 간다 */
         public boolean askPerm;
+        /** 사용량 한도에 걸려 멈춘 답 (예: "resets 1:20pm"). 있으면 보드에 "한도 대기"로 두고, 다음 실행에서 지운다 */
+        public String limit;
         /** 사람이 마지막 결과를 확인했는지. 실행이 끝나면 false (화면의 "검토 필요") */
         public boolean reviewed = true;
         public int done;
@@ -109,6 +120,8 @@ public final class WorkspaceRunner {
         /** PR 대상 브랜치: worktree를 딴 기준 브랜치, 없으면 그때 원래 폴더의 브랜치 */
         public String prBase;
         public String prUrl;
+        /** 보관한 시각. 있으면 보드에서 숨기고 세션 개수 제한에서 뺀다 (기록·대화 id는 그대로 둔다) */
+        public String archivedAt;
         public List<Map<String, Object>> events = new ArrayList<Map<String, Object>>();
     }
 
@@ -194,7 +207,15 @@ public final class WorkspaceRunner {
     static Agent chatAgent(final KitEnv env) {
         return new Agent() {
             public String start(String tool, String dir, String prompt, String sessionId, String permission, List<String> allow, String model) throws IOException {
-                return new ChatRunner(env).sendWith(tool, dir, prompt, sessionId, permission, allow, model);
+                return new ChatRunner(env).sendWith(tool, dir, prompt, sessionId, permission, allow, model, true);
+            }
+
+            public List<String> answer(String runId, String req, String decision) {
+                return ChatRunner.answer(runId, req, decision);
+            }
+
+            public void allowAll(String runId, boolean on) {
+                ChatRunner.allowAll(runId, on);
             }
 
             public Map<String, Object> poll(String runId, int from) {
@@ -253,7 +274,10 @@ public final class WorkspaceRunner {
         v.put("stepMs", s.state.stepMs);
         v.put("askText", s.state.askText);
         v.put("askPerm", s.state.askPerm);
+        v.put("limit", s.state.limit);
+        v.put("permWait", permWait(s));
         v.put("reviewed", s.state.reviewed);
+        v.put("archivedAt", s.state.archivedAt);
         v.put("runStart", "running".equals(s.state.status) && s.runStartMs > 0 ? s.runStartMs : null);
         return v;
     }
@@ -282,8 +306,19 @@ public final class WorkspaceRunner {
 
     // ---- 만들기·설정 ----
 
+    /** 보관하지 않은 세션 수. 개수 제한은 이것만 센다 */
+    int liveCount() {
+        int n = 0;
+        for (Session s : sessions.values()) {
+            if (s.state.archivedAt == null) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     public Map<String, Object> create(String workingDirectory) throws IOException {
-        if (sessions.size() >= MAX_SESSIONS) {
+        if (liveCount() >= MAX_SESSIONS) {
             throw new IllegalArgumentException("세션은 " + MAX_SESSIONS + "개까지 만들 수 있어요");
         }
         Config c = new Config();
@@ -358,8 +393,8 @@ public final class WorkspaceRunner {
         if (n == 0) {
             throw new IllegalArgumentException("파일에 세션이 없어요");
         }
-        if (sessions.size() + n > MAX_SESSIONS) {
-            throw new IllegalArgumentException("세션은 " + MAX_SESSIONS + "개까지예요. 지금 " + sessions.size() + "개라 " + n + "개를 더 만들 수 없어요");
+        if (liveCount() + n > MAX_SESSIONS) {
+            throw new IllegalArgumentException("세션은 " + MAX_SESSIONS + "개까지예요. 지금 " + liveCount() + "개라 " + n + "개를 더 만들 수 없어요");
         }
         List<Config> ready = new ArrayList<Config>();
         int i = 0;
@@ -386,6 +421,45 @@ public final class WorkspaceRunner {
             out.add(view(s));
         }
         return out;
+    }
+
+    /** 보드에서 숨긴다. 대화 기록·대화 id·브랜치는 남기고, cleanWorktree면 작업 폴더만 정리한다 (커밋 안 한 변경이 있으면 멈춤) */
+    public Map<String, Object> archive(String id, boolean cleanWorktree) throws IOException {
+        Session s = get(id);
+        synchronized (s) {
+            if ("running".equals(s.state.status)) {
+                throw new IllegalArgumentException("실행 중에는 보관할 수 없어요. 먼저 중단하세요");
+            }
+            if (s.state.archivedAt != null) {
+                return view(s);
+            }
+            if (cleanWorktree && s.state.worktree != null) {
+                String branch = s.state.wtBranch;
+                removeWorktree(s);
+                log(s, "info", "worktree를 정리했어요. 브랜치 " + branch + "는 저장소에 남겨 뒀어요.");
+            }
+            s.state.retryAt = null;
+            s.state.archivedAt = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss").format(new Date());
+            log(s, "info", "보관했어요. 보관함에서 꺼내면 이어서 할 수 있어요.");
+            persist(s);
+            return view(s);
+        }
+    }
+
+    public Map<String, Object> unarchive(String id) {
+        Session s = get(id);
+        synchronized (s) {
+            if (s.state.archivedAt == null) {
+                return view(s);
+            }
+            if (liveCount() >= MAX_SESSIONS) {
+                throw new IllegalArgumentException("보드의 세션이 " + MAX_SESSIONS + "개라 꺼낼 수 없어요. 다른 태스크를 보관하거나 지운 뒤 꺼내세요");
+            }
+            s.state.archivedAt = null;
+            log(s, "info", "보관함에서 꺼냈어요.");
+            persist(s);
+            return view(s);
+        }
     }
 
     public void delete(String id) throws IOException {
@@ -424,8 +498,8 @@ public final class WorkspaceRunner {
             throw new IllegalArgumentException("작업 폴더는 이 PC에 있는 폴더의 전체 경로여야 해요: " + c.workingDirectory);
         }
         c.permission = in.permission == null ? "read" : in.permission;
-        if (!c.permission.matches("read|edit|test")) {
-            throw new IllegalArgumentException("권한은 read, edit, test 중 하나예요");
+        if (!c.permission.matches(ChatRunner.MODES)) {
+            throw new IllegalArgumentException("권한은 read, edit, test, all 중 하나예요");
         }
         c.approvalMode = in.approvalMode == null ? "custom" : in.approvalMode;
         if (!c.approvalMode.matches("custom|all|end|none")) {
@@ -458,8 +532,8 @@ public final class WorkspaceRunner {
             x.id = st.id != null && st.id.matches("[A-Za-z0-9-]{1,40}") ? st.id : "s" + (++n) + "-" + rand(2);
             x.requiresApproval = st.requiresApproval;
             x.permission = st.permission == null ? "" : st.permission;
-            if (!x.permission.matches("|read|edit|test")) {
-                throw new IllegalArgumentException("단계 권한은 read, edit, test 중 하나예요");
+            if (!x.permission.matches("|" + ChatRunner.MODES)) {
+                throw new IllegalArgumentException("단계 권한은 read, edit, test, all 중 하나예요");
             }
             x.agent = st.agent == null || st.agent.equals(c.agent) ? "" : st.agent;
             if (!x.agent.isEmpty() && !AgentEvents.TOOLS.contains(x.agent)) {
@@ -609,6 +683,68 @@ public final class WorkspaceRunner {
         }
     }
 
+    /** 권한 모드 (Claude Code처럼 입력창에서 바꾼다). 실행 중이면 "모두 허용"은 바로, 나머지는 다음 실행부터 */
+    public Map<String, Object> setPermission(String id, String mode) {
+        Session s = get(id);
+        String m = mode == null ? "" : mode.trim();
+        if (!m.matches(ChatRunner.MODES)) {
+            throw new IllegalArgumentException("권한은 read, edit, test, all 중 하나예요");
+        }
+        synchronized (s) {
+            if (!m.equals(s.config.permission)) {
+                s.config.permission = m;
+                boolean live = "running".equals(s.state.status) && s.runId != null;
+                if (live) {
+                    agent.allowAll(s.runId, "all".equals(m));
+                }
+                log(s, "info", "권한을 '" + ChatRunner.label(m) + "'(으)로 바꿨어요" + (live && !"all".equals(m) ? ". 다음 실행부터 써요." : "."));
+                persist(s);
+            }
+            return view(s);
+        }
+    }
+
+    /** 실행 중 권한 질문에 답한다. always면 그 명령을 이 태스크에서 다시 묻지 않는다 */
+    public Map<String, Object> permit(String id, String req, String decision) {
+        Session s = get(id);
+        if (decision == null || !decision.matches("allow|always|deny")) {
+            throw new IllegalArgumentException("답은 allow, always, deny 중 하나예요");
+        }
+        synchronized (s) {
+            if (!"running".equals(s.state.status) || s.runId == null) {
+                throw new IllegalArgumentException("이미 끝난 실행이에요");
+            }
+            List<String> keep = agent.answer(s.runId, req == null ? "" : req, decision);
+            for (String r : keep) {
+                if (ChatRunner.isAllowRule(r) && !s.state.allow.contains(r) && s.state.allow.size() < 100) {
+                    s.state.allow.add(r);
+                }
+            }
+            persist(s);
+            return view(s);
+        }
+    }
+
+    /** 이번 실행에서 아직 답하지 않은 권한 질문 (화면이 카드·보드에 띄운다). 없으면 null */
+    private static Map<String, Object> permWait(Session s) {
+        if (!"running".equals(s.state.status)) {
+            return null;
+        }
+        int from = Math.max(0, Math.min(s.runFrom - s.state.dropped, s.state.events.size()));
+        Map<String, Object> open = null;
+        java.util.Set<Object> answered = new java.util.HashSet<Object>();
+        List<Map<String, Object>> evs = s.state.events.subList(from, s.state.events.size());
+        for (int i = evs.size() - 1; i >= 0; i--) {
+            Map<String, Object> e = evs.get(i);
+            if ("permdone".equals(e.get("kind"))) {
+                answered.add(e.get("req"));
+            } else if ("perm".equals(e.get("kind")) && !answered.contains(e.get("req"))) {
+                open = e;
+            }
+        }
+        return open;
+    }
+
     /** 자유 지시. 승인 대기 중이면 수정 요청으로 다룬다 */
     public Map<String, Object> send(String id, String message) {
         Session s = get(id);
@@ -644,11 +780,17 @@ public final class WorkspaceRunner {
         launch(s, m + "\n\n" + ASK_RULE);
     }
 
-    static final String ASK_RULE = "[팀 AI 키트] 끝까지 스스로 진행하세요. 사람이 정해야만 하는 것(되돌리기 어려운 변경, 요구가 모호한 선택)이 있을 때만 멈추고, "
-            + "답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요. "
-            + "명령은 괄호 ( )로 묶지 말고 하나씩 실행하세요(묶으면 허용된 명령이어도 권한 검사에 막혀요). "
+    static final String NEED_RULE = "명령은 괄호 ( )로 묶지 말고 하나씩 실행하세요(묶으면 허용된 명령이어도 권한 검사에 막혀요). "
             + "권한에 막혀 못 한 일이 있으면 무엇이 막혔는지 늘어놓지 말고, 답의 마지막 줄에 `KIT-NEED: 무엇을 하려는지 한 구절`"
             + "(예: KIT-NEED: 테스트를 돌려 고친 것을 확인하려면)을 쓰세요. 화면이 사람에게 허용할지 물어봐요.";
+
+    static final String ASK_RULE = "[팀 AI 키트] 끝까지 스스로 진행하세요. 사람이 정해야만 하는 것(되돌리기 어려운 변경, 요구가 모호한 선택)이 있을 때만 멈추고, "
+            + "답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요. "
+            + NEED_RULE;
+
+    /** Claude는 허용 목록 밖의 도구를 쓰면 화면이 그 자리에서 사람에게 묻는다 */
+    static final String CLAUDE_PERM_RULE = "명령은 괄호 ( )로 묶지 말고 하나씩 실행하세요. 권한이 필요한 명령도 그냥 실행하세요: "
+            + "화면이 그 자리에서 사람에게 허용할지 묻고, 허용하면 그대로 이어져요. 거절되면 다른 방법을 찾거나 왜 필요한지 짧게 말하세요.";
 
     /** 태스크: 제목·설명만으로 세션을 만들고 바로 시작한다. 단계는 나누지 않고 AI가 한 대화로 끝까지 하고, 필요하면 묻는다 */
     public Map<String, Object> task(String dir, String title, String goal, String agentName) throws IOException {
@@ -676,6 +818,9 @@ public final class WorkspaceRunner {
         synchronized (s) {
             if ("running".equals(s.state.status)) {
                 throw new IllegalArgumentException("이미 실행 중이에요");
+            }
+            if (s.state.archivedAt != null) {
+                throw new IllegalArgumentException("보관한 태스크예요. 보관함에서 꺼낸 뒤 시작하세요");
             }
             try {
                 ensureSlot(s);
@@ -813,6 +958,7 @@ public final class WorkspaceRunner {
 
     private void launch(final Session s, String prompt) {
         s.stopRequested = false;
+        s.state.limit = null;
         s.state.status = "running";
         s.runFrom = s.state.dropped + s.state.events.size();
         s.runStartMs = System.currentTimeMillis();
@@ -822,6 +968,9 @@ public final class WorkspaceRunner {
         active.add(s.config.id);
         try {
             String dir = runDir(s);
+            if ("claude".equals(s.runTool)) {
+                prompt = prompt.replace(NEED_RULE, CLAUDE_PERM_RULE);   // Claude는 실행 중에 바로 묻는다
+            }
             s.runId = agent.start(s.runTool, dir, prompt, sessionFor(s, s.runTool), perm, new ArrayList<String>(s.state.allow), s.config.model);
         } catch (IOException | IllegalArgumentException e) {
             s.runId = null;
@@ -913,6 +1062,18 @@ public final class WorkspaceRunner {
             while (s.state.stepMs.size() > 30) {
                 s.state.stepMs.remove(s.state.stepMs.size() - 1);
             }
+        }
+        String limit = result != null && result.get("limit") != null ? String.valueOf(result.get("limit")) : null;
+        if (limit != null) {
+            add(s, sum);
+            s.state.limit = cut(limit, 300);
+            s.state.status = "chat".equals(s.runKind) ? orIdle(s.state.resumeStatus) : "failed";
+            log(s, "limit", "⏳ AI 사용량 한도에 걸려 멈췄어요. " + limitWhen(limit) + "한도가 풀리면 [이어 하기]를 누르면 멈춘 곳부터 해요.");
+            if (!"chat".equals(s.runKind)) {
+                scheduleRetry(s, result);
+            }
+            persist(s);
+            return;
         }
         if ("chat".equals(s.runKind)) {
             add(s, sum);
@@ -1172,6 +1333,34 @@ public final class WorkspaceRunner {
     private static final Pattern RETRYABLE = Pattern.compile(
             "(?i)usage limit|rate limit|limit reached|quota|\\b429\\b|overloaded|too many requests|try again|ECONNRESET|ETIMEDOUT|network|resets? (at|in)|사용량|끊겼");
 
+    /** "resets 1:20pm (Asia/Seoul)" 같은 말에서 풀리는 시각을 뽑는다 */
+    static String limitWhen(String text) {
+        java.util.regex.Matcher m = Pattern.compile("(?i)resets? (?:at |in )?([0-9]{1,2}(?::[0-9]{2})?\\s?(?:am|pm)?|[A-Z][a-z]{2} [0-9]{1,2}[^·(]*)").matcher(text == null ? "" : text);
+        return m.find() ? m.group(1).trim() + "에 풀려요. " : "";
+    }
+
+    /** 사용량 한도로 멈춘 태스크를 같은 대화로 이어 간다 */
+    public Map<String, Object> resumeLimit(String id) {
+        Session s = get(id);
+        synchronized (s) {
+            if (s.state.limit == null || "running".equals(s.state.status)) {
+                throw new IllegalArgumentException("사용량 한도로 멈춘 태스크가 아니에요");
+            }
+            ensureSlot(s);
+            if ("failed".equals(s.state.status) && s.state.done < s.config.steps.size()) {
+                s.state.retryAt = null;
+                runStep(s, s.state.done, "사용량 한도로 멈췄던 단계예요. 멈춘 곳부터 이어서 하세요.");
+                return view(s);
+            }
+            s.state.resumeStatus = s.state.status;
+            s.runKind = "chat";
+            s.runStep = -1;
+            log(s, "me", "이어서 해 주세요");
+            launch(s, "사용량 한도로 중간에 멈췄어요. 멈춘 곳부터 이어서 끝까지 하세요.\n\n" + ASK_RULE);
+            return view(s);
+        }
+    }
+
     /** 사용량 제한·연결 문제로 실패하면 10·30·60분 뒤에 그 단계를 자동으로 다시 한다 (3번까지) */
     private void scheduleRetry(Session s, Map<String, Object> result) {
         StringBuilder why = new StringBuilder(result == null ? "" : String.valueOf(result.get("text")));
@@ -1196,7 +1385,7 @@ public final class WorkspaceRunner {
     void tickRetries(long now) {
         for (Session s : new ArrayList<Session>(sessions.values())) {
             synchronized (s) {
-                if (!"failed".equals(s.state.status) || s.state.retryAt == null || s.state.retryAt > now) {
+                if (!"failed".equals(s.state.status) || s.state.retryAt == null || s.state.retryAt > now || s.state.archivedAt != null) {
                     continue;
                 }
                 if (active.size() >= MAX_RUNNING) {
@@ -1334,11 +1523,7 @@ public final class WorkspaceRunner {
 
     // ---- 미리보기 ----
 
-    static final java.util.regex.Pattern PREVIEW_EXT = java.util.regex.Pattern.compile("(?i).*\\.(html?|css|js|svg|png|jpe?g|gif|webp|md|markdown|txt|json|csv)$");
-    private static final java.util.regex.Pattern SECRET_NAME = java.util.regex.Pattern.compile(
-            "(?i)(^|[/\\\\])(\\.env[^/\\\\]*|[^/\\\\]*secret[^/\\\\]*|[^/\\\\]*\\.pem|[^/\\\\]*\\.cnf|application-local[^/\\\\]*|id_[rd]sa[^/\\\\]*|compose\\.override[^/\\\\]*)$");
-
-    /** 미리보기 기준 폴더: AI가 일하는 폴더 (worktree면 worktree). 아직 worktree가 없으면 원래 폴더 */
+    /** 미리보기(개발 서버)를 띄울 폴더: AI가 일하는 폴더 (worktree면 worktree). 아직 worktree가 없으면 원래 폴더 */
     public Path previewRoot(String id) throws IOException {
         Session s = get(id);
         synchronized (s) {
@@ -1352,94 +1537,6 @@ public final class WorkspaceRunner {
             }
             return Paths.get(wd).toRealPath();
         }
-    }
-
-    /**
-     * 미리보기로 열어도 되는 파일인지 확인하고 실제 경로를 돌려준다: 기준 폴더 안(링크로 빠져나가지 않음), 정해진 확장자, 비밀값처럼 보이는 이름 아님, 5MB 이하
-     */
-    public Path previewFile(String id, String rel) throws IOException {
-        if (rel == null || rel.trim().isEmpty() || rel.contains("\0")) {
-            throw new IllegalArgumentException("파일을 고르세요");
-        }
-        Path root = previewRoot(id);
-        Path f;
-        try {
-            f = root.resolve(rel.trim().replace('\\', '/')).normalize();
-        } catch (java.nio.file.InvalidPathException e) {
-            throw new IllegalArgumentException("파일 경로가 올바르지 않아요");
-        }
-        if (!f.startsWith(root) || !Files.isRegularFile(f) || !f.toRealPath().startsWith(root)) {
-            throw new IllegalArgumentException("작업 폴더 안의 파일만 볼 수 있어요: " + rel);
-        }
-        String r = root.relativize(f).toString();
-        if (!PREVIEW_EXT.matcher(r).matches() || SECRET_NAME.matcher(r).find()) {
-            throw new IllegalArgumentException("미리보기를 지원하지 않는 파일이에요 (HTML·이미지·Markdown·텍스트만, 비밀값 파일 제외): " + rel);
-        }
-        if (Files.size(f) > 5_000_000) {
-            throw new IllegalArgumentException("5MB가 넘는 파일은 미리보기하지 않아요");
-        }
-        return f;
-    }
-
-    /** 미리보기 후보: 마지막 요약·체크포인트가 말한 파일과 git이 본 변경 중 미리보기할 수 있는 것 */
-    public List<String> previewFiles(String id) throws IOException {
-        Path root = previewRoot(id);
-        Session s = get(id);
-        java.util.LinkedHashSet<String> cand = new java.util.LinkedHashSet<String>();
-        synchronized (s) {
-            if (s.state.summary != null) {
-                for (String k : new String[]{"files", "gitFiles"}) {
-                    if (s.state.summary.get(k) instanceof List) {
-                        for (Object o : (List<?>) s.state.summary.get(k)) {
-                            cand.add(String.valueOf(o));
-                        }
-                    }
-                }
-            }
-            for (Map<String, Object> cp : s.state.checkpoints) {
-                if (cp.get("files") instanceof List) {
-                    for (Object o : (List<?>) cp.get("files")) {
-                        cand.add(String.valueOf(o));
-                    }
-                }
-            }
-        }
-        for (String l : lines(Git.run(root, "-c", "core.quotepath=false", "status", "--porcelain", "--untracked-files=all", "--", "."))) {
-            String f = Git.porcelainPath(l);
-            if (!f.isEmpty()) {
-                cand.add(f);
-            }
-        }
-        Path top = null;
-        Git.Result t = Git.run(root, "rev-parse", "--show-toplevel");
-        if (t.ok()) {
-            top = Paths.get(lastLine(t.out)).toRealPath();
-        }
-        List<String> out = new ArrayList<String>();
-        for (String c : cand) {
-            for (Path base : top == null ? Collections.singletonList(root) : java.util.Arrays.asList(root, top)) {
-                try {
-                    Path p = base.resolve(c).normalize();
-                    if (Paths.get(c).isAbsolute()) {
-                        p = Paths.get(c).normalize();
-                    }
-                    if (p.startsWith(root) && Files.isRegularFile(p)) {
-                        String r = root.relativize(p).toString().replace('\\', '/');
-                        previewFile(id, r);
-                        if (!out.contains(r)) {
-                            out.add(r);
-                        }
-                        break;
-                    }
-                } catch (IllegalArgumentException ignored) {
-                    // 미리보기할 수 없는 파일
-                }
-            }
-            if (out.size() >= 50) {
-                break;
-            }
-        }
-        return out;
     }
 
     // ---- 템플릿 ----
@@ -1596,6 +1693,9 @@ public final class WorkspaceRunner {
 
     /** 새로 실행을 시작할 자리가 있는지. 이미 이 세션이 돌고 있으면 그대로 */
     private void ensureSlot(Session s) {
+        if (s.state.archivedAt != null) {
+            throw new IllegalArgumentException("보관한 태스크예요. 보관함에서 꺼낸 뒤 이어서 하세요");
+        }
         synchronized (slotLock) {
             if (!active.contains(s.config.id) && active.size() >= MAX_RUNNING) {
                 throw new IllegalArgumentException("동시에 실행할 수 있는 세션은 " + MAX_RUNNING + "개예요. 다른 세션이 끝나거나 중단한 뒤 시작하세요");
@@ -1838,9 +1938,9 @@ public final class WorkspaceRunner {
         }
         Session dup = issueSession(dir, number);
         if (dup != null) {
-            throw new IllegalArgumentException("Issue #" + number + "로 만든 세션이 이미 있어요: " + dup.config.task);
+            throw new IllegalArgumentException("Issue #" + number + "로 만든 세션이 이미 있어요" + (dup.state.archivedAt != null ? " (보관함)" : "") + ": " + dup.config.task);
         }
-        if (sessions.size() >= MAX_SESSIONS) {
+        if (liveCount() >= MAX_SESSIONS) {
             throw new IllegalArgumentException("세션은 " + MAX_SESSIONS + "개까지 만들 수 있어요");
         }
         GitHubWork.Issue i = github.issue(d, number);

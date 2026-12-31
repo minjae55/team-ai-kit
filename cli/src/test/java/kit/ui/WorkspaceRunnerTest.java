@@ -22,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -85,6 +86,27 @@ class WorkspaceRunnerTest {
                 ev.add(res);
             } else if ("fail".equals(r[0])) {
                 ev.add(event("error", "답을 받지 못했어요"));
+            } else if ("perm".equals(r[0]) || "perm-answered".equals(r[0])) {   // 실행 중에 권한을 묻는 경우: 답할 때까지 끝나지 않는다
+                Map<String, Object> q = event("perm", "명령 실행: npm run lint");
+                q.put("req", "req-1");
+                q.put("always", "npm run lint");
+                ev.add(q);
+                done = false;
+                if (answers.containsKey(runId)) {
+                    Map<String, Object> d = event("permdone", "허용했어요");
+                    d.put("req", "req-1");
+                    d.put("ok", !"deny".equals(answers.get(runId)));
+                    ev.add(d);
+                    Map<String, Object> res = event("result", "린트 통과");
+                    res.put("ok", true);
+                    ev.add(res);
+                    done = true;
+                }
+            } else if ("usage".equals(r[0])) {   // 사용량 한도: Claude가 is_error 결과에 한도 문구를 준다
+                Map<String, Object> res = event("result", "You've hit your 5-hour limit · resets 1:20pm (Asia/Seoul)");
+                res.put("ok", false);
+                res.put("limit", "You've hit your 5-hour limit · resets 1:20pm (Asia/Seoul)");
+                ev.add(res);
             } else if ("limit".equals(r[0])) {
                 ev.add(event("error", "Claude AI usage limit reached|1767088800"));
             } else {
@@ -103,7 +125,7 @@ class WorkspaceRunnerTest {
                 ev.add(res);
             }
             Map<String, Object> out = new LinkedHashMap<String, Object>();
-            out.put("events", from == 0 ? ev : new ArrayList<Map<String, Object>>());
+            out.put("events", new ArrayList<Map<String, Object>>(ev.subList(Math.min(from, ev.size()), ev.size())));
             out.put("next", ev.size());
             out.put("done", done);
             out.put("sessionId", "11111111-aaaa");
@@ -113,6 +135,21 @@ class WorkspaceRunnerTest {
         public boolean stop(String runId) {
             runs.get(runId)[1] = "yes";
             return true;
+        }
+
+        final Map<String, String> answers = new ConcurrentHashMap<String, String>();
+        final List<String> allowAllCalls = Collections.synchronizedList(new ArrayList<String>());
+
+        public List<String> answer(String runId, String req, String decision) {
+            if (!"req-1".equals(req) || answers.containsKey(runId)) {
+                throw new IllegalArgumentException("이미 답한 질문이에요");
+            }
+            answers.put(runId, decision);
+            return "always".equals(decision) ? Arrays.asList("Bash(npm run lint)") : new ArrayList<String>();
+        }
+
+        public void allowAll(String runId, boolean on) {
+            allowAllCalls.add(runId + ":" + on);
         }
 
         int calls() {
@@ -209,6 +246,48 @@ class WorkspaceRunnerTest {
         assertEquals("했어요", ((Map<?, ?>) w.poll(id, 0).get("summary")).get("answer"));
         w.reviewed(id);
         assertEquals(true, w.poll(id, 0).get("reviewed"));
+    }
+
+    @Test
+    void 보관하면_기록과_대화를_남긴_채_실행을_막고_꺼내면_같은_대화로_잇는다() throws Exception {
+        String id = ((WorkspaceRunner.Config) w.task(tmp.toString(), "질문", "", "claude").get("config")).id;
+        assertEquals("idle", await(id, "idle"));
+        int events = ((List<?>) w.poll(id, 0).get("events")).size();
+
+        w.archive(id, false);
+        assertTrue(w.poll(id, 0).get("archivedAt") != null);
+        assertThrows(IllegalArgumentException.class, () -> w.send(id, "이어서"), "보관한 채로는 실행하지 않는다");
+        assertEquals(1, agent.calls());
+
+        WorkspaceRunner again = newRunner();   // 화면을 다시 켜도 보관 상태가 남는다
+        assertTrue(again.poll(id, 0).get("archivedAt") != null);
+        assertTrue(((List<?>) again.poll(id, 0).get("events")).size() > events, "기록은 지우지 않고 덧붙인다");
+
+        w.unarchive(id);
+        assertNull(w.poll(id, 0).get("archivedAt"));
+        w.send(id, "이어서");
+        assertEquals("idle", await(id, "idle"));
+        assertEquals("11111111-aaaa", agent.sessions.get(1), "꺼낸 뒤에도 같은 대화를 이어 간다");
+    }
+
+    @Test
+    void 보관한_세션은_개수_제한에서_빠지고_꺼낼_때는_자리를_확인한다() throws Exception {
+        String first = (String) ((WorkspaceRunner.Config) w.create(tmp.toString()).get("config")).id;
+        w.archive(first, false);
+        for (int i = 0; i < WorkspaceRunner.MAX_SESSIONS; i++) {
+            w.create(tmp.toString());
+        }
+        assertThrows(IllegalArgumentException.class, () -> w.create(tmp.toString()));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> w.unarchive(first));
+        assertTrue(e.getMessage().contains("꺼낼 수 없어요"), e.getMessage());
+    }
+
+    @Test
+    void 실행_중에는_보관하지_않는다() throws Exception {
+        agent.outcomes.add("hang");
+        String id = ((WorkspaceRunner.Config) w.task(tmp.toString(), "긴 작업", "", "claude").get("config")).id;
+        assertThrows(IllegalArgumentException.class, () -> w.archive(id, false));
+        w.stop(id);
     }
 
     @Test
@@ -440,7 +519,7 @@ class WorkspaceRunnerTest {
         assertFalse(agent.prompts.get(2).contains("앞 단계 결과"), "대화를 잇는 도구에는 다시 넣지 않는다");
 
         WorkspaceRunner.Config bad = (WorkspaceRunner.Config) w.poll(id, 0).get("config");
-        bad.steps.get(0).permission = "all";
+        bad.steps.get(0).permission = "root";
         assertThrows(IllegalArgumentException.class, () -> w.save(id, bad));
         bad.steps.get(0).permission = "";
         bad.model = "opus; rm -rf";
@@ -521,19 +600,63 @@ class WorkspaceRunnerTest {
     }
 
     @Test
-    void 미리보기는_작업_폴더_안의_정해진_파일만_연다() throws Exception {
-        Path repo = repo();
-        String a = sessionIn(repo.toString(), "worktree", "edit", "", "시안 만들기");
-        agent.outcomes.add("write:page.html,A.java,.env.local,notes.md");
-        w.start(a, true);
-        assertEquals("complete", await(a, "complete"));
-        Path wt = Paths.get(agent.dirs.get(0));
-        assertEquals(Arrays.asList("notes.md", "page.html"), w.previewFiles(a), "바뀐 파일 중 미리보기할 수 있는 것만 (비밀값·코드 제외)");
-        assertEquals(wt.resolve("page.html").toRealPath(), w.previewFile(a, "page.html"));
-        Files.write(tmp.resolve("outside.html"), "x".getBytes("UTF-8"));
-        for (String bad : Arrays.asList(".env.local", "A.java", "../outside.html", "../../repo/A.java", "", "nope.html")) {
-            assertThrows(IllegalArgumentException.class, () -> w.previewFile(a, bad), bad);
+    void 실행_중_권한_질문을_보드에_띄우고_항상_허용하면_이_태스크에서_기억한다() throws Exception {
+        agent.outcomes.add("perm");
+        String id = (String) ((WorkspaceRunner.Config) w.task(tmp.toString(), "린트", "린트 돌려 줘", "claude").get("config")).id;
+        Map<String, Object> v = null;
+        for (int i = 0; i < 200; i++) {
+            v = w.poll(id, 0);
+            if (v.get("permWait") != null) {
+                break;
+            }
+            Thread.sleep(10);
         }
+        assertEquals("running", v.get("status"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> pw = (Map<String, Object>) v.get("permWait");
+        assertNotNull(pw, "답을 기다리는 질문이 화면에 나온다");
+        assertEquals("req-1", pw.get("req"));
+        assertTrue(agent.prompts.get(0).contains("화면이 그 자리에서 사람에게 허용할지 묻고") && !agent.prompts.get(0).contains("KIT-NEED"),
+                "Claude에는 KIT-NEED 대신 실행 중에 묻는다고 알려 준다: " + agent.prompts.get(0));
+        assertThrows(IllegalArgumentException.class, () -> w.permit(id, "req-1", "maybe"));
+        w.permit(id, "req-1", "always");
+        assertEquals("idle", await(id, "idle"));
+        Map<String, Object> after = w.poll(id, 0);
+        assertNull(after.get("permWait"));
+        assertEquals(Arrays.asList("Bash(npm run lint)"), after.get("allow"), "항상 허용한 명령은 다음 실행부터 허용 목록에 들어간다");
+        assertThrows(IllegalArgumentException.class, () -> w.permit(id, "req-1", "allow"), "끝난 실행에는 답할 수 없다");
+    }
+
+    @Test
+    void 권한_모드를_바꾸고_실행_중_모두_허용은_바로_적용한다() throws Exception {
+        agent.outcomes.add("hang");
+        String id = (String) ((WorkspaceRunner.Config) w.task(tmp.toString(), "오래", "오래 걸리는 일", "claude").get("config")).id;
+        assertThrows(IllegalArgumentException.class, () -> w.setPermission(id, "root"));
+        for (int i = 0; i < 200 && !"running".equals(w.poll(id, 0).get("status")); i++) {
+            Thread.sleep(10);
+        }
+        w.setPermission(id, "all");
+        assertEquals("all", ((WorkspaceRunner.Config) w.poll(id, 0).get("config")).permission);
+        assertEquals(1, agent.allowAllCalls.size(), "실행 중인 Claude에 바로 알린다");
+        assertTrue(agent.allowAllCalls.get(0).endsWith(":true"));
+    }
+
+    @Test
+    void 사용량_한도에_걸리면_완료가_아니라_한도_대기로_두고_이어_하기로_잇는다() throws Exception {
+        agent.outcomes.add("usage");
+        String id = (String) ((WorkspaceRunner.Config) w.task(tmp.toString(), "큰 일", "큰 일 해 줘", "claude").get("config")).id;
+        for (int i = 0; i < 200 && w.poll(id, 0).get("limit") == null; i++) {
+            Thread.sleep(10);
+        }
+        Map<String, Object> v = w.poll(id, 0);
+        assertNotNull(v.get("limit"), "한도에 걸린 것을 화면이 알 수 있다");
+        assertTrue(String.valueOf(v.get("events")).contains("1:20pm에 풀려요"), String.valueOf(v.get("events")));
+        assertEquals("1:20pm에 풀려요. ", WorkspaceRunner.limitWhen("You've hit your 5-hour limit · resets 1:20pm (Asia/Seoul)"));
+        w.resumeLimit(id);
+        assertEquals("idle", await(id, "idle"));
+        assertNull(w.poll(id, 0).get("limit"), "다시 실행하면 한도 표시는 지운다");
+        assertTrue(agent.prompts.get(1).contains("사용량 한도로 중간에 멈췄어요"), agent.prompts.get(1));
+        assertThrows(IllegalArgumentException.class, () -> w.resumeLimit(id), "한도로 멈춘 태스크만");
     }
 
     @Test
@@ -617,7 +740,7 @@ class WorkspaceRunnerTest {
         c.workingDirectory = "relative/dir";
         assertThrows(IllegalArgumentException.class, () -> WorkspaceRunner.validate(c, old), "전체 경로만");
         c.workingDirectory = "";
-        c.permission = "all";
+        c.permission = "root";
         assertThrows(IllegalArgumentException.class, () -> WorkspaceRunner.validate(c, old));
         assertThrows(IllegalArgumentException.class, () -> w.poll("../x", 0), "이상한 id는 거부");
     }
@@ -736,6 +859,26 @@ class WorkspaceRunnerTest {
         assertFalse(Files.exists(wt));
         assertTrue(Git.run(repo, "rev-parse", "--verify", "--quiet", "refs/heads/kit/" + a).ok(), "브랜치는 남는다");
         w.delete(a);
+    }
+
+    @Test
+    void 보관하면서_worktree를_정리하면_폴더만_지우고_변경이_남았으면_보관하지_않는다() throws Exception {
+        Path repo = repo();
+        String a = sessionIn(repo.toString(), "worktree", "edit", "", "고치기");
+        agent.outcomes.add("write:C.java");
+        w.start(a, true);
+        await(a, "complete");
+        Path wt = Paths.get(agent.dirs.get(0));
+
+        Files.write(wt.resolve("D.java"), "class D {}\n".getBytes("UTF-8"));
+        assertThrows(IllegalArgumentException.class, () -> w.archive(a, true), "커밋 안 한 변경이 있으면 멈춘다");
+        assertNull(w.poll(a, 0).get("archivedAt"), "보관도 하지 않는다");
+
+        Files.delete(wt.resolve("D.java"));
+        w.archive(a, true);
+        assertFalse(Files.exists(wt));
+        assertTrue(w.poll(a, 0).get("archivedAt") != null);
+        assertTrue(Git.run(repo, "rev-parse", "--verify", "--quiet", "refs/heads/kit/" + a).ok(), "브랜치는 남는다");
     }
 
     @Test

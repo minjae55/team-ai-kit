@@ -24,7 +24,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 화면 대화: 메시지 하나마다 Claude Code를 사람 없이(-p) 실행하고, 진행 과정과 답을 화면이 받아 가게 쌓아 둔다.
  * 같은 대화의 다음 메시지는 세션을 이어서(--resume) 보낸다.
- * 화면에서는 중간에 권한을 물을 수 없으므로, 보내기 전에 고른 권한 단계만 허용하고 나머지는 막는다(dontAsk).
+ * 권한은 Claude Code 앱처럼 실행 도중에 묻는다: 표준 입출력을 stream-json으로 열고(--permission-prompt-tool stdio)
+ * 허용 목록 밖의 도구를 쓰려 하면 Claude가 묻는 질문(can_use_tool)을 화면에 띄워 사람이 답할 때까지 기다린다.
+ * 허용·막는 목록은 명령줄이 아니라 설정 파일(--settings)로 넘긴다: Windows의 claude.cmd는 cmd.exe를 거쳐서
+ * 따옴표·경로가 든 규칙이 인자로 들어가면 명령이 깨진다.
  */
 public final class ChatRunner {
 
@@ -53,13 +56,32 @@ public final class ChatRunner {
         return m;
     }
 
+    /** 세션에서 모델을 고르지 않았으면 AI 설정에서 정한 기본 모델 */
+    private String orDefault(String model, String tool) {
+        return model.isEmpty() ? AgentNames.model(env, tool) : model;
+    }
+
     public static final class Chat {
         final List<Map<String, Object>> events = new ArrayList<Map<String, Object>>();
         volatile boolean done;
         volatile String sessionId;
         volatile Process process;
         volatile boolean stopped;   // 사람이 멈췄으면 "답을 받지 못했어요"를 덧붙이지 않는다
+        /** 화면이 권한 질문에 답할 수 있는지. 아니면(대화 화면) 허용 목록 밖은 바로 거절한다 */
+        volatile boolean interactive;
+        /** "모두 허용": 막는 목록(NEVER)이 아니면 묻지 않고 허용한다 */
+        volatile boolean allowAll;
+        java.io.OutputStream stdin;
+        Path settings;
+        /** 답을 기다리는 권한 질문: request id → 도구 입력 */
+        final Map<String, JsonNode> pending = new LinkedHashMap<String, JsonNode>();
+        final Map<String, List<String>> pendingRules = new LinkedHashMap<String, List<String>>();
+        /** 이 실행 동안 "항상 허용"한 명령 */
+        final List<String> always = new ArrayList<String>();
     }
+
+    /** 태스크는 사람 없이 한 번에 끝까지 가므로 구현·테스트·수정을 돌 만큼 넉넉히 둔다 */
+    static final String MAX_TURNS = "100";
 
     private final KitEnv env;
 
@@ -75,11 +97,19 @@ public final class ChatRunner {
     /** extra: 사람이 화면에서 "이 명령 허용"을 누른 규칙(세션마다). 막는 목록이 우선이라 비밀값·푸시·삭제는 그래도 막힌다 */
     String[] tools(String mode, List<String> extra) {
         String skills = env.home().resolve(".claude").resolve("skills").toString();
+        // Agent(하위 에이전트)도 같은 허용·막는 목록으로 검사되므로 열어도 권한이 넓어지지 않는다
         List<String> allowed = new ArrayList<String>(Arrays.asList(
-                "Read", "Grep", "Glob", "Skill", "TodoWrite",
-                "Bash(bash " + skills + "/*)", "Bash(python3 " + skills + "/*)",
+                "Read", "Grep", "Glob", "Skill", "TodoWrite", "Agent", "Task",
                 "Bash(git log *)", "Bash(git show *)", "Bash(git diff *)", "Bash(git status*)", "Bash(ls *)", "Bash(date *)",
-                "Bash(head *)", "Bash(tail *)", "Bash(wc *)"));
+                "Bash(head *)", "Bash(tail *)", "Bash(wc *)",
+                "Bash(git blame *)", "Bash(git grep *)", "Bash(git ls-files*)", "Bash(git branch --show-current)", "Bash(git rev-parse *)",
+                "Bash(pwd)", "Bash(which *)"));
+        // 스킬 스크립트: AI가 쓰는 경로 표기(~, 슬래시·역슬래시)와 Windows의 python이 여러 가지라 모두 연다
+        for (String dir : new java.util.LinkedHashSet<String>(Arrays.asList(skills, skills.replace('\\', '/'), "~/.claude/skills"))) {
+            for (String run : Arrays.asList("bash", "python3", "python")) {
+                allowed.add("Bash(" + run + " " + dir + "/*)");
+            }
+        }
         // 키트 안내(kit-assistant)가 부르는 읽기 전용 kit 명령. AI가 쓰는 경로 표기가 여러 가지라 모두 연다
         String kitAbs = env.home().resolve(".kit").resolve("bin").resolve("kit").toString().replace('\\', '/');
         for (String kit : Arrays.asList("kit", "kit.cmd", "~/.kit/bin/kit", "~/.kit/bin/kit.cmd", kitAbs, kitAbs + ".cmd")) {
@@ -118,7 +148,12 @@ public final class ChatRunner {
     }
 
     public String send(String dir, String message, String sessionId, String mode, List<String> extraAllow, String model) throws IOException {
-        model = checkModel(model);
+        return send(dir, message, sessionId, mode, extraAllow, model, false);
+    }
+
+    /** interactive: 권한 질문을 화면이 받아 사람에게 묻는다 (태스크). 아니면 허용 목록 밖은 바로 거절한다 */
+    public String send(String dir, String message, String sessionId, String mode, List<String> extraAllow, String model, boolean interactive) throws IOException {
+        model = orDefault(checkModel(model), "claude");
         if (message == null || message.trim().isEmpty()) {
             throw new IllegalArgumentException("메시지가 비어 있어요");
         }
@@ -130,17 +165,22 @@ public final class ChatRunner {
             throw new IllegalArgumentException("프로젝트 폴더가 없어요: " + project);
         }
         String m = mode == null ? "read" : mode;
-        if (!m.matches("read|edit|test")) {
-            throw new IllegalArgumentException("권한 단계는 read, edit, test 중 하나예요");
+        if (!m.matches(MODES)) {
+            throw new IllegalArgumentException("권한 단계는 read, edit, test, all 중 하나예요");
         }
         String path = AlertWatch.withToolPaths(System.getenv("PATH"), env.home());
         String exe = claudeOverride != null ? claudeOverride : AlertWatch.resolveExecutable("claude", path);
         String[] t = tools(m, extraAllow);
-        // 메시지는 인자가 아니라 표준 입력으로 넘긴다: Windows의 claude.cmd는 cmd.exe를 거쳐
+        Path settings = writeSettings(t);
+        // 메시지·권한 답은 인자가 아니라 표준 입력(stream-json)으로 넘긴다: Windows의 claude.cmd는 cmd.exe를 거쳐
         // 여러 줄 인자가 첫 줄에서 잘리고, & 같은 문자가 명령으로 해석될 수 있다
         List<String> cmd = new ArrayList<String>(Arrays.asList(exe, "-p",
-                "--output-format", "stream-json", "--verbose", "--max-turns", "40",
-                "--permission-mode", "dontAsk", "--allowedTools", t[0], "--disallowedTools", t[1]));
+                "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--max-turns", MAX_TURNS,
+                "--permission-prompt-tool", "stdio", "--settings", settings.toString()));
+        if ("edit".equals(m) || "test".equals(m)) {
+            cmd.add("--permission-mode");
+            cmd.add("acceptEdits");   // 작업 폴더 안 파일 수정은 묻지 않는다 (Claude Code의 "편집 자동 허용")
+        }
         if (sessionId != null && sessionId.matches("[0-9a-fA-F-]{8,64}")) {
             cmd.add("--resume");
             cmd.add(sessionId);
@@ -154,6 +194,9 @@ public final class ChatRunner {
         pb.environment().put("PATH", path);
         Chat chat = new Chat();
         chat.sessionId = sessionId;
+        chat.interactive = interactive;
+        chat.allowAll = "all".equals(m);
+        chat.settings = settings;
         String id = newId();
         CHATS.put(id, chat);
         add(chat, event("start", "권한: " + label(m) + " · " + project.getFileName()));
@@ -162,12 +205,20 @@ public final class ChatRunner {
         } catch (IOException e) {
             add(chat, event("error", "Claude Code를 실행하지 못했어요 (" + e.getMessage() + "). Claude Code가 설치돼 있는지 확인하세요"));
             chat.done = true;
+            deleteQuietly(settings);
             return id;
         }
-        try (java.io.OutputStream in = chat.process.getOutputStream()) {
-            in.write(message.trim().getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            add(chat, event("error", "메시지를 Claude Code에 넘기지 못했어요 (" + e.getMessage() + ")"));
+        chat.stdin = chat.process.getOutputStream();
+        Map<String, Object> user = new LinkedHashMap<String, Object>();
+        Map<String, Object> msg = new LinkedHashMap<String, Object>();
+        msg.put("role", "user");
+        msg.put("content", message.trim());
+        user.put("type", "user");
+        user.put("message", msg);
+        user.put("parent_tool_use_id", null);
+        user.put("session_id", "");
+        if (!writeLine(chat, user)) {
+            add(chat, event("error", "메시지를 Claude Code에 넘기지 못했어요"));
         }
         Thread reader = new Thread(() -> read(chat), "kit-chat-" + id);
         reader.setDaemon(true);
@@ -186,13 +237,17 @@ public final class ChatRunner {
     }
 
     public String sendWith(String tool, String dir, String message, String sessionId, String mode, List<String> extraAllow, String model) throws IOException {
+        return sendWith(tool, dir, message, sessionId, mode, extraAllow, model, false);
+    }
+
+    public String sendWith(String tool, String dir, String message, String sessionId, String mode, List<String> extraAllow, String model, boolean interactive) throws IOException {
         if (tool == null || "claude".equals(tool)) {
-            return send(dir, message, sessionId, mode, extraAllow, model);
+            return send(dir, message, sessionId, mode, extraAllow, model, interactive);
         }
         if (!AgentEvents.TOOLS.contains(tool)) {
             throw new IllegalArgumentException("모르는 AI 도구예요: " + tool);
         }
-        model = checkModel(model);
+        model = orDefault(checkModel(model), tool);
         if (message == null || message.trim().isEmpty()) {
             throw new IllegalArgumentException("메시지가 비어 있어요");
         }
@@ -204,8 +259,8 @@ public final class ChatRunner {
             throw new IllegalArgumentException("프로젝트 폴더가 없어요: " + project);
         }
         String m = mode == null ? "read" : mode;
-        if (!m.matches("read|edit|test")) {
-            throw new IllegalArgumentException("권한 단계는 read, edit, test 중 하나예요");
+        if (!m.matches(MODES)) {
+            throw new IllegalArgumentException("권한 단계는 read, edit, test, all 중 하나예요");
         }
         String path = AlertWatch.withToolPaths(System.getenv("PATH"), env.home());
         String exe = EXE_OVERRIDE.containsKey(tool) ? EXE_OVERRIDE.get(tool) : AlertWatch.resolveExecutable(tool, path);
@@ -216,7 +271,7 @@ public final class ChatRunner {
         chat.sessionId = sessionId;
         String id = newId();
         CHATS.put(id, chat);
-        add(chat, event("start", AgentEvents.name(tool) + " · 권한: " + label(m) + " · " + project.getFileName()));
+        add(chat, event("start", AgentEvents.name(tool) + " · 권한: " + ("read".equals(m) ? "읽기만" : label(m)) + " · " + project.getFileName()));   // 실행 중에 묻지 못하는 도구
         try {
             chat.process = pb.start();
         } catch (IOException e) {
@@ -318,10 +373,14 @@ public final class ChatRunner {
                 if (d == null || !d.isObject()) {
                     continue;
                 }
+                String type = d.path("type").asText();
+                if ("control_request".equals(type)) {
+                    control(chat, d);
+                    continue;
+                }
                 if (d.hasNonNull("session_id")) {
                     chat.sessionId = d.get("session_id").asText();
                 }
-                String type = d.path("type").asText();
                 if ("assistant".equals(type)) {
                     for (JsonNode c : d.path("message").path("content")) {
                         if ("text".equals(c.path("type").asText()) && !c.path("text").asText().trim().isEmpty()) {
@@ -355,7 +414,11 @@ public final class ChatRunner {
                     e.put("denials", denials);
                     e.put("rules", rules);
                     e.put("ok", !d.path("is_error").asBoolean(false));
+                    if (isLimit(d.path("api_error").asText("") + " " + d.path("api_error_type").asText("") + " " + d.path("result").asText(""))) {
+                        e.put("limit", d.path("result").asText("사용량 한도에 걸렸어요"));
+                    }
                     add(chat, e);
+                    closeInput(chat);   // 한 번에 메시지 하나: 답이 끝나면 입력을 닫아 Claude가 끝나게 한다
                 }
             }
             chat.process.waitFor();
@@ -366,9 +429,213 @@ public final class ChatRunner {
                 String out = raw.toString().trim();
                 add(chat, event("error", out.isEmpty() ? "답을 받지 못했어요 (멈췄거나 로그인·사용량 문제일 수 있어요)" : out));
             }
+            synchronized (chat.pending) {
+                chat.pending.clear();
+            }
+            closeInput(chat);
+            deleteQuietly(chat.settings);
             chat.done = true;
         }
     }
+
+    static final String MODES = "read|edit|test|all";
+
+    /** 사용량 한도(5시간·주간)에 걸린 답인지. 이때는 실패가 아니라 "한도가 풀리면 이어 하기"로 보여 준다 */
+    static boolean isLimit(String text) {
+        return text != null && java.util.regex.Pattern.compile(
+                "(?i)usage_limit|usage limit|hit your .{0,20}limit|rate_limit_error|limit reached|out of usage|quota exceeded|사용량 한도").matcher(text).find();
+    }
+
+    private Path writeSettings(String[] t) throws IOException {
+        Map<String, Object> perms = new LinkedHashMap<String, Object>();
+        perms.put("allow", Arrays.asList(t[0].split(",")));
+        perms.put("deny", Arrays.asList(t[1].split(",")));
+        Map<String, Object> root = new LinkedHashMap<String, Object>();
+        root.put("permissions", perms);
+        Path f = Files.createTempFile("kit-perm-", ".json");
+        Files.write(f, JSON.writeValueAsBytes(root));
+        f.toFile().deleteOnExit();
+        return f;
+    }
+
+    private static void deleteQuietly(Path f) {
+        try {
+            if (f != null) {
+                Files.deleteIfExists(f);
+            }
+        } catch (IOException ignored) {
+            // 임시 파일: 종료할 때 다시 지운다
+        }
+    }
+
+    private static boolean writeLine(Chat chat, Object o) {
+        synchronized (chat) {
+            if (chat.stdin == null) {
+                return false;
+            }
+            try {
+                chat.stdin.write(JSON.writeValueAsBytes(o));
+                chat.stdin.write('\n');
+                chat.stdin.flush();
+                return true;
+            } catch (IOException e) {
+                return false;
+            }
+        }
+    }
+
+    private static void closeInput(Chat chat) {
+        synchronized (chat) {
+            if (chat.stdin != null) {
+                try {
+                    chat.stdin.close();
+                } catch (IOException ignored) {
+                    // 이미 끝남
+                }
+                chat.stdin = null;
+            }
+        }
+    }
+
+    /** Claude가 실행 중에 보낸 요청. can_use_tool(권한 질문)만 사람에게 묻고, 그 밖의 요청은 그냥 받았다고 답한다 */
+    private void control(Chat chat, JsonNode d) {
+        String req = d.path("request_id").asText("");
+        JsonNode r = d.path("request");
+        if (!"can_use_tool".equals(r.path("subtype").asText())) {
+            respond(chat, req, null);
+            return;
+        }
+        String tool = r.path("tool_name").asText("");
+        JsonNode input = r.path("input");
+        List<String> rules = allowRules(tool, input);
+        if (chat.allowAll && !never(tool, input) || "Bash".equals(tool) && !rules.isEmpty() && chat.always.containsAll(rules)) {
+            respond(chat, req, allow(input));
+            add(chat, event("tool", "자동 허용: " + describe(tool, input)));
+            return;
+        }
+        if (!chat.interactive) {
+            respond(chat, req, deny("이 화면에서는 허용하지 않은 작업이에요. 다른 방법으로 하거나, 무엇이 필요한지 답에 적으세요."));
+            add(chat, event("denied", "권한이 없어 막았어요: " + describe(tool, input)));
+            return;
+        }
+        synchronized (chat.pending) {
+            chat.pending.put(req, input);
+            chat.pendingRules.put(req, rules);
+        }
+        Map<String, Object> e = event("perm", describe(tool, input));
+        e.put("req", req);
+        e.put("tool", tool);
+        String why = r.path("description").asText(input.path("description").asText(""));
+        if (!why.isEmpty()) {
+            e.put("why", why.length() > 200 ? why.substring(0, 200) + "…" : why);
+        }
+        e.put("always", rules.isEmpty() ? null : alwaysLabel(rules));
+        add(chat, e);
+    }
+
+    /** "항상 허용" 버튼에 보일 말: 명령 그대로 (여러 개면 첫째 외 n개) */
+    private static String alwaysLabel(List<String> rules) {
+        String first = rules.get(0).substring(5, rules.get(0).length() - 1);
+        return rules.size() == 1 ? first : first + " 외 " + (rules.size() - 1) + "개";
+    }
+
+    /** 어느 단계에서도 열지 않는 명령이 섞였는지 ("모두 허용"이어도 묻는다) */
+    private static boolean never(String tool, JsonNode input) {
+        if (!"Bash".equals(tool)) {
+            return false;
+        }
+        for (String part : splitCommand(input.path("command").asText(""))) {
+            if (NEVER.matcher(part.trim().replaceAll("^\\(+", "").trim()).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Map<String, Object> allow(JsonNode input) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("behavior", "allow");
+        m.put("updatedInput", input);
+        return m;
+    }
+
+    private static Map<String, Object> deny(String why) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("behavior", "deny");
+        m.put("message", why);
+        return m;
+    }
+
+    private static void respond(Chat chat, String req, Map<String, Object> answer) {
+        Map<String, Object> inner = new LinkedHashMap<String, Object>();
+        inner.put("subtype", "success");
+        inner.put("request_id", req);
+        inner.put("response", answer == null ? new LinkedHashMap<String, Object>() : answer);
+        Map<String, Object> o = new LinkedHashMap<String, Object>();
+        o.put("type", "control_response");
+        o.put("response", inner);
+        writeLine(chat, o);
+    }
+
+    /**
+     * 화면의 권한 질문에 답한다. decision: allow(이번만) · always(이 명령은 앞으로 묻지 않기) · deny.
+     * 돌려주는 것은 always일 때 기억할 규칙 (그 밖에는 빈 목록)
+     */
+    public static List<String> answer(String id, String req, String decision) {
+        Chat chat = CHATS.get(id);
+        if (chat == null || chat.done) {
+            throw new IllegalArgumentException("이미 끝난 실행이에요");
+        }
+        JsonNode input;
+        List<String> rules;
+        synchronized (chat.pending) {
+            input = chat.pending.remove(req);
+            rules = chat.pendingRules.remove(req);
+        }
+        if (input == null) {
+            throw new IllegalArgumentException("이미 답한 질문이에요");
+        }
+        boolean ok = "allow".equals(decision) || "always".equals(decision);
+        respond(chat, req, ok ? allow(input) : deny("사람이 허용하지 않았어요. 이 작업 없이 할 수 있는 방법이 있으면 그렇게 하고, 없으면 멈추고 왜 필요한지 짧게 말하세요."));
+        List<String> keep = new ArrayList<String>();
+        if ("always".equals(decision) && rules != null) {
+            keep.addAll(rules);
+            chat.always.addAll(rules);
+        }
+        Map<String, Object> e = event("permdone", ok ? ("always".equals(decision) ? "항상 허용했어요" : "허용했어요") : "거절했어요");
+        e.put("req", req);
+        e.put("ok", ok);
+        add(chat, e);
+        return keep;
+    }
+
+    /** 실행 중에 "모두 허용"으로 바꾸면 기다리던 질문도 함께 허용한다 (막는 명령은 그대로 묻는다) */
+    public static void allowAll(String id, boolean on) {
+        Chat chat = CHATS.get(id);
+        if (chat == null) {
+            return;
+        }
+        chat.allowAll = on;
+        if (!on) {
+            return;
+        }
+        List<String> reqs;
+        synchronized (chat.pending) {
+            reqs = new ArrayList<String>(chat.pending.keySet());
+        }
+        for (String req : reqs) {
+            JsonNode in = chat.pending.get(req);
+            if (in != null && !never(in.has("command") ? "Bash" : "", in)) {
+                try {
+                    answer(id, req, "allow");
+                } catch (IllegalArgumentException ignored) {
+                    // 그사이 답함
+                }
+            }
+        }
+    }
+
+    static final int MAX_RULE = 2000;
 
     /** 어느 단계에서도 열지 않는 명령 (막는 목록과 같은 것) */
     private static final java.util.regex.Pattern NEVER = java.util.regex.Pattern.compile(
@@ -376,7 +643,7 @@ public final class ChatRunner {
 
     /** 어느 단계에서나 이미 열려 있는 명령: 허용 버튼을 따로 보여 줄 필요가 없다 */
     private static final java.util.regex.Pattern BASE_ALLOWED = java.util.regex.Pattern.compile(
-            "^(head|tail|wc|ls|date|git\\s+(log|show|diff|status))\\s");
+            "^(head|tail|wc|ls|date|which|git\\s+(log|show|diff|status|blame|grep|ls-files|rev-parse))\\s");
     /** Claude Code는 규칙을 맞출 때 출력 돌리기(2>&1, >/dev/null)를 빼고 본다 */
     private static final java.util.regex.Pattern REDIRECT = java.util.regex.Pattern.compile(
             "\\s+\\d?(>&\\d|>>?\\s*/dev/null)(?=\\s|$)");
@@ -393,7 +660,8 @@ public final class ChatRunner {
             return out;
         }
         String cmd = input.path("command").asText("").trim();
-        if (cmd.isEmpty() || cmd.length() > 400 || cmd.contains("\n")) {
+        // 파일 여러 개를 고르는 git add 처럼 긴 명령도 막힐 수 있다. 너무 짧게 자르면 허용 버튼 없이 막힌 채로 끝난다
+        if (cmd.isEmpty() || cmd.length() > MAX_RULE || cmd.contains("\n")) {
             return out;
         }
         for (String raw : splitCommand(cmd)) {
@@ -447,7 +715,7 @@ public final class ChatRunner {
 
     /** 화면에서 받은 허용 규칙이 안전한 모양인지: Bash(명령) 하나, 쉼표·줄바꿈·와일드카드 없음(목록이 쉼표로 나뉜다), 막는 명령 아님 */
     static boolean isAllowRule(String r) {
-        if (r.length() > 410 || !r.startsWith("Bash(") || !r.endsWith(")") || r.contains(",") || r.contains("\n") || r.contains("\r")) {
+        if (r.length() > MAX_RULE + 10 || !r.startsWith("Bash(") || !r.endsWith(")") || r.contains(",") || r.contains("\n") || r.contains("\r")) {
             return false;
         }
         String c = r.substring(5, r.length() - 1).trim();
@@ -562,7 +830,7 @@ public final class ChatRunner {
     }
 
     static String label(String mode) {
-        return "edit".equals(mode) ? "파일 수정 허용" : "test".equals(mode) ? "파일 수정·테스트 실행 허용" : "읽기만";
+        return "edit".equals(mode) ? "편집 자동 허용" : "test".equals(mode) ? "편집·테스트 자동 허용" : "all".equals(mode) ? "모두 허용" : "매번 묻기";
     }
 
     private static String newId() {

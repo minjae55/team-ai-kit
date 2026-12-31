@@ -28,6 +28,17 @@ class AgentNamesTest {
     }
 
     @Test
+    void 기본_모델은_이름만_바꿔도_남는다() throws Exception {
+        KitEnv env = new KitEnv(tmp, "unused");
+        assertEquals("", AgentNames.model(env, "claude"));
+        AgentNames.save(env, "claude", "레고봇", "robot", "claude-opus-5-6");
+        AgentNames.save(env, "claude", "새이름", "cat");
+        assertEquals("claude-opus-5-6", AgentNames.model(env, "claude"));
+        assertEquals("", AgentNames.model(env, "codex"));
+        assertThrows(IllegalArgumentException.class, () -> AgentNames.save(env, "claude", "a", "", "x & del"));
+    }
+
+    @Test
     void 모르는_도구와_아이콘_긴_이름은_막는다() {
         KitEnv env = new KitEnv(tmp, "unused");
         assertThrows(IllegalArgumentException.class, () -> AgentNames.save(env, "gpt", "a", ""));
