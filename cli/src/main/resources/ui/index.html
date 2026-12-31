@@ -1921,7 +1921,7 @@ function tkMessages(s) {
     else if (e.kind === "error") out.push({k: "sys", e: true, text: e.text});
     else if (e.kind === "approved") out.push({k: "sys", text: "승인했어요"});
     else if (e.kind === "step") out.push({k: "sys", text: "▶ " + e.text});
-    else if (e.kind === "info" && /결과를 확인했어요/.test(e.text || "")) out.push({k: "sys", text: "결과를 확인했어요"});
+    else if (e.kind === "info" && /결과를 확인했어요|^권한을/.test(e.text || "")) out.push({k: "sys", text: String(e.text).replace(/ \(이 세션에만 적용\)$/, "")});
     else if (["text", "tool", "start", "denied", "result"].includes(e.kind)) raw.push(e);
   }
   return {out, raw, lastAsk, lastGate};
@@ -1945,7 +1945,9 @@ function tkThread(s) {
   if (TK.bodySig === bodySig) return; TK.bodySig = bodySig;
   const body = $("tkBody"), atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
   const {out, raw, lastAsk, lastGate} = tkMessages(s);
-  const askBox = text => `<div class="tk-box ask"><div>🙋 <b>AI가 물어봐요</b>\n${esc(text)}</div><button onclick="$('tkInput').focus()">답글로 답하기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">그대로 진행</button></div>`;
+  const askBox = text => s.askPerm
+    ? `<div class="tk-box ask"><div>🔐 ${esc(text)}</div><button onclick="wsAct(${q}, 'deny', {}, this)">아니오</button><button class="primary" onclick="wsAct(${q}, 'allow-all', {}, this)">예</button></div>`
+    : `<div class="tk-box ask"><div>🙋 <b>AI가 물어봐요</b>\n${esc(text)}</div><button onclick="$('tkInput').focus()">답글로 답하기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">그대로 진행</button></div>`;
   const gateBox = () => `<div class="tk-box ask"><div>⏸ <b>확인 후 승인해 주세요</b>${s.done < s.total ? `\n승인하면 다음 단계를 시작해요` : `\n마지막 단계예요`}</div><button onclick="$('tkInput').focus()">고칠 점 적기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">승인</button></div>`;
   let html = out.map((m, i) => {
     if (m.k === "me") return `<div class="tk-msg">${tkMe()}<div><div class="mh"><b>${esc((S && S.user) || "나")}</b><span>${esc(m.at || "")}</span></div><div class="tx">${esc(m.text)}</div></div></div>`;
@@ -2016,7 +2018,7 @@ function apCompare(s) {
     ["바꾼 파일", ai.length ? `${ai.length}개 · ${ai.slice(0, 4).map(esc).join(", ")}${ai.length > 4 ? " 외" : ""}` : "없음",
       git ? `${scope} ${git.length}개${git.length ? " · " + git.slice(0, 4).map(esc).join(", ") + (git.length > 4 ? " 외" : "") : ""}` : "git으로 확인 못 함",
       !git ? "" : (extra.length || miss.length) ? "warn" : "ok"],
-    ["테스트", m.tests ? `${m.tests}번 실행 · 마지막 ${m.testOk ? "통과" : "실패"}로 보임` : "돌리지 않음", "키트가 직접 실행하지는 않아요", m.tests ? (m.testOk ? "" : "warn") : "warn"],
+    ["테스트", m.tests ? `${m.tests}번 실행 · 마지막 ${m.testOk ? "통과" : "실패"}로 보임` : m.testBlocked ? "권한에 막혀 못 돌림" : "돌리지 않음", "키트가 직접 실행하지는 않아요", m.tests ? (m.testOk ? "" : "warn") : "warn"],
     ["걸린 시간", "", m.ms ? wsDur(m.ms) + (m.cost != null ? ` · API 환산 $${Number(m.cost).toFixed(3)}` : m.tokens ? ` · 토큰 ${Number(m.tokens).toLocaleString()}` : "") : "-", ""]];
   const risks = [];
   if (extra.length) risks.push(`AI가 말하지 않았는데 바뀐 파일: ${extra.slice(0, 5).map(esc).join(", ")}${extra.length > 5 ? " 외" : ""}`);

@@ -873,6 +873,12 @@ public final class UiServer {
                 case "allow":
                     res.put("session", w.allow(id, form.get("rule")));
                     break;
+                case "allow-all":
+                    res.put("session", w.allowAll(id));
+                    break;
+                case "deny":
+                    res.put("session", w.denyPerm(id));
+                    break;
                 case "send":
                     res.put("session", w.send(id, form.get("message")));
                     break;

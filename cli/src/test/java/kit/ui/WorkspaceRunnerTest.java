@@ -89,9 +89,9 @@ class WorkspaceRunnerTest {
                 ev.add(event("error", "Claude AI usage limit reached|1767088800"));
             } else {
                 ev.add(event("text", "했어요"));
-                Map<String, Object> res = event("result", "했어요");
+                Map<String, Object> res = event("result", "denyneed".equals(r[0]) ? "검사는 못 돌렸어요.\nKIT-NEED: 테스트를 돌려 고친 것을 확인하려면" : "했어요");
                 res.put("ok", true);
-                if ("denycmd".equals(r[0])) {   // Claude가 Bash 명령을 막은 경우: 허용할 수 있는 규칙이 함께 온다
+                if ("denycmd".equals(r[0]) || "denyneed".equals(r[0])) {   // Claude가 Bash 명령을 막은 경우: 허용할 수 있는 규칙이 함께 온다
                     ev.add(0, event("tool", "명령 실행: kit notices | head -5"));
                     ev.add(1, event("denied", "권한이 없어 막았어요: Bash"));
                     res.put("denials", Arrays.asList("명령 실행: kit notices | head -5"));
@@ -227,6 +227,36 @@ class WorkspaceRunnerTest {
     }
 
     @Test
+    void 태스크에서_명령이_막히면_이유_한_문장으로_묻고_예면_모두_허용해_잇는다() throws Exception {
+        agent.outcomes.add("denyneed");
+        String id = ((WorkspaceRunner.Config) w.task(tmp.toString(), "테스트 확인", "", "claude").get("config")).id;
+        assertEquals("waiting", await(id, "waiting"));
+        assertEquals("테스트를 돌려 고친 것을 확인하려면 권한이 필요해요. 승인할까요?", w.poll(id, 0).get("askText"));
+        assertEquals(true, w.poll(id, 0).get("askPerm"));
+        assertEquals("검사는 못 돌렸어요.", ((Map<?, ?>) w.poll(id, 0).get("summary")).get("answer"), "KIT-NEED 줄은 답에서 뺀다");
+
+        w.allowAll(id);
+        assertEquals("idle", await(id, "idle"));
+        assertEquals(2, agent.calls());
+        assertEquals(Arrays.asList("Bash(kit notices)", "Bash(head -5)"), agent.allows.get(1), "막힌 명령을 한 번에 모두 연다");
+        assertEquals("11111111-aaaa", agent.sessions.get(1), "같은 대화를 이어 간다");
+        assertEquals(false, w.poll(id, 0).get("askPerm"));
+    }
+
+    @Test
+    void 권한_질문에_아니오면_허용하지_않고_검토_필요로_멈춘다() throws Exception {
+        agent.outcomes.add("denycmd");
+        String id = ((WorkspaceRunner.Config) w.task(tmp.toString(), "테스트 확인", "", "claude").get("config")).id;
+        assertEquals("waiting", await(id, "waiting"));
+        assertEquals("작업을 이어 가려면 명령 2개를 실행할 권한이 필요해요. 승인할까요?", w.poll(id, 0).get("askText"), "AI가 이유를 안 쓰면 기본 문장");
+        w.denyPerm(id);
+        assertEquals("idle", await(id, "idle"));
+        assertEquals(1, agent.calls(), "다시 실행하지 않는다");
+        assertEquals(false, w.poll(id, 0).get("reviewed"));
+        assertTrue(((List<?>) w.poll(id, 0).get("allow")).isEmpty());
+    }
+
+    @Test
     void 단계_실행_중_질문도_승인_대기가_되고_승인하면_다음_단계로_간다() throws Exception {
         agent.outcomes.add("ask:인덱스를 추가해도 될까요?");
         String id = session("none", "read", 0, "분석", "구현");
@@ -341,6 +371,28 @@ class WorkspaceRunnerTest {
         assertEquals("요약 · AI 로그: 바꾼 파일 2개 (Order.java, OrderTest.java) · 테스트 2번 · 마지막 실패로 보임 · 토큰 12,345",
                 WorkspaceRunner.summarize(evs, codex).get("text"));
         assertEquals("요약 · AI 로그: 바꾼 파일 없음 · 테스트 안 돌림", WorkspaceRunner.summarize(new ArrayList<Map<String, Object>>(), null).get("text"));
+    }
+
+    @Test
+    void 권한에_막혀_돌지_않은_테스트는_실패로_세지_않는다() {
+        List<Map<String, Object>> evs = new ArrayList<Map<String, Object>>();
+        evs.add(FakeAgent.event("tool", "명령 실행: cd cli && ./gradlew test"));
+        evs.add(FakeAgent.event("denied", "권한이 없어 막았어요: Bash (위에서 권한 단계를 올리면 허용돼요)"));
+        Map<String, Object> m = WorkspaceRunner.summarize(evs, null);
+        assertEquals("요약 · AI 로그: 바꾼 파일 없음 · 테스트 못 돌림(권한에 막힘)", m.get("text"));
+        assertEquals(0, m.get("tests"));
+        assertEquals(1, m.get("testBlocked"));
+    }
+
+    @Test
+    void 긴_답도_자르지_않고_보여_준다() {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 400; i++) {
+            b.append("줄 ").append(i).append('\n');
+        }
+        Map<String, Object> res = FakeAgent.event("result", b + "KIT-ASK: 이대로 할까요?");
+        String a = WorkspaceRunner.answerOf(res);
+        assertTrue(a.endsWith("줄 399") && !a.contains("KIT-ASK"), "답이 잘리지 않고 질문 줄만 빠짐");
     }
 
     @Test

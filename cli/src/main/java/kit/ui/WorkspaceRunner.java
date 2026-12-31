@@ -76,6 +76,8 @@ public final class WorkspaceRunner {
         public String askText;
         /** 질문이 자유 지시(대화) 실행에서 나왔는지. 그렇다면 승인·답은 대화로 이어 간다 */
         public boolean askChat;
+        /** 질문이 "막힌 명령을 허용할까요?"인지. 예면 막힌 명령을 모두 허용하고 이어 간다 */
+        public boolean askPerm;
         /** 사람이 마지막 결과를 확인했는지. 실행이 끝나면 false (화면의 "검토 필요") */
         public boolean reviewed = true;
         public int done;
@@ -250,6 +252,7 @@ public final class WorkspaceRunner {
         v.put("retryAt", s.state.retryAt);
         v.put("stepMs", s.state.stepMs);
         v.put("askText", s.state.askText);
+        v.put("askPerm", s.state.askPerm);
         v.put("reviewed", s.state.reviewed);
         v.put("runStart", "running".equals(s.state.status) && s.runStartMs > 0 ? s.runStartMs : null);
         return v;
@@ -624,13 +627,17 @@ public final class WorkspaceRunner {
         }
         s.state.askText = null;
         s.state.askChat = false;
+        s.state.askPerm = false;
         s.runKind = "chat";
         s.runStep = -1;
         launch(s, m + "\n\n" + ASK_RULE);
     }
 
     static final String ASK_RULE = "[팀 AI 키트] 끝까지 스스로 진행하세요. 사람이 정해야만 하는 것(되돌리기 어려운 변경, 요구가 모호한 선택)이 있을 때만 멈추고, "
-            + "답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요.";
+            + "답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요. "
+            + "명령은 괄호 ( )로 묶지 말고 하나씩 실행하세요(묶으면 허용된 명령이어도 권한 검사에 막혀요). "
+            + "권한에 막혀 못 한 일이 있으면 무엇이 막혔는지 늘어놓지 말고, 답의 마지막 줄에 `KIT-NEED: 무엇을 하려는지 한 구절`"
+            + "(예: KIT-NEED: 테스트를 돌려 고친 것을 확인하려면)을 쓰세요. 화면이 사람에게 허용할지 물어봐요.";
 
     /** 태스크: 제목·설명만으로 세션을 만들고 바로 시작한다. 단계는 나누지 않고 AI가 한 대화로 끝까지 하고, 필요하면 묻는다 */
     public Map<String, Object> task(String dir, String title, String goal, String agentName) throws IOException {
@@ -687,7 +694,7 @@ public final class WorkspaceRunner {
         if (c.issueNumber > 0) {
             p.append("맡은 GitHub Issue: #").append(c.issueNumber).append(c.issueUrl.isEmpty() ? "" : " " + c.issueUrl).append('\n');
         }
-        p.append("\n끝나면 한 일과 결과(바꾼 파일, 확인한 것, 남은 문제)를 짧게 정리하세요. 커밋·푸시는 하지 마세요.\n").append(ASK_RULE);
+        p.append("\n질문이면 평소 대화처럼 답만 하세요. 파일을 고쳤거나 명령을 돌렸으면 끝에 한 일과 결과(바꾼 파일, 확인한 것, 남은 문제)를 짧게 정리하세요. 커밋·푸시는 하지 마세요.\n").append(ASK_RULE);
         return p.toString();
     }
 
@@ -706,7 +713,45 @@ public final class WorkspaceRunner {
         s.state.status = "waiting";
         s.state.askText = ask;
         s.state.askChat = fromChat;
+        s.state.askPerm = false;
         log(s, "ask", ask);
+    }
+
+    private static final Pattern NEED_LINE = Pattern.compile("(?m)^\\s*`?KIT-NEED:\\s*(.+?)`?\\s*$");
+
+    /** AI가 KIT-NEED 로 남긴 "무엇을 하려는지" (마지막 것). 없으면 null */
+    static String needOf(Map<String, Object> result) {
+        if (result == null || result.get("text") == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = NEED_LINE.matcher(String.valueOf(result.get("text")));
+        String q = null;
+        while (m.find()) {
+            q = m.group(1).trim();
+        }
+        return q == null || q.isEmpty() ? null : cut(q, 200);
+    }
+
+    /** 사람에게 물을 한 문장: 무엇이 막혔는지가 아니라 무엇을 하려고 권한이 필요한지 */
+    static String permQuestion(String need, int count) {
+        String n = need == null ? "" : need.replaceAll("[.。\\s]+$", "").replaceAll("\\s*권한이 필요(해요|합니다)?$", "");
+        return (n.isEmpty() ? "작업을 이어 가려면 명령 " + count + "개를 실행할" : n) + " 권한이 필요해요. 승인할까요?";
+    }
+
+    /** 마지막 요약이 제안한 허용 규칙 중 아직 열지 않은 것 (Claude만: 다른 도구는 명령 단위 허용이 없다) */
+    private static List<String> rulesLeft(Session s) {
+        List<String> out = new ArrayList<String>();
+        Object rules = s.state.summary == null ? null : s.state.summary.get("rules");
+        if (!(rules instanceof List) || !"claude".equals(s.config.agent)) {
+            return out;
+        }
+        for (Object r : (List<?>) rules) {
+            String rule = String.valueOf(r);
+            if (ChatRunner.isAllowRule(rule) && !s.state.allow.contains(rule) && !out.contains(rule)) {
+                out.add(rule);
+            }
+        }
+        return out;
     }
 
     private static final Pattern ASK_LINE = Pattern.compile("(?m)^\\s*`?KIT-ASK:\\s*(.+?)`?\\s*$");
@@ -729,7 +774,8 @@ public final class WorkspaceRunner {
         if (result == null || result.get("text") == null) {
             return "";
         }
-        return cut(ASK_LINE.matcher(String.valueOf(result.get("text"))).replaceAll("").trim(), 1500);
+        String t = NEED_LINE.matcher(ASK_LINE.matcher(String.valueOf(result.get("text"))).replaceAll("")).replaceAll("");
+        return cut(t.trim(), 20000);
     }
 
     public Map<String, Object> stop(String id) {
@@ -859,8 +905,13 @@ public final class WorkspaceRunner {
         }
         if ("chat".equals(s.runKind)) {
             add(s, sum);
+            List<String> left = rulesLeft(s);
             if (ask != null) {
                 askHuman(s, ask, true);
+            } else if (!left.isEmpty()) {
+                String q = permQuestion(needOf(result), left.size());
+                askHuman(s, q, true);
+                s.state.askPerm = true;
             } else {
                 s.state.status = orIdle(s.state.resumeStatus);
                 s.state.reviewed = !ok;
@@ -906,7 +957,7 @@ public final class WorkspaceRunner {
      */
     static Map<String, Object> summarize(List<Map<String, Object>> evs, Map<String, Object> result) {
         java.util.LinkedHashSet<String> files = new java.util.LinkedHashSet<String>();
-        int tests = 0;
+        int tests = 0, blocked = 0;
         Boolean testOk = null;
         for (int i = 0; i < evs.size(); i++) {
             Map<String, Object> e = evs.get(i);
@@ -921,9 +972,13 @@ public final class WorkspaceRunner {
                     }
                 }
             } else if (text.startsWith("명령 실행: ") && TEST_CMD.matcher(text).find()) {
-                tests++;
                 Map<String, Object> n = i + 1 < evs.size() ? evs.get(i + 1) : null;
                 String nk = n == null ? "" : String.valueOf(n.get("kind")), nt = n == null ? "" : String.valueOf(n.get("text"));
+                if ("denied".equals(nk) && nt.startsWith("권한이 없어")) {   // 권한에 막혀 돌지 않은 테스트를 실패로 세지 않는다
+                    blocked++;
+                    continue;
+                }
+                tests++;
                 testOk = !("denied".equals(nk) || "error".equals(nk) || ("tool".equals(nk) && nt.startsWith("명령 실패")));
             }
         }
@@ -941,7 +996,7 @@ public final class WorkspaceRunner {
         StringBuilder t = new StringBuilder("요약 · AI 로그: ");
         t.append(files.isEmpty() ? "바꾼 파일 없음" : "바꾼 파일 " + files.size() + "개 (" + String.join(", ", names.subList(0, Math.min(3, names.size())))
                 + (names.size() > 3 ? " 외 " + (names.size() - 3) + "개" : "") + ")");
-        t.append(" · ").append(tests == 0 ? "테스트 안 돌림" : "테스트 " + tests + "번 · 마지막 " + (testOk ? "통과로 보임" : "실패로 보임"));
+        t.append(" · ").append(tests == 0 ? (blocked > 0 ? "테스트 못 돌림(권한에 막힘)" : "테스트 안 돌림") : "테스트 " + tests + "번 · 마지막 " + (testOk ? "통과로 보임" : "실패로 보임"));
         if (result != null && result.get("cost") instanceof Number) {
             t.append(" · $").append(String.format(java.util.Locale.ROOT, "%.3f", ((Number) result.get("cost")).doubleValue()));
         } else if (result != null && result.get("tokens") instanceof Number) {
@@ -954,6 +1009,7 @@ public final class WorkspaceRunner {
         m.put("files", new ArrayList<String>(files));
         m.put("tests", tests);
         m.put("testOk", testOk);
+        m.put("testBlocked", blocked);
         m.put("cost", result == null ? null : result.get("cost"));
         m.put("tokens", result == null ? null : result.get("tokens"));
         m.put("denials", new ArrayList<Object>(denials));
@@ -1033,7 +1089,8 @@ public final class WorkspaceRunner {
                 s.state.allow.add(rule);
             }
             ensureSlot(s);
-            String note = "방금 막힌 명령을 사람이 허용했어요: " + rule.substring(5, rule.length() - 1) + "\n막혔던 부분부터 이어서 다시 진행하세요.";
+            String note = "방금 막힌 명령을 사람이 허용했어요: " + rule.substring(5, rule.length() - 1)
+                    + "\n막혔던 부분부터 이어서 다시 진행하세요. 이 명령은 괄호로 묶거나 ;로 다른 명령과 잇지 말고 따로 실행하세요(묶으면 다시 막혀요).";
             log(s, "info", "이 세션에서 허용: " + rule.substring(5, rule.length() - 1) + " (이 세션에만 적용)");
             if ("waiting".equals(st) && s.state.done > 0) {
                 s.state.done = s.state.done - 1;
@@ -1046,6 +1103,54 @@ public final class WorkspaceRunner {
                 s.runStep = -1;
                 launch(s, note);
             }
+            return view(s);
+        }
+    }
+
+    /** "권한이 필요해요. 승인할까요?"에 예: 막힌 명령을 이 세션에서 모두 허용하고 같은 대화로 이어 간다 */
+    public Map<String, Object> allowAll(String id) {
+        Session s = get(id);
+        synchronized (s) {
+            if (!"waiting".equals(s.state.status) || !s.state.askPerm) {
+                throw new IllegalArgumentException("권한 승인을 기다리는 중이 아니에요");
+            }
+            List<String> left = rulesLeft(s);
+            if (s.state.allow.size() + left.size() > 30) {
+                throw new IllegalArgumentException("허용한 명령이 30개를 넘어요. 설정에서 권한 단계를 올리는 게 나아요");
+            }
+            ensureSlot(s);
+            s.state.allow.addAll(left);
+            List<String> cmds = new ArrayList<String>();
+            for (String r : left) {
+                cmds.add(r.substring(5, r.length() - 1));
+            }
+            log(s, "info", "권한을 승인했어요 (이 세션에만 적용)");
+            s.state.resumeStatus = s.config.steps.isEmpty() || s.state.done >= s.config.steps.size() ? "idle" : "ready";
+            s.state.askText = null;
+            s.state.askChat = false;
+            s.state.askPerm = false;
+            s.runKind = "chat";
+            s.runStep = -1;
+            launch(s, "사람이 막혔던 명령을 허용했어요: " + String.join(" / ", cmds)
+                    + "\n막혔던 부분부터 이어서 진행하세요. 이 명령들은 괄호로 묶거나 ;로 잇지 말고 하나씩 실행하세요.\n\n" + ASK_RULE);
+            return view(s);
+        }
+    }
+
+    /** 권한 질문에 아니오: 허용하지 않고 지금 답에서 멈춘다 */
+    public Map<String, Object> denyPerm(String id) {
+        Session s = get(id);
+        synchronized (s) {
+            if (!"waiting".equals(s.state.status) || !s.state.askPerm) {
+                throw new IllegalArgumentException("권한 승인을 기다리는 중이 아니에요");
+            }
+            s.state.askText = null;
+            s.state.askChat = false;
+            s.state.askPerm = false;
+            s.state.status = orIdle(s.state.resumeStatus);
+            s.state.reviewed = false;
+            log(s, "info", "권한을 허용하지 않았어요");
+            persist(s);
             return view(s);
         }
     }

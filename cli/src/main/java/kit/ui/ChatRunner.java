@@ -360,8 +360,17 @@ public final class ChatRunner {
     private static final java.util.regex.Pattern NEVER = java.util.regex.Pattern.compile(
             "^(git\\s+push|git\\s+reset\\s+--hard|rm|sudo|curl|wget)(\\s|$)");
 
+    /** 어느 단계에서나 이미 열려 있는 명령: 허용 버튼을 따로 보여 줄 필요가 없다 */
+    private static final java.util.regex.Pattern BASE_ALLOWED = java.util.regex.Pattern.compile(
+            "^(head|tail|wc|ls|date|git\\s+(log|show|diff|status))\\s");
+    /** Claude Code는 규칙을 맞출 때 출력 돌리기(2>&1, >/dev/null)를 빼고 본다 */
+    private static final java.util.regex.Pattern REDIRECT = java.util.regex.Pattern.compile(
+            "\\s+\\d?(>&\\d|>>?\\s*/dev/null)(?=\\s|$)");
+
     /**
      * 막힌 Bash 명령을 "그 명령 그대로만" 허용하는 규칙으로 바꾼다. 파이프·&&·; 로 이은 명령은 Claude가 하나씩 검사하므로 나눠서 만든다.
+     * 괄호 묶음은 풀고 출력 돌리기는 뺀다: 그대로 두면 버튼을 눌러도 다음 실행에서 같은 명령이 또 막힌다.
+     * cd는 프로젝트 안이면 Claude가 스스로 허용하므로 만들지 않는다.
      * 파일 수정처럼 명령이 아닌 도구는 권한 단계를 올려야 하므로 만들지 않는다
      */
     static List<String> allowRules(String tool, JsonNode input) {
@@ -373,13 +382,53 @@ public final class ChatRunner {
         if (cmd.isEmpty() || cmd.length() > 400 || cmd.contains("\n")) {
             return out;
         }
-        for (String part : cmd.split("\\s*(?:\\|\\||&&|;|\\|)\\s*")) {
-            String r = "Bash(" + part.trim() + ")";
-            if (!part.trim().isEmpty() && isAllowRule(r)) {
+        for (String raw : splitCommand(cmd)) {
+            String part = raw.trim();
+            while (part.startsWith("(")) {
+                part = part.substring(1).trim();
+            }
+            while (part.endsWith(")") && !part.contains("(")) {
+                part = part.substring(0, part.length() - 1).trim();
+            }
+            part = REDIRECT.matcher(part).replaceAll("").trim();
+            if (part.isEmpty() || part.matches("cd(\\s.*)?") || BASE_ALLOWED.matcher(part).find()) {
+                continue;
+            }
+            String r = "Bash(" + part + ")";
+            if (isAllowRule(r) && !out.contains(r)) {
                 out.add(r);
             }
         }
         return out;
+    }
+
+    /** ||, &&, ;, | 로 나눈다. 따옴표 안(awk '{a;b}' 등)은 나누지 않는다 */
+    static List<String> splitCommand(String cmd) {
+        List<String> parts = new ArrayList<String>();
+        StringBuilder cur = new StringBuilder();
+        char quote = 0;
+        for (int i = 0; i < cmd.length(); i++) {
+            char c = cmd.charAt(i);
+            if (quote != 0) {
+                cur.append(c);
+                if (c == quote) {
+                    quote = 0;
+                }
+            } else if (c == '\'' || c == '"') {
+                quote = c;
+                cur.append(c);
+            } else if (c == ';' || c == '|' || (c == '&' && i + 1 < cmd.length() && cmd.charAt(i + 1) == '&' && (i == 0 || cmd.charAt(i - 1) != '>'))) {
+                if (c != ';' && i + 1 < cmd.length() && cmd.charAt(i + 1) == c) {
+                    i++;
+                }
+                parts.add(cur.toString());
+                cur.setLength(0);
+            } else {
+                cur.append(c);
+            }
+        }
+        parts.add(cur.toString());
+        return parts;
     }
 
     /** 화면에서 받은 허용 규칙이 안전한 모양인지: Bash(명령) 하나, 쉼표·줄바꿈·와일드카드 없음(목록이 쉼표로 나뉜다), 막는 명령 아님 */
