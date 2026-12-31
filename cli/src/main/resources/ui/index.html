@@ -229,6 +229,9 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .prompt textarea{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#dfe7ea;font:inherit;resize:none;height:20px;padding:0}
 .prompt textarea::placeholder{color:#5f6b73}
 .prompt textarea:disabled{color:#82909a}
+.model-pick{font:inherit;font-size:12px;padding:3px 6px;border:1px solid #d9dee7;border-radius:8px;background:#fff;color:inherit;max-width:160px;cursor:pointer}
+.prompt .model-pick{background:transparent;color:#86b89f;border-color:#3e4c55;font-size:11px;padding:1px 4px}
+.prompt .model-pick option{color:#1f2328;background:#fff}
 #p-workspace .foot{padding:10px 15px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mut);min-height:45px}
 #p-workspace .foot .current{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #p-workspace .foot button{padding:5px 9px;font-size:11px}
@@ -650,6 +653,7 @@ body.personal #nav [data-g=team]{display:none}
           <input id="chatDir" list="chatDirs" placeholder="프로젝트 폴더 (오른쪽 버튼으로 고르기)" title="AI가 일할 폴더"><datalist id="chatDirs"></datalist>
           <button class="ghost" onclick="pickFolder(this)" title="폴더 고르기 창 열기">📁 폴더 고르기</button>
           <select id="chatTool" title="실행 도구" onchange="chatToolChanged()"></select>
+          <select id="chatModel" class="model-pick" aria-label="모델" title="AI 모델" onchange="chatModelChange(this)"></select>
           <select id="chatMode" title="AI에게 허용할 것"><option value="read">읽기만</option><option value="edit">파일 수정 허용</option><option value="test">파일 수정·테스트 실행 허용</option></select>
         </div>
         <div class="mut" id="chatNote" style="margin-top:8px"></div><div id="chatSetup"></div></section>
@@ -713,7 +717,7 @@ body.personal #nav [data-g=team]{display:none}
       <div id="tkThread" class="tk-th" hidden>
         <div class="tk-th-h" id="tkHead"></div>
         <div class="tk-th-b" id="tkBody"></div>
-        <form class="tk-cmp" onsubmit="event.preventDefault();tkSend()"><textarea id="tkInput" aria-label="태스크에 남길 말" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();tkSend()}"></textarea><button class="primary" id="tkSendBtn">보내기</button></form>
+        <form class="tk-cmp" onsubmit="event.preventDefault();tkSend()"><textarea id="tkInput" aria-label="태스크에 남길 말" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();tkSend()}"></textarea><select id="tkModel" class="model-pick" aria-label="모델" title="AI 모델 (다음 실행부터)" onchange="wsSetModel(TK.open, this)"></select><button class="primary" id="tkSendBtn">보내기</button></form>
       </div>
     </section>
 
@@ -1415,6 +1419,7 @@ function chatToolChanged() {
   const name = (AGENTS.find(a => a[0] === id) || [id, id])[1];
   $("chatSend").disabled = missing;
   $("chatMode").disabled = !screen;
+  const cm = $("chatModel"); cm.hidden = !screen; if (!cm.options.length) cm.innerHTML = modelOptions("claude", localStorage.getItem("chatModel") || "");
   $("chatMode").title = screen ? "AI에게 허용할 것" : "터미널에서는 권한을 그때그때 직접 확인해요";
   $("chatSetup").innerHTML = !missing ? "" : `<div style="margin-top:10px;padding:14px 16px;border:1px dashed #c9d9ff;border-radius:16px;background:#f7faff">
       <b>${esc(name)}가 이 PC에 없어요.</b> <span class="sub">설치를 누르면 터미널이 열리고 공식 설치 명령이 실행돼요. 끝나면 [다시 확인]을 누르세요.</span>
@@ -1460,7 +1465,7 @@ async function sendChat() {
   }
   CHAT.items.push({kind: "me", text: msg}); $("chatInput").value = ""; chatBusy(true);
   try {
-    const r = await api("/api/chat/send", {dir, message: msg, mode, session: CHAT.session || ""});
+    const r = await api("/api/chat/send", {dir, message: msg, mode, session: CHAT.session || "", model: localStorage.getItem("chatModel") || ""});
     if (r.code !== 0) { CHAT.items.push({kind: "error", text: r.output}); chatBusy(false); return; }
     CHAT.id = r.id; CHAT.next = 0; pollChat();
   } catch (e) { CHAT.items.push({kind: "error", text: e.message}); chatBusy(false); }
@@ -1708,7 +1713,7 @@ function wsCard(s, n) {
       <span id="wsq-${id}"></span><button class="icon-btn" aria-label="Task 설정" onclick="event.stopPropagation();wsOpen(${q})">⚙</button><button class="icon-btn" id="wsmx-${id}" aria-label="크게 보기" title="크게 보기 (Esc로 닫기)" onclick="event.stopPropagation();wsMax(${q})">⤢</button></div>
     <div class="state"><span class="status" id="wss-${id}"></span><span><span class="ws-time" id="wse-${id}"></span> <span id="wsn-${id}"></span></span></div>
     <div class="bar" id="wsp-${id}"><span></span></div>
-    <div class="term" id="wst-${id}" aria-label="터미널"><div class="term-title"><span class="dot"></span><span class="dot"></span><span class="dot"></span> ${wsAgent(c)} · ${esc(folder || "-")} · ${esc(WS_PERM[c.permission] || c.permission)}</div><div id="wsl-${id}" role="log"></div><div class="prompt">$ <textarea id="wsi-${id}" rows="1" aria-label="지시 입력"></textarea></div></div>
+    <div class="term" id="wst-${id}" aria-label="터미널"><div class="term-title"><span class="dot"></span><span class="dot"></span><span class="dot"></span> ${wsAgent(c)} · ${esc(folder || "-")} · ${esc(WS_PERM[c.permission] || c.permission)}</div><div id="wsl-${id}" role="log"></div><div class="prompt">$ <textarea id="wsi-${id}" rows="1" aria-label="지시 입력"></textarea><select class="model-pick" aria-label="모델" title="AI 모델 (다음 실행부터)" onchange="wsSetModel(${q}, this)">${modelOptions(c.agent, c.model)}</select></div></div>
     <div class="foot"><span class="current" id="wsc-${id}"></span><span id="wsa-${id}"></span></div></article>`;
 }
 /* 걸린 시간·남은 시간: 서버가 주는 단계별 걸린 시간(stepMs) 평균으로 어림한다. 기록이 없으면 경과 시간만 */
@@ -1940,7 +1945,7 @@ function tkThread(s) {
       <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><span class="tk-chip" title="${esc(c.workingDirectory)}">프로젝트 ${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}</div>`; }
   const log = WS.logs[c.id] || [], bodySig = [c.id, s.status, log.length, s.reviewed, s.askText, s.runStart ? Math.floor((Date.now() - s.runStart) / 60000) : ""].join("|");
   const inp = $("tkInput"), running = s.status === "running";
-  inp.disabled = running; $("tkSendBtn").disabled = running;
+  inp.disabled = running; $("tkSendBtn").disabled = running; modelFill($("tkModel"), c);
   inp.placeholder = running ? "AI가 일하는 중이에요 · 끝나면 이어서 적을 수 있어요" : col === "ask" ? "AI의 질문에 답하거나 고칠 점을 적어요 (Enter)" : col === "review" || col === "done" ? "고칠 점이나 다음 할 일을 적으면 이 태스크에서 이어서 해요 (Enter)" : "지시 남기기 (Enter)";
   if (TK.bodySig === bodySig) return; TK.bodySig = bodySig;
   const body = $("tkBody"), atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
@@ -2136,7 +2141,41 @@ function wsOpen(id, tab) {
 function wsClose() { WS.draft = null; $("wsOverlay").hidden = true; if (WS.focusBefore && WS.focusBefore.isConnected) WS.focusBefore.focus(); }
 function wsTab(which) { wsDraftSync(); WS.tab = which; wsModal(); }
 const WS_EDIT_TABS = ["basic", "steps", "perm"];
-const WS_MODEL_HINT = {claude: ["opus", "sonnet", "haiku"], codex: [], gemini: []};
+/* 입력창의 모델 선택. 값은 CLI에 넘기는 정식 이름, 비우면 도구의 기본 모델. Codex·Gemini는 직접 입력만 */
+const MODEL_LIST = {claude: [["claude-opus-5-6", "Opus 5.6"], ["claude-sonnet-5-6", "Sonnet 5.6"], ["claude-haiku-5-5", "Haiku 5.5"]], codex: [], gemini: []};
+const modelLabel = (agent, v) => v ? ((MODEL_LIST[agent] || []).find(m => m[0] === v) || [v, v])[1] : "기본 모델";
+function modelOptions(agent, cur) {
+  cur = cur || "";
+  const opts = [["", "기본 모델"], ...(MODEL_LIST[agent] || [])];
+  if (cur && !opts.some(o => o[0] === cur)) opts.push([cur, cur]);
+  return opts.map(([v, n]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(n)}</option>`).join("") + `<option value="__custom">직접 입력…</option>`;
+}
+function modelFill(sel, c) {
+  const k = c.agent + "|" + (c.model || ""); if (!sel || sel.dataset.k === k) return;
+  sel.dataset.k = k; sel.innerHTML = modelOptions(c.agent, c.model);
+}
+/** 고른 값을 돌려준다. 직접 입력을 취소했거나 잘못 적었으면 null (선택은 원래대로) */
+function modelPick(sel, cur) {
+  if (sel.value !== "__custom") return sel.value;
+  const v = (prompt("모델의 정식 이름을 적어 주세요 (예: claude-opus-5-6)", cur || "") || "").trim();
+  sel.value = cur || "";
+  if (!v) return null;
+  if (!/^[A-Za-z0-9._:\[\]-]{1,80}$/.test(v) || v.startsWith("-")) { toast("⚠️ 모델", "모델 이름에는 영문·숫자·. _ : - [ ] 만 쓸 수 있어요"); return null; }
+  return v;
+}
+async function wsSetModel(id, sel) {
+  const s = wsFind(id); if (!s) return;
+  const cur = s.config.model || "", v = modelPick(sel, cur);
+  if (v === null || v === cur) { sel.value = cur; return; }
+  if (await wsAct(id, "model", {model: v}, sel)) toast("✅ 모델", modelLabel(s.config.agent, v) + "(으)로 바꿨어요. 다음 실행부터 써요");
+  const n = wsFind(id); if (n) { sel.dataset.k = ""; modelFill(sel, n.config); }
+  if (TK.open === id) tkRender();
+}
+function chatModelChange(sel) {
+  const cur = localStorage.getItem("chatModel") || "", v = modelPick(sel, cur);
+  if (v === null) return;
+  localStorage.setItem("chatModel", v); sel.innerHTML = modelOptions("claude", v);
+}
 /** 창의 입력값을 초안에 옮긴다. 탭마다 보이는 칸이 달라서 있는 칸만 읽는다 */
 function wsDraftSync() {
   const d = WS.draft; if (!d) return d;
@@ -2170,7 +2209,7 @@ function wsModal() {
     body = `
     <div class="field"><label for="wsTask">세션 이름 (Task 제목)</label><input id="wsTask" maxlength="100" value="${esc(d.task)}" oninput="$('wsModalTitle').textContent=this.value||'세션 설정'"></div>
     <div class="field"><label for="wsAgent">AI 도구</label><select id="wsAgent" onchange="wsDraftSync();wsModal()">${agentOpts(d.agent, false)}</select></div>
-    <div class="field"><label for="wsModel">모델</label><input id="wsModel" maxlength="80" list="wsModelList" placeholder="비우면 ${esc(wsAgent(d))} 기본 모델" value="${esc(d.model || "")}"><datalist id="wsModelList">${(WS_MODEL_HINT[d.agent] || []).map(m => `<option value="${m}">`).join("")}</datalist>
+    <div class="field"><label for="wsModel">모델</label><input id="wsModel" maxlength="80" list="wsModelList" placeholder="비우면 ${esc(wsAgent(d))} 기본 모델" value="${esc(d.model || "")}"><datalist id="wsModelList">${(MODEL_LIST[d.agent] || []).map(([v, n]) => `<option value="${v}" label="${n}">`).join("")}</datalist>
       <div class="hint">${d.agent === "claude" ? "opus · sonnet · haiku 같은 별칭이나 전체 모델 이름을 적어요." : "그 도구가 받는 모델 이름을 그대로 적어요."} 단계마다 다른 도구를 쓰면 같은 이름을 모든 도구에 넘겨요.</div></div>
     ${d.issueNumber ? `<div class="field"><label>작업 위치</label><input type="hidden" id="wsDir" value="${esc(d.workingDirectory)}"><input type="hidden" id="wsIso" value="worktree"><div class="wt-box"><div>${wsGhChip(d.issueUrl, "Issue #" + d.issueNumber)} ${WS_BR}<b>${esc(s.wtBranch || d.branch)}</b> · 세션 전용 worktree<br><span class="hint">${esc(s.worktree || d.workingDirectory)}</span></div>${s.worktree ? `<button onclick="wsCleanup(this)" ${running ? "disabled" : ""}>worktree 정리</button>` : ""}</div><div class="hint">Issue로 만든 세션은 이 프로젝트의 전용 worktree와 브랜치에서 일해요. 원래 폴더와 다른 세션은 건드리지 않아요.</div></div>` : `
     <div class="field"><label for="wsDir">작업 폴더</label><div class="with-btn"><input id="wsDir" placeholder="프로젝트 폴더 전체 경로" value="${esc(d.workingDirectory)}" ${s.worktree ? "disabled" : ""}><button onclick="wsPickDir(this)" ${s.worktree ? "disabled" : ""}>폴더 고르기</button></div></div>

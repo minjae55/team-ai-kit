@@ -438,10 +438,7 @@ public final class WorkspaceRunner {
         if ("worktree".equals(c.isolation) && !c.branch.isEmpty() && !c.branch.matches("[A-Za-z0-9._/-]{1,120}")) {
             throw new IllegalArgumentException("브랜치 이름에는 영문·숫자·. _ / - 만 쓸 수 있어요");
         }
-        c.model = trim(in.model, 80, "모델");
-        if (!c.model.matches("[A-Za-z0-9._:\\[\\]-]*")) {
-            throw new IllegalArgumentException("모델 이름에는 영문·숫자·. _ : - [ ] 만 쓸 수 있어요");
-        }
+        c.model = ChatRunner.checkModel(in.model);
         c.baseBranch = "worktree".equals(c.isolation) ? trim(in.baseBranch, 120, "기준 브랜치") : "";
         if (!c.baseBranch.isEmpty() && (!c.baseBranch.matches("[A-Za-z0-9._/-]{1,120}") || c.baseBranch.startsWith("-"))) {
             throw new IllegalArgumentException("기준 브랜치 이름에는 영문·숫자·. _ / - 만 쓸 수 있어요");
@@ -594,6 +591,20 @@ public final class WorkspaceRunner {
             log(s, "me", m);
             s.state.done = Math.max(0, s.state.done - 1);
             runStep(s, s.state.done, m);
+            return view(s);
+        }
+    }
+
+    /** 입력창의 모델 선택. 다음 실행부터 쓴다 (일하는 중인 실행은 그대로) */
+    public Map<String, Object> setModel(String id, String model) {
+        Session s = get(id);
+        String m = ChatRunner.checkModel(model);
+        synchronized (s) {
+            if (!m.equals(s.config.model)) {
+                s.config.model = m;
+                log(s, "info", "모델을 " + (m.isEmpty() ? "기본 모델" : m) + "(으)로 바꿨어요. 다음 실행부터 써요.");
+                persist(s);
+            }
             return view(s);
         }
     }

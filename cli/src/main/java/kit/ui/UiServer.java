@@ -289,7 +289,7 @@ public final class UiServer {
             if ("/api/chat/send".equals(path)) {
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 try {
-                    res.put("id", new ChatRunner(env).send(form.get("dir"), form.get("message"), form.get("session"), form.get("mode")));
+                    res.put("id", new ChatRunner(env).send(form.get("dir"), form.get("message"), form.get("session"), form.get("mode"), null, form.get("model")));
                     res.put("code", 0);
                 } catch (IllegalArgumentException e) {
                     res.put("code", 1);
@@ -881,6 +881,9 @@ public final class UiServer {
                     break;
                 case "send":
                     res.put("session", w.send(id, form.get("message")));
+                    break;
+                case "model":
+                    res.put("session", w.setModel(id, form.get("model")));
                     break;
                 case "stop":
                     res.put("session", w.stop(id));

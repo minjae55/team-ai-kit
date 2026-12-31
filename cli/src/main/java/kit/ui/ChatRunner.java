@@ -41,6 +41,18 @@ public final class ChatRunner {
     /** 테스트용: codex·gemini 대신 실행할 파일 */
     static final Map<String, String> EXE_OVERRIDE = new ConcurrentHashMap<String, String>();
 
+    /** 모델 이름은 claude.cmd가 cmd.exe를 거치므로 명령으로 해석될 문자를 막는다. 비우면 도구의 기본 모델 */
+    static String checkModel(String model) {
+        String m = model == null ? "" : model.trim();
+        if (m.length() > 80) {
+            throw new IllegalArgumentException("모델은(는) 80자까지예요");
+        }
+        if (!m.matches("[A-Za-z0-9._:\\[\\]-]*") || m.startsWith("-")) {
+            throw new IllegalArgumentException("모델 이름에는 영문·숫자·. _ : - [ ] 만 쓸 수 있어요");
+        }
+        return m;
+    }
+
     public static final class Chat {
         final List<Map<String, Object>> events = new ArrayList<Map<String, Object>>();
         volatile boolean done;
@@ -106,6 +118,7 @@ public final class ChatRunner {
     }
 
     public String send(String dir, String message, String sessionId, String mode, List<String> extraAllow, String model) throws IOException {
+        model = checkModel(model);
         if (message == null || message.trim().isEmpty()) {
             throw new IllegalArgumentException("메시지가 비어 있어요");
         }
@@ -179,6 +192,7 @@ public final class ChatRunner {
         if (!AgentEvents.TOOLS.contains(tool)) {
             throw new IllegalArgumentException("모르는 AI 도구예요: " + tool);
         }
+        model = checkModel(model);
         if (message == null || message.trim().isEmpty()) {
             throw new IllegalArgumentException("메시지가 비어 있어요");
         }

@@ -448,6 +448,20 @@ class WorkspaceRunnerTest {
     }
 
     @Test
+    void 입력창에서_고른_모델을_저장하고_다음_실행부터_쓴다() throws Exception {
+        String id = session("none", "read", 0, "설계");
+        w.setModel(id, " claude-opus-5-6 ");
+        assertEquals("claude-opus-5-6", ((WorkspaceRunner.Config) w.poll(id, 0).get("config")).model);
+        w.start(id, false);
+        assertEquals("complete", await(id, "complete"));
+        assertEquals(Collections.singletonList("claude-opus-5-6"), agent.models);
+        w.setModel(id, "");
+        assertEquals("", ((WorkspaceRunner.Config) w.poll(id, 0).get("config")).model, "비우면 도구의 기본 모델");
+        assertThrows(IllegalArgumentException.class, () -> w.setModel(id, "opus & calc"));
+        assertThrows(IllegalArgumentException.class, () -> w.setModel(id, "--dangerously-skip-permissions"), "옵션으로 읽힐 이름");
+    }
+
+    @Test
     void 사용량_제한으로_실패하면_정한_시각에_그_단계를_자동으로_다시_한다() throws Exception {
         String id = session("none", "read", 0, "a", "b");
         agent.outcomes.addAll(Arrays.asList("ok", "limit"));
