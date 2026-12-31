@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 배포 준비: kit을 빌드해 dist/kit.jar 에 넣는다. 팀원은 이 jar를 git으로 받아서 빌드 없이(Java만으로) 쓴다.
 #   tools/release.sh 0.7.0
-# 하는 일: CHANGELOG에 v0.7.0 절이 있는지 확인 → cli/build.gradle 버전 변경 → 테스트·빌드 → dist/kit.jar 교체 → 검사 → 업그레이드 시험
+# 하는 일: CHANGELOG에 v0.7.0 절이 있는지 확인 → 원격 main 최신·커밋 안 한 수정·태그 중복 확인 → cli/build.gradle 버전 변경 → 테스트·빌드 → dist/kit.jar 교체 → 검사 → 업그레이드 시험
 # 커밋·태그·푸시는 하지 않는다. 마지막에 다음 명령을 보여 준다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,6 +11,29 @@ ver="${ver#v}"
 [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "사용: tools/release.sh 0.7.0" >&2; exit 1; }
 grep -q "^## v$ver" CHANGELOG.md || { echo "CHANGELOG.md 맨 위에 '## v$ver' 절을 먼저 쓰세요" >&2; exit 1; }
 if git rev-parse -q --verify "refs/tags/v$ver" >/dev/null; then echo "태그 v$ver 이 이미 있습니다" >&2; exit 1; fi
+
+# 여러 세션이 함께 일하므로: jar는 이 작업 폴더로 만든다. 원격에 올라간 남의 커밋이 빠지면 팀원에게는 롤백이 되고,
+# 남의 미커밋 수정이 섞이면 덜 된 기능이 나간다. 같은 버전을 두 곳에서 고르는 것도 여기서 막는다
+if [ "${KIT_RELEASE_SKIP_REMOTE:-}" != "1" ]; then
+  git fetch -q origin main || { echo "원격(origin)을 받아 오지 못했습니다. 네트워크를 확인하세요 (원격 확인을 건너뛰려면 KIT_RELEASE_SKIP_REMOTE=1)" >&2; exit 1; }
+  if ! git merge-base --is-ancestor origin/main HEAD; then
+    echo "원격 main에 이 폴더에 없는 커밋이 $(git rev-list --count HEAD..origin/main)개 있습니다. 이대로 만들면 그 변경이 빠진 jar가 나갑니다:" >&2
+    git log --oneline HEAD..origin/main | head -10 | sed 's/^/  /' >&2
+    echo "먼저 받으세요: git pull --rebase origin main" >&2
+    exit 1
+  fi
+  if [ -n "$(git ls-remote --tags origin "refs/tags/v$ver")" ]; then
+    echo "원격에 태그 v$ver 이 이미 있습니다. 다른 세션이 먼저 배포했는지 확인하고 다음 버전을 쓰세요" >&2; exit 1
+  fi
+fi
+# 배포가 바꾸는 파일(CHANGELOG, 버전, dist)만 빼고 커밋 안 한 수정이 있으면 멈춘다. 새 파일은 jar에 들어가는 cli/ 아래만 본다
+dirty=$(git status --porcelain --untracked-files=all -- . ':(exclude)CHANGELOG.md' ':(exclude)cli/build.gradle' ':(exclude)dist' \
+  | awk '$1 != "??" || $2 ~ /^cli\//')
+if [ -n "$dirty" ]; then
+  echo "커밋하지 않은 수정이 있습니다. 다른 세션의 작업일 수 있으니 커밋하거나 치운 뒤 다시 실행하세요:" >&2
+  echo "$dirty" | sed 's/^/  /' >&2
+  exit 1
+fi
 
 # python3 이 없거나 Windows의 Microsoft Store 바로가기(실행하면 "Python"만 찍고 끝남)면 python, py -3 순서로 찾는다
 py=()
