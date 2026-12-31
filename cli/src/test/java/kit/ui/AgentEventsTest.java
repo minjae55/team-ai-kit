@@ -156,6 +156,22 @@ class AgentEventsTest {
     }
 
     @Test
+    void 웹_도구는_검색_하나와_사이트_단위로만_항상_허용한다() throws Exception {
+        ObjectMapper m = new ObjectMapper();
+        assertEquals(Arrays.asList("WebSearch"), ChatRunner.allowRules("WebSearch", m.readTree("{\"query\":\"spring retry\"}")));
+        assertEquals(Arrays.asList("WebFetch(domain:docs.spring.io)"),
+                ChatRunner.allowRules("WebFetch", m.readTree("{\"url\":\"https://Docs.Spring.io/x?a=1\"}")));
+        assertTrue(ChatRunner.allowRules("WebFetch", m.readTree("{\"url\":\"file:///etc/passwd\"}")).isEmpty(), "http(s)만");
+        for (String ok : Arrays.asList("WebSearch", "WebFetch(domain:docs.spring.io)", "WebFetch(domain:a-b.co.kr)")) {
+            assertTrue(ChatRunner.isAllowRule(ok), ok);
+        }
+        for (String bad : Arrays.asList("WebFetch", "WebFetch(domain:*)", "WebFetch(domain:a.com),Bash(rm x)", "WebFetch(domain:localhost)",
+                "WebFetch(domain:-a.com)", "WebSearch(x)")) {
+            assertFalse(ChatRunner.isAllowRule(bad), bad);
+        }
+    }
+
+    @Test
     void 읽기_단계도_조사에_필요한_도구는_연다() {
         String allowed = new ChatRunner(new KitEnv(tmp, "unused")).tools("read")[0];
         for (String r : Arrays.asList("Agent", "Bash(git blame *)", "Bash(git grep *)", "Bash(python ~/.claude/skills/*)",

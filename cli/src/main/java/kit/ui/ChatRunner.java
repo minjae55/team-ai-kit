@@ -253,7 +253,7 @@ public final class ChatRunner {
         String denied = String.join(",",
                 "Read(**/.env*)", "Read(**/*.cnf)", "Read(**/application-local*)", "Read(**/*secret*)", "Read(**/*.pem)",
                 "Read(**/compose.override*)", "Bash(git push*)", "Bash(git reset --hard*)", "Bash(rm *)", "Bash(sudo *)",
-                "Bash(curl *)", "Bash(wget *)", "WebFetch", "WebSearch");
+                "Bash(curl *)", "Bash(wget *)");   // 웹 검색·페이지 읽기(WebSearch·WebFetch)는 막지 않고 화면에서 묻는다
         return new String[]{String.join(",", allowed), denied};
     }
 
@@ -738,7 +738,7 @@ public final class ChatRunner {
         String tool = r.path("tool_name").asText("");
         JsonNode input = r.path("input");
         List<String> rules = allowRules(tool, input);
-        if (chat.allowAll && !never(tool, input) || "Bash".equals(tool) && !rules.isEmpty() && chat.always.containsAll(rules)) {
+        if (chat.allowAll && !never(tool, input) || !rules.isEmpty() && chat.always.containsAll(rules)) {
             respond(chat, req, allow(input));
             add(chat, event("tool", "자동 허용: " + describe(tool, input)));
             return;
@@ -765,7 +765,14 @@ public final class ChatRunner {
 
     /** "항상 허용" 버튼에 보일 말: 명령 그대로 (여러 개면 첫째 외 n개) */
     private static String alwaysLabel(List<String> rules) {
-        String first = rules.get(0).substring(5, rules.get(0).length() - 1);
+        String first = rules.get(0);
+        if (WEB_SEARCH.equals(first)) {
+            return "웹 검색";
+        }
+        if (first.startsWith(WEB_FETCH)) {
+            return first.substring(WEB_FETCH.length(), first.length() - 1) + " 사이트 읽기";
+        }
+        first = first.substring(5, first.length() - 1);
         return rules.size() == 1 ? first : first + " 외 " + (rules.size() - 1) + "개";
     }
 
@@ -886,6 +893,17 @@ public final class ChatRunner {
      */
     static List<String> allowRules(String tool, JsonNode input) {
         List<String> out = new ArrayList<String>();
+        if ("WebSearch".equals(tool)) {
+            out.add(WEB_SEARCH);
+            return out;
+        }
+        if ("WebFetch".equals(tool)) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^https?://([^/?#:@]+)").matcher(input.path("url").asText("").trim());
+            if (m.find() && isAllowRule(WEB_FETCH + m.group(1).toLowerCase() + ")")) {
+                out.add(WEB_FETCH + m.group(1).toLowerCase() + ")");   // 사이트 단위: 같은 사이트의 다른 문서는 다시 묻지 않는다
+            }
+            return out;
+        }
         if (!"Bash".equals(tool)) {
             return out;
         }
@@ -943,8 +961,18 @@ public final class ChatRunner {
         return parts;
     }
 
-    /** 화면에서 받은 허용 규칙이 안전한 모양인지: Bash(명령) 하나, 쉼표·줄바꿈·와일드카드 없음(목록이 쉼표로 나뉜다), 막는 명령 아님 */
+    static final String WEB_SEARCH = "WebSearch";
+    static final String WEB_FETCH = "WebFetch(domain:";
+
+    /** 화면에서 받은 허용 규칙이 안전한 모양인지: Bash(명령) 하나, 쉼표·줄바꿈·와일드카드 없음(목록이 쉼표로 나뉜다), 막는 명령 아님.
+     *  웹은 WebSearch, 사이트 하나(WebFetch(domain:호스트))만 */
     static boolean isAllowRule(String r) {
+        if (WEB_SEARCH.equals(r)) {
+            return true;
+        }
+        if (r.startsWith(WEB_FETCH)) {
+            return r.length() <= 120 && r.matches("WebFetch\\(domain:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+\\)");
+        }
         if (r.length() > MAX_RULE + 10 || !r.startsWith("Bash(") || !r.endsWith(")") || r.contains(",") || r.contains("\n") || r.contains("\r")) {
             return false;
         }
@@ -978,6 +1006,10 @@ public final class ChatRunner {
                 return "검색: " + input.path("pattern").asText();
             case "Glob":
                 return "파일 찾기: " + input.path("pattern").asText();
+            case "WebSearch":
+                return "웹 검색: " + input.path("query").asText();
+            case "WebFetch":
+                return "웹 페이지 읽기: " + input.path("url").asText();
             case "Skill":
                 return "팀 스킬 사용: " + input.path("skill").asText(input.path("command").asText());
             default:
