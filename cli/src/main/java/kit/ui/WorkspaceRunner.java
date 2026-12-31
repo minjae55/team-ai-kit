@@ -132,7 +132,7 @@ public final class WorkspaceRunner {
         }
     }
 
-    static final int MAX_SESSIONS = 8;
+    static final int MAX_SESSIONS = 30;
     static final int MAX_RUNNING = 4;
     static final int MAX_EVENTS = 1500;
 
@@ -165,6 +165,7 @@ public final class WorkspaceRunner {
 
     public WorkspaceRunner(KitEnv env) {
         this(new WorkspaceStore(env.kitDir().resolve("workspace")), chatAgent(env));
+        attachDir = env.kitDir().resolve("attachments");
         for (Path d : new Path[]{env.teamRepoDir().resolve("workspace-templates"), env.teamRepoDir().resolve("kit").resolve("workspace-templates"),
                 env.repoDir().resolve("kit").resolve("workspace-templates")}) {
             if (!teamTemplateDirs.contains(d)) {
@@ -197,6 +198,7 @@ public final class WorkspaceRunner {
                     s.state.status = "stopped";
                     log(s, "info", "화면이 다시 켜져서 멈춘 상태예요. 재개하면 이 단계를 다시 실행해요.");
                 }
+                recoverLimit(s);
                 sessions.put(id, s);
             } catch (IOException ignored) {
                 // 깨진 세션 파일은 건너뛴다
@@ -747,14 +749,26 @@ public final class WorkspaceRunner {
 
     /** 자유 지시. 승인 대기 중이면 수정 요청으로 다룬다 */
     public Map<String, Object> send(String id, String message) {
+        return send(id, message, null);
+    }
+
+    /** images: 화면에서 붙여 넣은 이미지(data URL)의 JSON 배열. 파일로 저장하고 AI가 Read로 열도록 경로를 지시 끝에 붙인다 */
+    public Map<String, Object> send(String id, String message, String images) {
         Session s = get(id);
         String m = trim(message, 4000, "지시");
+        List<byte[]> imgs = parseImages(images);
+        if (m.isEmpty() && !imgs.isEmpty()) {
+            m = "붙인 이미지를 봐 주세요";
+        }
         if (m.isEmpty()) {
             throw new IllegalArgumentException("지시가 비어 있어요");
         }
         synchronized (s) {
             if ("running".equals(s.state.status)) {
                 throw new IllegalArgumentException("AI가 일하는 중이에요. 중단한 뒤 지시하세요");
+            }
+            if (!imgs.isEmpty()) {
+                m = m + attachNote(saveImages(s.config.id, imgs));
             }
             if ("waiting".equals(s.state.status)) {
                 return revise(id, m);
@@ -764,6 +778,93 @@ public final class WorkspaceRunner {
             chat(s, m);
             return view(s);
         }
+    }
+
+    static final int MAX_IMAGES = 5;
+    static final int MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+    static final String ATTACH_HEAD = "[첨부 이미지]";
+    private static final Pattern DATA_URL = Pattern.compile("^data:image/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/=]+)$");
+    /** 붙여 넣은 이미지를 둘 곳. 비면(테스트) 임시 폴더 */
+    Path attachDir;
+
+    static List<byte[]> parseImages(String json) {
+        List<byte[]> out = new ArrayList<byte[]>();
+        if (json == null || json.trim().isEmpty()) {
+            return out;
+        }
+        com.fasterxml.jackson.databind.JsonNode arr;
+        try {
+            arr = WorkspaceStore.JSON.readTree(json);
+        } catch (IOException e) {
+            throw new IllegalArgumentException("이미지를 읽지 못했어요");
+        }
+        if (arr == null || !arr.isArray()) {
+            throw new IllegalArgumentException("이미지를 읽지 못했어요");
+        }
+        if (arr.size() > MAX_IMAGES) {
+            throw new IllegalArgumentException("이미지는 한 번에 " + MAX_IMAGES + "장까지예요");
+        }
+        for (com.fasterxml.jackson.databind.JsonNode n : arr) {
+            java.util.regex.Matcher mt = DATA_URL.matcher(n.asText(""));
+            if (!mt.matches()) {
+                throw new IllegalArgumentException("PNG·JPEG·GIF·WebP 이미지만 붙일 수 있어요");
+            }
+            byte[] b;
+            try {
+                b = java.util.Base64.getDecoder().decode(mt.group(2));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("이미지를 읽지 못했어요");
+            }
+            if (b.length > MAX_IMAGE_BYTES) {
+                throw new IllegalArgumentException("이미지 한 장은 5MB까지예요");
+            }
+            out.add(b);
+        }
+        return out;
+    }
+
+    /** 확장자는 내용(매직 바이트)으로 정한다: data URL의 형식 표기는 화면이 보낸 값이라 믿지 않는다 */
+    static String imageExt(byte[] b) {
+        if (b.length > 8 && (b[0] & 0xff) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') {
+            return "png";
+        }
+        if (b.length > 3 && (b[0] & 0xff) == 0xff && (b[1] & 0xff) == 0xd8) {
+            return "jpg";
+        }
+        if (b.length > 6 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F') {
+            return "gif";
+        }
+        if (b.length > 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') {
+            return "webp";
+        }
+        throw new IllegalArgumentException("PNG·JPEG·GIF·WebP 이미지만 붙일 수 있어요");
+    }
+
+    private List<Path> saveImages(String sessionId, List<byte[]> imgs) {
+        List<Path> out = new ArrayList<Path>();
+        try {
+            Path base = attachDir != null ? attachDir : Paths.get(System.getProperty("java.io.tmpdir"), "kit-attachments");
+            Path dir = base.resolve(sessionId.replaceAll("[^A-Za-z0-9_-]", "_"));
+            Files.createDirectories(dir);
+            String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
+            for (int i = 0; i < imgs.size(); i++) {
+                byte[] b = imgs.get(i);
+                Path f = dir.resolve(stamp + "-" + rand(3) + "." + imageExt(b));
+                Files.write(f, b);
+                out.add(f.toAbsolutePath());
+            }
+        } catch (IOException e) {
+            throw new IllegalArgumentException("이미지를 저장하지 못했어요: " + e.getMessage());
+        }
+        return out;
+    }
+
+    static String attachNote(List<Path> files) {
+        StringBuilder sb = new StringBuilder("\n\n").append(ATTACH_HEAD).append(" 사람이 붙인 이미지예요. 답하기 전에 Read 도구로 열어 보세요");
+        for (Path f : files) {
+            sb.append("\n- ").append(f.toString().replace('\\', '/'));
+        }
+        return sb.toString();
     }
 
     /** 자유 지시를 같은 대화로 실행한다. 승인 대기(질문)에서 오면 끝난 뒤 대화 상태(idle)로 돌아간다 */
@@ -1068,9 +1169,18 @@ public final class WorkspaceRunner {
             add(s, sum);
             s.state.limit = cut(limit, 300);
             s.state.status = "chat".equals(s.runKind) ? orIdle(s.state.resumeStatus) : "failed";
-            log(s, "limit", "⏳ AI 사용량 한도에 걸려 멈췄어요. " + limitWhen(limit) + "한도가 풀리면 [이어 하기]를 누르면 멈춘 곳부터 해요.");
-            if (!"chat".equals(s.runKind)) {
-                scheduleRetry(s, result);
+            Long reset = limitResetAt(limit, System.currentTimeMillis());
+            if (reset != null && s.state.retries < RETRY_MINUTES.length) {
+                s.state.retries++;
+                s.state.retryAt = reset + LIMIT_GRACE_MS;
+                log(s, "limit", "⏳ AI 사용량 한도에 걸려 멈췄어요. " + limitWhen(limit) + new SimpleDateFormat("HH:mm").format(new Date(s.state.retryAt))
+                        + "에 멈춘 곳부터 자동으로 이어 해요. 지금 하려면 [이어 하기]를 누르세요.");
+            } else {
+                s.state.retryAt = null;
+                log(s, "limit", "⏳ AI 사용량 한도에 걸려 멈췄어요. " + limitWhen(limit) + "한도가 풀리면 [이어 하기]를 누르면 멈춘 곳부터 해요.");
+                if (!"chat".equals(s.runKind)) {
+                    scheduleRetry(s, result);   // 풀리는 시각을 모르면 10·30·60분 뒤에 다시
+                }
             }
             persist(s);
             return;
@@ -1087,6 +1197,9 @@ public final class WorkspaceRunner {
             } else {
                 s.state.status = orIdle(s.state.resumeStatus);
                 s.state.reviewed = !ok;
+            }
+            if (ok) {
+                s.state.retries = 0;
             }
             persist(s);
             return;
@@ -1330,6 +1443,8 @@ public final class WorkspaceRunner {
     // ---- 복구: 자동 재개 · 체크포인트 ----
 
     static final long[] RETRY_MINUTES = {10, 30, 60};
+    /** 한도가 풀린 직후는 아직 막힐 수 있어 조금 기다린다 */
+    static final long LIMIT_GRACE_MS = 2 * 60_000L;
     private static final Pattern RETRYABLE = Pattern.compile(
             "(?i)usage limit|rate limit|limit reached|quota|\\b429\\b|overloaded|too many requests|try again|ECONNRESET|ETIMEDOUT|network|resets? (at|in)|사용량|끊겼");
 
@@ -1337,6 +1452,62 @@ public final class WorkspaceRunner {
     static String limitWhen(String text) {
         java.util.regex.Matcher m = Pattern.compile("(?i)resets? (?:at |in )?([0-9]{1,2}(?::[0-9]{2})?\\s?(?:am|pm)?|[A-Z][a-z]{2} [0-9]{1,2}[^·(]*)").matcher(text == null ? "" : text);
         return m.find() ? m.group(1).trim() + "에 풀려요. " : "";
+    }
+
+    /** 한도 표시가 생기기 전 버전이 남긴 세션: 마지막 답이 한도 문구면 한도 대기로 되살린다 (풀리는 시각은 지났을 수 있어 자동 재개는 걸지 않는다) */
+    static void recoverLimit(Session s) {
+        if (s.state.limit != null || "running".equals(s.state.status) || "waiting".equals(s.state.status)) {
+            return;
+        }
+        for (int i = s.state.events.size() - 1; i >= 0; i--) {
+            Map<String, Object> e = s.state.events.get(i);
+            Object k = e.get("kind");
+            if ("me".equals(k) || "start".equals(k) || "step".equals(k)) {
+                return;
+            }
+            if ("result".equals(k) || "error".equals(k)) {
+                String t = String.valueOf(e.get("text"));
+                if (ChatRunner.isLimit(t)) {
+                    s.state.limit = cut(t, 300);
+                }
+                return;
+            }
+        }
+    }
+
+    /** 한도 문구에서 풀리는 시각(ms)을 뽑는다. "resets 1:20pm (Asia/Seoul)", "limit reached|1767088800". 모르면 null */
+    static Long limitResetAt(String text, long now) {
+        String t = text == null ? "" : text;
+        java.util.regex.Matcher ep = Pattern.compile("\\|([0-9]{10})\\b").matcher(t);
+        if (ep.find()) {
+            long at = Long.parseLong(ep.group(1)) * 1000L;
+            return at > now ? at : null;
+        }
+        java.util.regex.Matcher m = Pattern.compile("(?i)resets? (?:at )?([0-9]{1,2})(?::([0-9]{2}))?\\s?(am|pm)?(?:\\s*\\(([A-Za-z_]+/[A-Za-z_]+)\\))?").matcher(t);
+        if (!m.find()) {
+            return null;
+        }
+        int h = Integer.parseInt(m.group(1));
+        int min = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+        String ap = m.group(3);
+        if (ap == null && m.group(2) == null || h > 23 || min > 59 || ap != null && (h < 1 || h > 12)) {
+            return null;   // "resets 5" 같은 말은 시각인지 알 수 없다
+        }
+        if (ap != null) {
+            h = h % 12 + ("pm".equalsIgnoreCase(ap) ? 12 : 0);
+        }
+        java.time.ZoneId zone;
+        try {
+            zone = m.group(4) == null ? java.time.ZoneId.systemDefault() : java.time.ZoneId.of(m.group(4));
+        } catch (java.time.DateTimeException e) {
+            zone = java.time.ZoneId.systemDefault();
+        }
+        java.time.ZonedDateTime n = java.time.Instant.ofEpochMilli(now).atZone(zone);
+        java.time.ZonedDateTime at = n.withHour(h).withMinute(min).withSecond(0).withNano(0);
+        if (!at.isAfter(n)) {
+            at = at.plusDays(1);
+        }
+        return at.toInstant().toEpochMilli();
     }
 
     /** 사용량 한도로 멈춘 태스크를 같은 대화로 이어 간다 */
@@ -1347,8 +1518,8 @@ public final class WorkspaceRunner {
                 throw new IllegalArgumentException("사용량 한도로 멈춘 태스크가 아니에요");
             }
             ensureSlot(s);
-            if ("failed".equals(s.state.status) && s.state.done < s.config.steps.size()) {
-                s.state.retryAt = null;
+            s.state.retryAt = null;
+            if (("failed".equals(s.state.status) || "stopped".equals(s.state.status)) && s.state.done < s.config.steps.size()) {
                 runStep(s, s.state.done, "사용량 한도로 멈췄던 단계예요. 멈춘 곳부터 이어서 하세요.");
                 return view(s);
             }
@@ -1385,11 +1556,25 @@ public final class WorkspaceRunner {
     void tickRetries(long now) {
         for (Session s : new ArrayList<Session>(sessions.values())) {
             synchronized (s) {
-                if (!"failed".equals(s.state.status) || s.state.retryAt == null || s.state.retryAt > now || s.state.archivedAt != null) {
+                boolean limited = s.state.limit != null && !"running".equals(s.state.status);
+                if (!("failed".equals(s.state.status) || limited) || s.state.retryAt == null || s.state.retryAt > now || s.state.archivedAt != null) {
                     continue;
                 }
                 if (active.size() >= MAX_RUNNING) {
                     return;
+                }
+                if (limited) {
+                    log(s, "info", "자동 재개: 사용량 한도가 풀려서 멈춘 곳부터 이어 해요.");
+                    try {
+                        int retries = s.state.retries;
+                        resumeLimit(s.config.id);
+                        s.state.retries = retries;
+                    } catch (IllegalArgumentException e) {
+                        s.state.retryAt = null;
+                        log(s, "error", "자동 재개를 못 했어요: " + e.getMessage());
+                        persist(s);
+                    }
+                    continue;
                 }
                 log(s, "info", "자동 재개: 단계 " + (s.state.done + 1) + "을 다시 해요.");
                 try {

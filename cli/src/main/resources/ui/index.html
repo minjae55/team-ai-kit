@@ -305,16 +305,18 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .tk-chip{border:1px solid var(--line);border-radius:14px;padding:1px 9px;font-size:12px;color:var(--sub)}
 .tk-pill{font-size:12px;font-weight:650;border-radius:10px;padding:1px 9px;background:var(--line2);color:var(--sub);white-space:nowrap}
 .tk-pill.run{background:var(--blue-bg);color:var(--blue-ink)}.tk-pill.ask{background:var(--amber-bg);color:var(--amber)}.tk-pill.review{background:var(--violet-bg);color:var(--violet)}.tk-pill.done{background:var(--green-bg);color:var(--green)}
-.tk-th-b{flex:1;overflow:auto;padding:16px 22px 8px}
-.tk-msg{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;margin-bottom:16px;max-width:800px}
+.tk-th-b{flex:1;overflow:auto;padding:20px max(22px,calc((100% - 820px)/2)) 8px}
+.tk-msg{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;margin-bottom:18px}
 .tk-msg .av{width:30px;height:30px;font-size:13px}
-.tk-msg .mh{font-size:13px;margin-bottom:4px}.tk-msg .mh b{margin-right:6px}.tk-msg .mh span{color:var(--mut);font-size:12px}
 .tk-msg .tx{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
-.tk-msg.me{grid-template-columns:minmax(0,1fr) 30px}.tk-msg.me>.av{grid-column:2;grid-row:1}
-.tk-msg.me>div:last-child{grid-column:1;grid-row:1;justify-self:end;max-width:85%;min-width:0}.tk-msg.me .mh{text-align:right}.tk-msg.me .mh b{margin:0 0 0 6px}
-.tk-msg.me .tx{background:var(--soft);border-radius:14px 4px 14px 14px;padding:8px 12px}
+.tk-msg>div:last-child{padding-top:4px}
+/* 내 말: 오른쪽 말풍선 + 아이콘. 클래스는 mine (전역 .me는 사이드바 프로필 카드라 행 전체에 배경이 깔린다) */
+.tk-msg.mine{display:flex;justify-content:flex-end;align-items:flex-start;gap:10px}
+.tk-msg.mine>div:first-child{max-width:80%;min-width:0;text-align:right}
+.tk-msg.mine .tx{display:inline-block;text-align:left;background:var(--soft);border-radius:16px 16px 4px 16px;padding:9px 14px}
+.tk-msg.mine .att{display:block;margin-top:4px;font-size:12px;color:var(--mut);text-align:right}
 .tk-msg .tk-md{white-space:normal}.tk-md .mdx p,.tk-md .mdx li{color:var(--ink)}.tk-md .mdx p{margin:0 0 8px}.tk-md .mdx ul,.tk-md .mdx ol{margin:0 0 8px;padding-left:20px}.tk-md .mdx h1,.tk-md .mdx h2,.tk-md .mdx h3{font-size:14px;margin:10px 0 4px}.tk-md code{background:var(--soft);border-radius:4px;padding:0 4px;font-size:13px}
-.tk-sys{text-align:center;font-size:12px;color:var(--mut);margin:-4px 0 14px;max-width:800px}.tk-sys.e{color:var(--red)}
+.tk-sys{text-align:center;font-size:12px;color:var(--mut);margin:-4px 0 14px}.tk-sys.e{color:var(--red)}
 .tk-box{max-width:760px;margin:-4px 0 16px 40px;border-radius:9px;padding:10px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
 .tk-box>div:first-child{flex:1;min-width:220px;white-space:pre-wrap;overflow-wrap:anywhere}
 .tk-box.ask{background:var(--amber-bg);border:1px solid #f0d9b0}
@@ -324,7 +326,10 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .tk-box.idle{background:var(--soft);color:var(--sub)}
 .tk-box.end{background:var(--green-bg);color:var(--green)}
 .tk-box.fail{background:var(--red-bg);color:var(--red)}
-.tk-cmp{border-top:1px solid var(--line2);padding:10px 22px 12px;display:flex;gap:8px;align-items:flex-end}
+.tk-cmp{border-top:1px solid var(--line2);padding:10px max(22px,calc((100% - 820px)/2)) 12px;display:flex;gap:8px;align-items:flex-end}
+.tk-att{flex:1 1 100%;display:flex;gap:8px;flex-wrap:wrap}.tk-att:empty{display:none}
+.tk-att span{position:relative}.tk-att img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.tk-att button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;padding:0;border-radius:50%;font-size:11px;line-height:1;background:#fff;border:1px solid var(--line)}
 .tk-cmp textarea{flex:1;max-width:760px;border:1px solid #d9dee7;border-radius:10px;padding:8px 12px;height:58px;resize:none;font:inherit}
 .tk-new .nt-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 .tk-new select{width:auto;border-radius:14px;padding:3px 8px;font-size:12.5px;height:auto}
@@ -768,7 +773,7 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
       <div id="tkThread" class="tk-th" hidden>
         <div class="tk-th-h" id="tkHead"></div>
         <div class="tk-th-b" id="tkBody"></div>
-        <form class="tk-cmp" onsubmit="event.preventDefault();tkSend()"><textarea id="tkInput" aria-label="태스크에 남길 말" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();tkSend()}"></textarea><select id="tkPerm" class="model-pick perm-pick" aria-label="권한" title="권한: 허용 목록 밖의 작업을 할 때 어떻게 할지" onchange="tkSetPerm(TK.open, this)"></select><select id="tkModel" class="model-pick" aria-label="모델" title="AI 모델 (다음 실행부터)" onchange="wsSetModel(TK.open, this)"></select><button class="primary" id="tkSendBtn">보내기</button></form>
+        <form class="tk-cmp" onsubmit="event.preventDefault();tkSend()"><div class="tk-att" id="tkAtt"></div><textarea id="tkInput" aria-label="태스크에 남길 말" onpaste="tkPaste(event)" ondragover="event.preventDefault()" ondrop="tkDrop(event)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();tkSend()}"></textarea><select id="tkPerm" class="model-pick perm-pick" aria-label="권한" title="권한: 허용 목록 밖의 작업을 할 때 어떻게 할지" onchange="tkSetPerm(TK.open, this)"></select><select id="tkModel" class="model-pick" aria-label="모델" title="AI 모델 (다음 실행부터)" onchange="wsSetModel(TK.open, this)"></select><button class="primary" id="tkSendBtn">보내기</button></form>
       </div>
       <aside id="tkPv" class="tk-pv" hidden aria-label="미리보기"></aside>
     </section>
@@ -1964,7 +1969,8 @@ function tkPermAct(s, card) {
   return `<div class="tk-act"><button onclick="${st}wsAct(${q}, 'permit', {req: ${r}, answer: 'deny'}, this)">거절</button>${p.always ? `<button title="이 태스크에서 다음부터 묻지 않아요: ${esc(p.always)}" onclick="${st}wsAct(${q}, 'permit', {req: ${r}, answer: 'always'}, this)">항상 허용</button>` : ""}<button class="primary" onclick="${st}wsAct(${q}, 'permit', {req: ${r}, answer: 'allow'}, this)">허용</button></div>`;
 }
 /* "resets 1:20pm (Asia/Seoul)" → "1:20pm에 풀려요" */
-const tkLimitWhen = s => { const m = String(s.limit || "").match(/resets? (?:at |in )?([0-9]{1,2}(?::[0-9]{2})?\s?(?:am|pm)?)/i); return m ? m[1] + "에 풀려요" : ""; };
+const tkLimitWhen = s => { if (s.retryAt) { const d = new Date(s.retryAt); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}에 자동으로 이어 해요`; }
+  const m = String(s.limit || "").match(/resets? (?:at |in )?([0-9]{1,2}(?::[0-9]{2})?\s?(?:am|pm)?)/i); return m ? m[1] + "에 풀려요" : ""; };
 async function tkSetPerm(id, sel) {
   const s = wsFind(id); if (!s) return;
   const v = sel.value; if (v === s.config.permission) return;
@@ -2084,7 +2090,7 @@ function hmTasks() {
 function tkOpen(id, pv) {
   if (TK.pv && TK.pv.id !== id) { TK.pv = null; tkPvRender(); }
   if (TK.open !== id) { TK.pvAt = undefined; TK.pvShut = null; }
-  TK.open = id; TK.bodySig = ""; $("tkInput").value = ""; tkRender();
+  TK.open = id; TK.bodySig = ""; $("tkInput").value = ""; TK.imgs = []; tkAttRender(); tkRender();
   wsPollOne(id).then(() => { tkRender(); if (TK.open === id && !TK.pv) tkPvOpen(id, !pv); });
 }
 function tkClose() { TK.open = null; TK.pv = null; tkPvRender(); tkRender(); }
@@ -2147,7 +2153,7 @@ function tkMessages(s) {
 }
 /* AI 답은 대화처럼 본문만. 파일·테스트·작업 기록은 '터미널로 보기'와 변경 보기에서 */
 function tkAiCard(c, m) {
-  return `<div class="tk-msg">${tkAi(c)}<div><div class="mh"><b>${esc(wsAgent(c))}</b><span>${esc(m.sum.at || "")}</span></div>
+  return `<div class="tk-msg">${tkAi(c)}<div title="${esc(m.sum.at || "")}">
     <div class="tx tk-md">${m.ans ? mdToHtml(m.ans) : `<span style="color:var(--mut)">(답이 비어 있어요)</span>`}</div></div></div>`;
 }
 function tkThread(s) {
@@ -2155,7 +2161,7 @@ function tkThread(s) {
   const headSig = [c.id, c.task, s.status, col, s.wtBranch, s.archivedAt].join("|");
   if ($("tkHead").dataset.k !== headSig) { $("tkHead").dataset.k = headSig;
     $("tkHead").innerHTML = `<button class="back" onclick="tkClose()">← ${TK.arch ? "보관함" : TK.proj ? esc(tkName(TK.proj)) : "모든 태스크"}</button>
-      <div style="display:flex;align-items:center;gap:8px"><h2>${esc(c.task)}</h2>${arch ? `<span class="tk-pill">보관됨</span>` : `<span class="tk-pill ${col}">${TK_LABEL[col]}</span><button class="icon-btn" aria-label="설정" title="설정 (도구·권한·작업 방식)" onclick="wsOpen(${q})">⚙</button><button class="icon-btn" aria-label="미리보기" title="미리보기: 오른쪽에 개발 서버 화면을 띄워요 (.claude/launch.json)" onclick="TK.pv ? tkPvClose() : tkPvOpen(${q})">🖼</button>${s.status === "running" ? "" : `<button class="icon-btn" aria-label="보관" title="보관: 보드에서 숨기고 기록은 남겨요. 보관함에서 꺼낼 수 있어요" onclick="tkArchive(${q}, this)">📦</button>`}`}</div>
+      <div style="display:flex;align-items:center;gap:8px"><h2>${esc(c.task)}</h2>${arch ? `<span class="tk-pill">보관됨</span>` : `<span class="tk-pill ${col}">${TK_LABEL[col]}</span><button class="icon-btn" aria-label="설정" title="설정 (도구·권한·작업 방식)" onclick="wsOpen(${q})">⚙</button><button class="icon-btn" aria-label="미리보기" title="미리보기: 오른쪽에 개발 서버 화면을 띄워요 (.claude/launch.json)" onclick="TK.pv ? tkPvClose() : tkPvOpen(${q})">🖼</button>${s.status === "running" ? "" : `<button class="icon-btn" aria-label="보관" title="보관: 보드에서 숨기고 기록은 남겨요. 보관함에서 꺼낼 수 있어요" onclick="tkArchive(${q}, this)">📦</button><button class="icon-btn" aria-label="삭제" title="삭제: 대화 기록까지 지워요 (되돌릴 수 없어요)" onclick="tkPurge(${q}, this)">🗑</button>`}`}</div>
       <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><span class="tk-chip" title="${esc(c.workingDirectory)}">프로젝트 ${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}</div>`; }
   const log = WS.logs[c.id] || [], bodySig = [c.id, s.status, log.length, s.reviewed, s.askText, s.archivedAt, s.runStart ? Math.floor((Date.now() - s.runStart) / 60000) : ""].join("|");
   const inp = $("tkInput"), running = s.status === "running";
@@ -2175,7 +2181,8 @@ function tkThread(s) {
   const gateBox = () => `<div class="tk-box ask"><div>⏸ <b>확인 후 승인해 주세요</b>${s.done < s.total ? `\n승인하면 다음 단계를 시작해요` : `\n마지막 단계예요`}</div><button onclick="$('tkInput').focus()">고칠 점 적기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">승인</button></div>`;
   const waiting = s.status === "waiting" && !arch;   // 보관한 태스크는 승인·답 버튼 없이 읽기만
   let html = out.map((m, i) => {
-    if (m.k === "me") return `<div class="tk-msg me">${tkMe()}<div><div class="mh"><span>${esc(m.at || "")}</span><b>${esc((S && S.user) || "나")}</b></div><div class="tx">${esc(m.text)}</div></div></div>`;
+    if (m.k === "me") { const a = tkAttSplit(m.text);
+      return `<div class="tk-msg mine"><div title="${esc(m.at || "")}"><div class="tx">${esc(a.text)}</div>${a.n ? `<span class="att">🖼 이미지 ${a.n}장</span>` : ""}</div>${tkMe()}</div>`; }
     if (m.k === "ai") return tkAiCard(c, m);
     if (m.k === "ask") return i === lastAsk && waiting ? askBox(m.text) : `<div class="tk-sys">🙋 AI가 물었어요: ${esc(m.text)}</div>`;
     if (m.k === "gate") return i === lastGate && waiting && !s.askText ? gateBox() : "";
@@ -2184,7 +2191,7 @@ function tkThread(s) {
   if (waiting && s.askText && lastAsk < 0) html += askBox(s.askText);
   if (running && s.permWait && !arch) { const p = s.permWait;
     html += `<div class="tk-box perm"><div>🔐 <b>${esc(wsAgent(c))}가 허용을 기다려요</b>${p.why ? " · " + esc(p.why) : ""}<code>${esc(p.text)}</code></div>${tkPermAct(s)}</div>`; }
-  if (!running && s.limit && !arch) html += `<div class="tk-box limit"><div>⏳ <b>AI 사용량 한도에 걸려 멈췄어요</b>${tkLimitWhen(s) ? " · " + esc(tkLimitWhen(s)) : ""}\n한도가 풀리면 [이어 하기]를 눌러 주세요. 멈춘 곳부터 같은 대화로 이어 가요.</div><button class="primary" onclick="wsAct(${q}, 'resume-limit', {}, this)">이어 하기</button></div>`;
+  if (!running && s.limit && !arch) html += `<div class="tk-box limit"><div>⏳ <b>AI 사용량 한도에 걸려 멈췄어요</b>${tkLimitWhen(s) ? " · " + esc(tkLimitWhen(s)) : ""}\n${s.retryAt ? "그때 멈춘 곳부터 같은 대화로 이어 가요. 지금 하려면 [이어 하기]를 눌러 주세요." : "한도가 풀리면 [이어 하기]를 눌러 주세요. 멈춘 곳부터 같은 대화로 이어 가요."}</div><button class="primary" onclick="wsAct(${q}, 'resume-limit', {}, this)">이어 하기</button></div>`;
   if (running && !s.permWait) { const now = [...raw].reverse().find(x => x.kind === "tool" || x.kind === "text");
     html += `<div class="tk-box live"><div><span class="dot"></span><b>작업 중</b> · ${esc(s.current || "")}${s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : ""}${now ? "\n" + esc(String(now.text).split("\n")[0].slice(0, 120)) : ""}</div><button onclick="wsAct(${q}, 'stop', {}, this)">중단</button></div>`; }
   if (arch) html += `<div class="tk-box end"><div>📦 <b>보관한 태스크</b> · ${esc(String(s.archivedAt).slice(0, 10))}\n꺼내면 보드로 돌아가고 같은 대화로 이어서 할 수 있어요.</div><button onclick="tkPurge(${q}, this)">완전히 지우기</button><button class="primary" onclick="tkUnarchive(${q}, this)">꺼내기</button></div>`;
@@ -2203,8 +2210,31 @@ async function tkStart(id, btn) {
   else { $("tkInput").focus(); toast("💬 태스크", "이어서 할 일을 아래에 적어 주세요"); }
 }
 async function tkSend() {
-  const id = TK.open, inp = $("tkInput"), v = inp.value.trim(); if (!id || !v) return;
-  if (await wsAct(id, "send", {message: v})) inp.value = "";
+  const id = TK.open, inp = $("tkInput"), v = inp.value.trim(), imgs = TK.imgs || []; if (!id || (!v && !imgs.length)) return;
+  if (await wsAct(id, "send", imgs.length ? {message: v, images: JSON.stringify(imgs)} : {message: v})) { inp.value = ""; TK.imgs = []; tkAttRender(); }
+}
+/* 이미지 붙여 넣기: 서버가 파일로 저장하고 AI가 Read로 연다. 한 번에 5장, 한 장 5MB까지 (서버와 같은 제한) */
+const TK_IMG_MAX = 5, TK_IMG_BYTES = 5 * 1024 * 1024;
+function tkAddImages(files) {
+  for (const f of files) {
+    if (!/^image\/(png|jpeg|gif|webp)$/.test(f.type)) { toast("⚠️ 이미지", "PNG·JPEG·GIF·WebP만 붙일 수 있어요"); continue; }
+    if (f.size > TK_IMG_BYTES) { toast("⚠️ 이미지", "한 장은 5MB까지예요"); continue; }
+    if ((TK.imgs || []).length >= TK_IMG_MAX) { toast("⚠️ 이미지", "한 번에 " + TK_IMG_MAX + "장까지예요"); break; }
+    const r = new FileReader(); r.onload = () => { TK.imgs = (TK.imgs || []).concat(r.result); tkAttRender(); }; r.readAsDataURL(f);
+  }
+}
+function tkPaste(e) {
+  const files = [...((e.clipboardData && e.clipboardData.items) || [])].filter(i => i.kind === "file").map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) { e.preventDefault(); tkAddImages(files); }
+}
+function tkDrop(e) { const files = [...((e.dataTransfer && e.dataTransfer.files) || [])]; if (files.length) { e.preventDefault(); tkAddImages(files); } }
+function tkAttRender() {
+  $("tkAtt").innerHTML = (TK.imgs || []).map((d, i) => `<span><img alt="붙인 이미지 ${i + 1}" src="${esc(d)}"><button type="button" aria-label="이미지 빼기" onclick="TK.imgs.splice(${i},1);tkAttRender()">✕</button></span>`).join("");
+}
+/* 서버가 지시 끝에 붙인 첨부 경로(AI용)는 말풍선에서 빼고 장수만 보여 준다 */
+function tkAttSplit(t) {
+  const i = String(t || "").indexOf("\n\n[첨부 이미지]"); if (i < 0) return {text: t, n: 0};
+  return {text: t.slice(0, i), n: (t.slice(i).match(/\n- /g) || []).length};
 }
 function tkNew(dir, desc) {
   const first = dir || TK.proj || localStorage.getItem("chatDir") || "";

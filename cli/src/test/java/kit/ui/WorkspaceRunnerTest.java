@@ -660,6 +660,58 @@ class WorkspaceRunnerTest {
     }
 
     @Test
+    void 한도_문구에서_풀리는_시각을_뽑는다() {
+        long noon = java.time.ZonedDateTime.of(2026, 12, 31, 12, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli();
+        String msg = "You've hit your 5-hour limit · resets 1:20pm (Asia/Seoul) · out of usage credits";
+        assertEquals(noon + 80 * 60_000L, WorkspaceRunner.limitResetAt(msg, noon));
+        assertEquals(noon + 80 * 60_000L + 86_400_000L, WorkspaceRunner.limitResetAt(msg, noon + 2 * 3_600_000L), "지난 시각이면 다음 날");
+        assertEquals(1767088800_000L, WorkspaceRunner.limitResetAt("Claude AI usage limit reached|1767088800", 1767088000_000L));
+        assertNull(WorkspaceRunner.limitResetAt("Claude AI usage limit reached|1767088800", 1767089000_000L), "지난 시각");
+        assertNull(WorkspaceRunner.limitResetAt("usage limit", noon), "시각이 없으면 모른다");
+    }
+
+    @Test
+    void 사용량_한도가_풀리는_시각에_멈춘_곳부터_자동으로_이어_한다() throws Exception {
+        agent.outcomes.add("usage");
+        String id = (String) ((WorkspaceRunner.Config) w.task(tmp.toString(), "큰 일", "큰 일 해 줘", "claude").get("config")).id;
+        for (int i = 0; i < 200 && w.poll(id, 0).get("limit") == null; i++) {
+            Thread.sleep(10);
+        }
+        Long at = (Long) w.poll(id, 0).get("retryAt");
+        assertNotNull(at, "풀리는 시각에 자동 재개를 건다");
+        w.tickRetries(at - 1);
+        assertEquals(1, agent.calls(), "시각 전에는 다시 하지 않는다");
+        w.tickRetries(at + 1);
+        assertEquals("idle", await(id, "idle"));
+        assertEquals(2, agent.calls());
+        assertNull(w.poll(id, 0).get("limit"));
+        assertNull(w.poll(id, 0).get("retryAt"));
+        assertTrue(agent.prompts.get(1).contains("사용량 한도로 중간에 멈췄어요"), agent.prompts.get(1));
+    }
+
+    @Test
+    void 예전_버전이_한도를_놓친_세션은_다시_켤_때_한도_대기로_되살린다() throws Exception {
+        String id = (String) ((WorkspaceRunner.Config) w.create(tmp.toString()).get("config")).id;
+        WorkspaceStore store = new WorkspaceStore(tmp.resolve("ws"));
+        WorkspaceRunner.State st = store.loadState(id);
+        st.status = "stopped";
+        Map<String, Object> me = new java.util.LinkedHashMap<String, Object>();
+        me.put("kind", "me");
+        me.put("text", "해 줘");
+        Map<String, Object> res = new java.util.LinkedHashMap<String, Object>();
+        res.put("kind", "result");
+        res.put("text", "You've hit your 5-hour limit · resets 1:20pm (Asia/Seoul)");
+        Map<String, Object> sum = new java.util.LinkedHashMap<String, Object>();
+        sum.put("kind", "summary");
+        sum.put("text", "요약");
+        st.events.addAll(Arrays.asList(me, res, sum));
+        store.save(store.loadConfig(id), st);
+        Map<String, Object> v = newRunner().poll(id, 0);
+        assertNotNull(v.get("limit"), "보드에서 시작 전이 아니라 한도 대기로");
+        assertNull(v.get("retryAt"), "풀리는 시각이 지났을 수 있어 자동으로 돌리지 않는다");
+    }
+
+    @Test
     void 템플릿으로_저장하고_내것과_팀것으로_새_세션을_만든다() throws Exception {
         String id = session("custom", "edit", 2, "분석", "구현");
         w.saveTemplate(id, "결제 점검");
@@ -710,6 +762,32 @@ class WorkspaceRunnerTest {
         w.send(id, "다시");
         assertEquals("idle", await(id, "idle"));
         assertEquals("11111111-aaaa", agent.sessions.get(1), "대화를 이어 간다");
+    }
+
+    @Test
+    void 붙여_넣은_이미지는_파일로_저장하고_AI가_열_경로를_지시에_붙인다() throws Exception {
+        String id = (String) ((WorkspaceRunner.Config) w.create(tmp.toString()).get("config")).id;
+        w.attachDir = tmp.resolve("attach");
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0};
+        String url = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(png);
+        w.send(id, "", "[\"" + url + "\"]");
+        assertEquals("idle", await(id, "idle"));
+        String p = agent.prompts.get(0);
+        assertTrue(p.startsWith("붙인 이미지를 봐 주세요\n\n[첨부 이미지]"), "글 없이 이미지만 보내도 된다: " + p);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\n- (\\S+\\.png)").matcher(p);
+        assertTrue(m.find(), p);
+        assertTrue(java.util.Arrays.equals(png, Files.readAllBytes(Paths.get(m.group(1)))), "붙인 그대로 저장");
+        assertTrue(Paths.get(m.group(1)).startsWith(tmp.resolve("attach")));
+
+        String gifAsPng = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString("<svg onload=x>".getBytes("UTF-8"));
+        assertThrows(IllegalArgumentException.class, () -> w.send(id, "x", "[\"" + gifAsPng + "\"]"), "형식 표기가 아니라 내용으로 이미지인지 본다");
+        assertThrows(IllegalArgumentException.class, () -> w.send(id, "x", "[\"data:text/html;base64,AAAA\"]"));
+        StringBuilder six = new StringBuilder("[");
+        for (int i = 0; i < 6; i++) {
+            six.append(i == 0 ? "" : ",").append('"').append(url).append('"');
+        }
+        assertThrows(IllegalArgumentException.class, () -> w.send(id, "x", six.append("]").toString()), "한 번에 5장까지");
+        assertEquals(1, agent.calls(), "거절한 요청은 실행하지 않는다");
     }
 
     @Test

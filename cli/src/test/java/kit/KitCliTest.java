@@ -1942,6 +1942,7 @@ class KitCliTest {
             assertFalse(a.contains("이 쿼리 왜 느려?"), "메시지를 명령줄 인자로 넘기지 않는다 (Windows cmd.exe에서 잘리거나 해석됨)");
             assertFalse(a.contains("--allowedTools"), "허용 목록도 명령줄이 아니라 설정 파일로 (cmd.exe가 따옴표·경로가 든 규칙을 깨뜨림)");
             assertEquals("stdio", a.get(a.indexOf("--permission-prompt-tool") + 1), "허용 목록 밖은 실행 중에 묻는다");
+            assertTrue(a.get(a.indexOf("--append-system-prompt-file") + 1).contains("kit-guide-"), "화면 대화 지침은 파일로 덧붙인다");
             com.fasterxml.jackson.databind.JsonNode set = new com.fasterxml.jackson.databind.ObjectMapper().readTree(settings.toFile());
             String allowed = set.path("permissions").path("allow").toString();
             assertFalse(allowed.contains("Edit"), "읽기만 단계는 수정 도구가 없다: " + allowed);

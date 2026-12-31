@@ -73,6 +73,7 @@ public final class ChatRunner {
         volatile boolean allowAll;
         java.io.OutputStream stdin;
         Path settings;
+        Path guide;
         /** 답을 기다리는 권한 질문: request id → 도구 입력 */
         final Map<String, JsonNode> pending = new LinkedHashMap<String, JsonNode>();
         final Map<String, List<String>> pendingRules = new LinkedHashMap<String, List<String>>();
@@ -177,6 +178,12 @@ public final class ChatRunner {
         List<String> cmd = new ArrayList<String>(Arrays.asList(exe, "-p",
                 "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--max-turns", MAX_TURNS,
                 "--permission-prompt-tool", "stdio", "--settings", settings.toString()));
+        // 화면 대화용 작업·답 쓰기 지침. 여러 줄이라 인자가 아니라 파일로 넘긴다 (cmd.exe가 여러 줄 인자를 자른다)
+        Path guide = writeGuide();
+        if (guide != null) {
+            cmd.add("--append-system-prompt-file");
+            cmd.add(guide.toString());
+        }
         if ("edit".equals(m) || "test".equals(m)) {
             cmd.add("--permission-mode");
             cmd.add("acceptEdits");   // 작업 폴더 안 파일 수정은 묻지 않는다 (Claude Code의 "편집 자동 허용")
@@ -197,6 +204,7 @@ public final class ChatRunner {
         chat.interactive = interactive;
         chat.allowAll = "all".equals(m);
         chat.settings = settings;
+        chat.guide = guide;
         String id = newId();
         CHATS.put(id, chat);
         add(chat, event("start", "권한: " + label(m) + " · " + project.getFileName()));
@@ -206,6 +214,7 @@ public final class ChatRunner {
             add(chat, event("error", "Claude Code를 실행하지 못했어요 (" + e.getMessage() + "). Claude Code가 설치돼 있는지 확인하세요"));
             chat.done = true;
             deleteQuietly(settings);
+            deleteQuietly(guide);
             return id;
         }
         chat.stdin = chat.process.getOutputStream();
@@ -434,6 +443,7 @@ public final class ChatRunner {
             }
             closeInput(chat);
             deleteQuietly(chat.settings);
+            deleteQuietly(chat.guide);
             chat.done = true;
         }
     }
@@ -456,6 +466,21 @@ public final class ChatRunner {
         Files.write(f, JSON.writeValueAsBytes(root));
         f.toFile().deleteOnExit();
         return f;
+    }
+
+    /** jar 안의 지침을 임시 파일로 꺼낸다. 없으면(테스트 빌드 등) 지침 없이 실행한다 */
+    static Path writeGuide() {
+        try (java.io.InputStream in = ChatRunner.class.getResourceAsStream("/prompts/chat-guide.md")) {
+            if (in == null) {
+                return null;
+            }
+            Path f = Files.createTempFile("kit-guide-", ".md");
+            Files.copy(in, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            f.toFile().deleteOnExit();
+            return f;
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     private static void deleteQuietly(Path f) {

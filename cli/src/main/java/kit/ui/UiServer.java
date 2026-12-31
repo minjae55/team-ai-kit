@@ -913,7 +913,7 @@ public final class UiServer {
                     res.put("session", w.denyPerm(id));
                     break;
                 case "send":
-                    res.put("session", w.send(id, form.get("message")));
+                    res.put("session", w.send(id, form.get("message"), form.get("images")));
                     break;
                 case "model":
                     res.put("session", w.setModel(id, form.get("model")));
