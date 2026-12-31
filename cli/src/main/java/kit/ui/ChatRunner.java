@@ -72,13 +72,131 @@ public final class ChatRunner {
         /** "모두 허용": 막는 목록(NEVER)이 아니면 묻지 않고 허용한다 */
         volatile boolean allowAll;
         java.io.OutputStream stdin;
-        Path settings;
-        Path guide;
+        /** 이 메시지를 처리하는 Claude 프로세스 (대화 동안 이어 쓴다) */
+        volatile Live live;
+        volatile boolean gotResult;
         /** 답을 기다리는 권한 질문: request id → 도구 입력 */
         final Map<String, JsonNode> pending = new LinkedHashMap<String, JsonNode>();
         final Map<String, List<String>> pendingRules = new LinkedHashMap<String, List<String>>();
         /** 이 실행 동안 "항상 허용"한 명령 */
         final List<String> always = new ArrayList<String>();
+    }
+
+    /**
+     * 대화 동안 살려 두는 Claude 프로세스. 메시지마다 새로 띄우면 시작·--resume에 1~2초가 더 든다 (Haiku 짧은 답: 새 프로세스 2.2초, 이어 쓰기 0.95초).
+     * 답이 끝나면 입력을 닫지 않고 기다렸다가 같은 대화의 다음 메시지를 받는다. 폴더·모델·권한 단계가 바뀌거나 오래 쉬면 끈다
+     */
+    static final class Live {
+        Process process;
+        java.io.OutputStream stdin;
+        Path settings;
+        Path guide;
+        String sig;
+        /** 권한 파일에 들어간 추가 허용 규칙 + 실행 중 "항상 허용"한 규칙. 이 안의 규칙만 요청하면 그대로 이어 쓴다 */
+        final java.util.Set<String> allowed = new java.util.HashSet<String>();
+        final List<String> always = new ArrayList<String>();
+        volatile Chat current;
+        volatile String sessionId;
+        volatile long idleSince;
+        final StringBuilder raw = new StringBuilder();
+    }
+
+    /** 대화(session id) → 쉬고 있는 프로세스 */
+    static final Map<String, Live> LIVE = new ConcurrentHashMap<String, Live>();
+    static long idleMs = 10 * 60_000L;
+    static final int MAX_LIVE = 6;
+    private static volatile boolean reaperOn;
+
+    /** 이어 쓸 프로세스를 꺼낸다. 조건이 바뀌었으면 끄고 null (새로 띄워 --resume으로 잇는다) */
+    static Live takeLive(String sessionId, String sig, List<String> extra) {
+        if (sessionId == null) {
+            return null;
+        }
+        synchronized (LIVE) {
+            Live l = LIVE.get(sessionId);
+            if (l == null || l.current != null) {
+                return null;
+            }
+            boolean same = l.process.isAlive() && l.sig.equals(sig);
+            if (same && extra != null) {
+                for (String r : extra) {
+                    if (r != null && isAllowRule(r) && !l.allowed.contains(r)) {
+                        same = false;   // 권한 파일에 없는 규칙: 새 권한 파일로 다시 띄운다
+                        break;
+                    }
+                }
+            }
+            if (!same) {
+                LIVE.remove(sessionId, l);
+                killTree(l.process);
+                return null;
+            }
+            return l;
+        }
+    }
+
+    /** 답이 끝난 프로세스를 쉬게 둔다. 너무 많으면 가장 오래 쉰 것부터 끈다 */
+    private static void park(Live l) {
+        l.idleSince = System.currentTimeMillis();
+        if (l.sessionId == null || !l.process.isAlive()) {
+            return;
+        }
+        synchronized (LIVE) {
+            Live old = LIVE.put(l.sessionId, l);
+            if (old != null && old != l) {
+                killTree(old.process);
+            }
+            while (LIVE.size() > MAX_LIVE) {
+                Live oldest = null;
+                for (Live x : LIVE.values()) {
+                    if (x.current == null && (oldest == null || x.idleSince < oldest.idleSince)) {
+                        oldest = x;
+                    }
+                }
+                if (oldest == null) {
+                    break;
+                }
+                LIVE.remove(oldest.sessionId, oldest);
+                killTree(oldest.process);
+            }
+        }
+        startReaper();
+    }
+
+    /** 오래 쉰 프로세스를 끈다. 화면을 끄면 남은 프로세스도 함께 끈다 */
+    private static synchronized void startReaper() {
+        if (reaperOn) {
+            return;
+        }
+        reaperOn = true;
+        Thread t = new Thread(() -> {
+            while (true) {
+                try {
+                    Thread.sleep(30_000);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                reapIdle(System.currentTimeMillis());
+            }
+        }, "kit-chat-reaper");
+        t.setDaemon(true);
+        t.start();
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            for (Live l : LIVE.values()) {
+                killTree(l.process);
+            }
+        }));
+    }
+
+    static void reapIdle(long now) {
+        synchronized (LIVE) {
+            for (Live l : new ArrayList<Live>(LIVE.values())) {
+                if (l.current == null && now - l.idleSince > idleMs) {
+                    LIVE.remove(l.sessionId, l);
+                    killTree(l.process);
+                }
+            }
+        }
     }
 
     /** 태스크는 사람 없이 한 번에 끝까지 가므로 구현·테스트·수정을 돌 만큼 넉넉히 둔다 */
@@ -169,6 +287,11 @@ public final class ChatRunner {
         if (!m.matches(MODES)) {
             throw new IllegalArgumentException("권한 단계는 read, edit, test, all 중 하나예요");
         }
+        String sig = project + "|" + model + "|" + m;
+        Live reuse = takeLive(sessionId, sig, extraAllow);
+        if (reuse != null) {
+            return sendTo(reuse, project, message, sessionId, m, interactive);
+        }
         String path = AlertWatch.withToolPaths(System.getenv("PATH"), env.home());
         String exe = claudeOverride != null ? claudeOverride : AlertWatch.resolveExecutable("claude", path);
         String[] t = tools(m, extraAllow);
@@ -199,17 +322,22 @@ public final class ChatRunner {
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(project.toFile()).redirectErrorStream(true);
         pb.environment().putAll(AlertWatch.projectEnv(project));   // 팀 스킬 DB·지표 스크립트 접속 설정
         pb.environment().put("PATH", path);
-        Chat chat = new Chat();
-        chat.sessionId = sessionId;
-        chat.interactive = interactive;
-        chat.allowAll = "all".equals(m);
-        chat.settings = settings;
-        chat.guide = guide;
-        String id = newId();
-        CHATS.put(id, chat);
-        add(chat, event("start", "권한: " + label(m) + " · " + project.getFileName()));
+        Chat chat = newChat(sessionId, m, interactive);
+        String id = register(chat, project, m);
+        Live live = new Live();
+        live.settings = settings;
+        live.guide = guide;
+        live.sig = sig;
+        live.sessionId = sessionId;
+        if (extraAllow != null) {
+            for (String r : extraAllow) {
+                if (r != null && isAllowRule(r)) {
+                    live.allowed.add(r);
+                }
+            }
+        }
         try {
-            chat.process = pb.start();
+            live.process = pb.start();
         } catch (IOException e) {
             add(chat, event("error", "Claude Code를 실행하지 못했어요 (" + e.getMessage() + "). Claude Code가 설치돼 있는지 확인하세요"));
             chat.done = true;
@@ -217,7 +345,50 @@ public final class ChatRunner {
             deleteQuietly(guide);
             return id;
         }
-        chat.stdin = chat.process.getOutputStream();
+        live.stdin = live.process.getOutputStream();
+        attach(live, chat);
+        writeUser(chat, message);
+        Thread reader = new Thread(() -> read(live), "kit-chat-" + id);
+        reader.setDaemon(true);
+        reader.start();
+        return id;
+    }
+
+    /** 쉬고 있던 프로세스에 다음 메시지를 보낸다 */
+    private String sendTo(Live live, Path project, String message, String sessionId, String m, boolean interactive) {
+        Chat chat = newChat(sessionId, m, interactive);
+        String id = register(chat, project, m);
+        attach(live, chat);
+        writeUser(chat, message);
+        return id;
+    }
+
+    private static Chat newChat(String sessionId, String m, boolean interactive) {
+        Chat chat = new Chat();
+        chat.sessionId = sessionId;
+        chat.interactive = interactive;
+        chat.allowAll = "all".equals(m);
+        return chat;
+    }
+
+    private static String register(Chat chat, Path project, String m) {
+        String id = newId();
+        CHATS.put(id, chat);
+        add(chat, event("start", "권한: " + label(m) + " · " + project.getFileName()));
+        return id;
+    }
+
+    private static void attach(Live live, Chat chat) {
+        chat.live = live;
+        chat.process = live.process;
+        chat.stdin = live.stdin;
+        synchronized (live.always) {
+            chat.always.addAll(live.always);
+        }
+        live.current = chat;
+    }
+
+    private static void writeUser(Chat chat, String message) {
         Map<String, Object> user = new LinkedHashMap<String, Object>();
         Map<String, Object> msg = new LinkedHashMap<String, Object>();
         msg.put("role", "user");
@@ -229,10 +400,6 @@ public final class ChatRunner {
         if (!writeLine(chat, user)) {
             add(chat, event("error", "메시지를 Claude Code에 넘기지 못했어요"));
         }
-        Thread reader = new Thread(() -> read(chat), "kit-chat-" + id);
-        reader.setDaemon(true);
-        reader.start();
-        return id;
     }
 
     /** 고른 AI 도구로 보낸다. claude는 send, codex·gemini는 각 CLI의 JSON 출력을 같은 로그 형식으로 바꿔 쌓는다 */
@@ -364,23 +531,26 @@ public final class ChatRunner {
         }
     }
 
-    private void read(Chat chat) {
-        boolean gotResult = false;
-        StringBuilder raw = new StringBuilder();
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(chat.process.getInputStream(), StandardCharsets.UTF_8))) {
+    /** 프로세스 하나의 출력을 끝까지 읽는다. 줄마다 지금 메시지(current)에 쌓고, 답(result)이 오면 그 메시지를 끝내고 프로세스는 쉬게 둔다 */
+    private void read(Live live) {
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(live.process.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = r.readLine()) != null) {
                 JsonNode d;
                 try {
                     d = JSON.readTree(line);
                 } catch (IOException e) {
-                    if (raw.length() < 2000) {
-                        raw.append(line).append('\n');
+                    if (live.raw.length() < 2000) {
+                        live.raw.append(line).append('\n');
                     }
                     continue;
                 }
                 if (d == null || !d.isObject()) {
                     continue;
+                }
+                Chat chat = live.current;
+                if (chat == null) {
+                    continue;   // 쉬는 동안 온 줄(시스템 알림 등)
                 }
                 String type = d.path("type").asText();
                 if ("control_request".equals(type)) {
@@ -389,6 +559,7 @@ public final class ChatRunner {
                 }
                 if (d.hasNonNull("session_id")) {
                     chat.sessionId = d.get("session_id").asText();
+                    live.sessionId = chat.sessionId;
                 }
                 if ("assistant".equals(type)) {
                     for (JsonNode c : d.path("message").path("content")) {
@@ -406,7 +577,7 @@ public final class ChatRunner {
                         }
                     }
                 } else if ("result".equals(type)) {
-                    gotResult = true;
+                    chat.gotResult = true;
                     Map<String, Object> e = event("result", d.path("result").asText(""));
                     e.put("cost", d.path("total_cost_usd").asDouble(0));
                     e.put("turns", d.path("num_turns").asInt(0));
@@ -423,27 +594,74 @@ public final class ChatRunner {
                     e.put("denials", denials);
                     e.put("rules", rules);
                     e.put("ok", !d.path("is_error").asBoolean(false));
-                    if (isLimit(d.path("api_error").asText("") + " " + d.path("api_error_type").asText("") + " " + d.path("result").asText(""))) {
-                        e.put("limit", d.path("result").asText("사용량 한도에 걸렸어요"));
+                    String limit = isLimit(d.path("api_error").asText("") + " " + d.path("api_error_type").asText("") + " " + d.path("result").asText(""))
+                            ? d.path("result").asText("사용량 한도에 걸렸어요") : null;
+                    if (limit != null) {
+                        e.put("limit", limit);
                     }
                     add(chat, e);
-                    closeInput(chat);   // 한 번에 메시지 하나: 답이 끝나면 입력을 닫아 Claude가 끝나게 한다
+                    finishChat(live, chat, false);
+                    if (limit != null) {
+                        killTree(live.process);   // 한도에 걸린 대화는 이어 쓰지 않는다
+                    } else {
+                        park(live);   // 끝났다고 알리기 전에 쉬게 둬야 바로 온 다음 메시지가 이 프로세스를 찾는다
+                    }
+                    chat.done = true;
                 }
             }
-            chat.process.waitFor();
+            live.process.waitFor();
         } catch (IOException | InterruptedException e) {
-            add(chat, event("error", "대화가 중간에 끊겼어요: " + e.getMessage()));
+            Chat chat = live.current;
+            if (chat != null) {
+                add(chat, event("error", "대화가 중간에 끊겼어요: " + e.getMessage()));
+            }
         } finally {
-            if (!gotResult && !chat.stopped) {
-                String out = raw.toString().trim();
-                add(chat, event("error", out.isEmpty() ? "답을 받지 못했어요 (멈췄거나 로그인·사용량 문제일 수 있어요)" : out));
+            Chat chat = live.current;
+            if (chat != null) {
+                if (!chat.gotResult && !chat.stopped) {
+                    String out = live.raw.toString().trim();
+                    add(chat, event("error", out.isEmpty() ? "답을 받지 못했어요 (멈췄거나 로그인·사용량 문제일 수 있어요)" : out));
+                }
+                finishChat(live, chat, true);
             }
-            synchronized (chat.pending) {
-                chat.pending.clear();
+            if (live.sessionId != null) {
+                LIVE.remove(live.sessionId, live);
             }
-            closeInput(chat);
-            deleteQuietly(chat.settings);
-            deleteQuietly(chat.guide);
+            synchronized (live) {
+                if (live.stdin != null) {
+                    try {
+                        live.stdin.close();
+                    } catch (IOException ignored) {
+                        // 이미 끝남
+                    }
+                }
+            }
+            deleteQuietly(live.settings);
+            deleteQuietly(live.guide);
+        }
+    }
+
+    /** 메시지 하나를 끝낸다: 기다리던 권한 질문을 비우고, 이 메시지에서 "항상 허용"한 규칙은 프로세스에 남겨 다음 메시지도 묻지 않는다 */
+    private static void finishChat(Live live, Chat chat, boolean done) {
+        synchronized (chat.pending) {
+            chat.pending.clear();
+            chat.pendingRules.clear();
+        }
+        synchronized (live.always) {
+            for (String r : chat.always) {
+                if (!live.always.contains(r)) {
+                    live.always.add(r);
+                }
+                live.allowed.add(r);
+            }
+        }
+        synchronized (chat) {
+            chat.stdin = null;   // 끝난 메시지로는 더 쓰지 않는다 (프로세스 입력은 다음 메시지가 쓴다)
+        }
+        if (live.current == chat) {
+            live.current = null;
+        }
+        if (done) {
             chat.done = true;
         }
     }
@@ -505,19 +723,6 @@ public final class ChatRunner {
                 return true;
             } catch (IOException e) {
                 return false;
-            }
-        }
-    }
-
-    private static void closeInput(Chat chat) {
-        synchronized (chat) {
-            if (chat.stdin != null) {
-                try {
-                    chat.stdin.close();
-                } catch (IOException ignored) {
-                    // 이미 끝남
-                }
-                chat.stdin = null;
             }
         }
     }

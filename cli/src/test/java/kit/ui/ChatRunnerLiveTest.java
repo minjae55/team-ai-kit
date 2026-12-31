@@ -1,0 +1,125 @@
+package kit.ui;
+
+import kit.core.KitEnv;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** 대화 동안 Claude 프로세스를 이어 쓰는지: 가짜 claude(파이썬)가 한 프로세스에서 메시지를 여러 번 받는다 */
+class ChatRunnerLiveTest {
+
+    @TempDir Path tmp;
+
+    @AfterEach
+    void cleanUp() {
+        ChatRunner.useClaudeForTest(null);
+        ChatRunner.idleMs = 10 * 60_000L;
+        ChatRunner.reapIdle(Long.MAX_VALUE);
+    }
+
+    static final String FAKE = String.join("\n",
+            "import json, sys",
+            "log = sys.argv[1]",
+            "open(log, 'a', encoding='utf-8').write('START ' + ' '.join(sys.argv[2:]) + '\\n')",
+            "for line in sys.stdin:",
+            "    try:",
+            "        d = json.loads(line)",
+            "    except Exception:",
+            "        continue",
+            "    if d.get('type') != 'user':",
+            "        continue",
+            "    text = d['message']['content']",
+            "    open(log, 'a', encoding='utf-8').write('MSG ' + text + '\\n')",
+            "    sid = '11111111-2222-3333-4444-555555555555'",
+            "    for o in ({'type': 'system', 'subtype': 'init', 'session_id': sid},",
+            "              {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': '답: ' + text}]}},",
+            "              {'type': 'result', 'subtype': 'success', 'is_error': False, 'result': '답: ' + text, 'session_id': sid}):",
+            "        print(json.dumps(o, ensure_ascii=False), flush=True)",
+            "");
+
+    private Path fake(Path log) throws Exception {
+        String py = null;
+        for (String c : new String[]{"python3", "python"}) {
+            try {
+                Process p = new ProcessBuilder(c, "-c", "import sys; sys.exit(sys.version_info[0] != 3)").redirectErrorStream(true).start();
+                if (p.waitFor() == 0) {
+                    py = c;
+                    break;
+                }
+            } catch (java.io.IOException ignored) {
+                // 없음
+            }
+        }
+        Assumptions.assumeTrue(py != null, "Python 3 이 없으면 건너뛴다");
+        Path script = tmp.resolve("fake_claude.py");
+        Files.write(script, FAKE.getBytes(StandardCharsets.UTF_8));
+        boolean win = System.getProperty("os.name").toLowerCase().contains("win");
+        Path exe = tmp.resolve(win ? "fake-claude.cmd" : "fake-claude.sh");
+        Files.write(exe, (win ? "@" + py + " -X utf8 \"" + script + "\" \"" + log + "\" %*\r\n"
+                : "#!/bin/sh\nexec " + py + " \"" + script + "\" \"" + log + "\" \"$@\"\n").getBytes(StandardCharsets.UTF_8));
+        exe.toFile().setExecutable(true);
+        return exe;
+    }
+
+    private static Map<String, Object> await(String id) throws InterruptedException {
+        Map<String, Object> r = ChatRunner.poll(id, 0);
+        for (int i = 0; i < 400 && !Boolean.TRUE.equals(r.get("done")); i++) {
+            Thread.sleep(25);
+            r = ChatRunner.poll(id, 0);
+        }
+        assertEquals(true, r.get("done"), String.valueOf(r));
+        return r;
+    }
+
+    private static long starts(Path log) throws Exception {
+        return Files.readAllLines(log, StandardCharsets.UTF_8).stream().filter(l -> l.startsWith("START")).count();
+    }
+
+    @Test
+    void 같은_대화의_다음_메시지는_떠_있는_프로세스로_보내고_조건이_바뀌면_새로_띄운다() throws Exception {
+        Path log = tmp.resolve("log.txt");
+        ChatRunner.useClaudeForTest(fake(log).toString());
+        Path proj = Files.createDirectories(tmp.resolve("proj"));
+        ChatRunner c = new ChatRunner(new KitEnv(tmp.resolve("home"), "unused"));
+
+        Map<String, Object> r1 = await(c.send(proj.toString(), "하나", null, "read"));
+        String sid = (String) r1.get("sessionId");
+        assertEquals("11111111-2222-3333-4444-555555555555", sid);
+        assertTrue(r1.get("events").toString().contains("답: 하나"), r1.toString());
+
+        Map<String, Object> r2 = await(c.send(proj.toString(), "둘", sid, "read"));
+        assertTrue(r2.get("events").toString().contains("답: 둘"), r2.toString());
+        assertFalse(r2.get("events").toString().contains("답: 하나"), "앞 메시지의 진행 과정은 섞이지 않는다");
+        assertEquals(1, starts(log), "같은 조건이면 프로세스를 새로 띄우지 않는다");
+
+        Map<String, Object> r3 = await(c.send(proj.toString(), "셋", sid, "edit"));
+        assertTrue(r3.get("events").toString().contains("답: 셋"), r3.toString());
+        List<String> lines = Files.readAllLines(log, StandardCharsets.UTF_8);
+        assertEquals(2, starts(log), "권한 단계가 바뀌면 새 권한 파일로 다시 띄운다");
+        String second = lines.stream().filter(l -> l.startsWith("START")).skip(1).findFirst().orElse("");
+        assertTrue(second.contains("--resume " + sid), "새로 띄워도 대화는 잇는다: " + second);
+
+        Map<String, Object> r4 = await(c.send(proj.toString(), "넷", sid, "edit", java.util.Collections.singletonList("Bash(npm run lint)")));
+        assertTrue(r4.get("events").toString().contains("답: 넷"));
+        assertEquals(3, starts(log), "권한 파일에 없는 허용 규칙이 생기면 다시 띄운다");
+
+        assertFalse(ChatRunner.LIVE.isEmpty());
+        ChatRunner.idleMs = 0;
+        ChatRunner.reapIdle(System.currentTimeMillis() + 1);
+        assertTrue(ChatRunner.LIVE.isEmpty(), "오래 쉰 프로세스는 끈다");
+        Map<String, Object> r5 = await(c.send(proj.toString(), "다섯", sid, "edit", java.util.Collections.singletonList("Bash(npm run lint)")));
+        assertTrue(r5.get("events").toString().contains("답: 다섯"));
+        assertEquals(4, starts(log), "끈 뒤에는 새로 띄워 --resume으로 잇는다");
+    }
+}
