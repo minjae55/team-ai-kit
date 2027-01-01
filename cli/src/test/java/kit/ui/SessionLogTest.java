@@ -37,6 +37,35 @@ class SessionLogTest {
         assertTrue(SessionLog.recent(tmp.resolve("projects"), 14).isEmpty(), "지운 기록은 보이지 않음");
     }
 
+    @Test
+    void 키트를_다시_켜도_바뀌지_않은_기록은_디스크_요약을_쓴다(@TempDir Path tmp) throws Exception {
+        Path projects = tmp.resolve("projects");
+        Path cache = tmp.resolve(".kit").resolve("cache").resolve("sessions.json");
+        Path f = Files.createDirectories(projects.resolve("p")).resolve("abcdefgh-2.jsonl");
+        byte[] real = (prompt("진짜 요청", "2026-12-30T01:00:00Z") + "\n").getBytes(StandardCharsets.UTF_8);
+        Files.write(f, real);
+        assertEquals(1, SessionLog.recent(projects, 14, cache).get(0).prompts);
+        assertTrue(Files.isRegularFile(cache), "요약을 남김");
+
+        // 크기·수정 시각은 그대로 두고 내용만 바꿔, 다시 켰을 때 파일을 읽지 않고 남긴 요약을 쓰는지 본다
+        java.nio.file.attribute.FileTime mtime = Files.getLastModifiedTime(f);
+        byte[] blank = new byte[real.length];
+        java.util.Arrays.fill(blank, (byte) ' ');
+        Files.write(f, blank);
+        Files.setLastModifiedTime(f, mtime);
+        SessionLog.forgetMemory();
+        SessionLog.Session s = SessionLog.recent(projects, 14, cache).get(0);
+        assertEquals(1, s.prompts);
+        assertEquals("진짜 요청", s.firstPrompt);
+
+        // 망가진 캐시는 버리고 기록을 다시 읽는다
+        Files.write(f, real);
+        Files.write(cache, "{broken".getBytes(StandardCharsets.UTF_8));
+        SessionLog.forgetMemory();
+        assertEquals(1, SessionLog.recent(projects, 14, cache).get(0).prompts);
+        SessionLog.forgetMemory();
+    }
+
     private static String prompt(String text, String at) {
         return "{\"type\":\"user\",\"timestamp\":\"" + at + "\",\"cwd\":\"C:/p\",\"message\":{\"role\":\"user\",\"content\":\"" + text + "\"}}";
     }

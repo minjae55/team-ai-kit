@@ -1,7 +1,9 @@
 package kit.ui;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -16,7 +18,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.nio.file.StandardCopyOption;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 /**
@@ -52,10 +56,19 @@ public final class SessionLog {
     private SessionLog() {}
 
     public static List<Session> recent(Path projectsDir, int days) throws IOException {
+        return recent(projectsDir, days, null);
+    }
+
+    /** diskCache: 요약을 남겨 둘 파일 (~/.kit/cache/sessions.json). 키트를 다시 켜도 바뀐 기록만 읽는다. null 이면 메모리에만 */
+    public static List<Session> recent(Path projectsDir, int days, Path diskCache) throws IOException {
         List<Session> out = new ArrayList<Session>();
         if (!Files.isDirectory(projectsDir)) {
             return out;
         }
+        if (diskCache != null) {
+            loadDisk(diskCache);
+        }
+        int before = CHANGES.get();
         long since = System.currentTimeMillis() - days * 86400000L;
         Set<Path> seen = new HashSet<Path>();
         try (DirectoryStream<Path> projects = Files.newDirectoryStream(projectsDir)) {
@@ -65,11 +78,11 @@ public final class SessionLog {
                 }
                 try (DirectoryStream<Path> files = Files.newDirectoryStream(project, "*.jsonl")) {
                     for (Path f : files) {
+                        seen.add(f);   // 기간 밖의 기록도 지우지는 않는다: 더 긴 기간을 보는 명령(kit 사용 효과)이 다시 쓴다
                         if (Files.getLastModifiedTime(f).toMillis() < since) {
                             continue;
                         }
                         Session s = cached(f);
-                        seen.add(f);
                         if (s.start != null && s.prompts > 0 && !byKit(s.firstPrompt)) {
                             out.add(s);
                         }
@@ -77,9 +90,77 @@ public final class SessionLog {
                 }
             }
         }
-        CACHE.keySet().removeIf(p -> p.startsWith(projectsDir) && !seen.contains(p));
+        if (CACHE.keySet().removeIf(p -> p.startsWith(projectsDir) && !seen.contains(p))) {
+            CHANGES.incrementAndGet();
+        }
+        if (diskCache != null && CHANGES.get() != before) {
+            saveDisk(diskCache);
+        }
         out.sort((a, b) -> b.start.compareTo(a.start));
         return out;
+    }
+
+    /** 요약 방식(parse)을 바꾸면 올린다: 예전 형식으로 남긴 요약은 버리고 다시 읽는다 */
+    static final int DISK_VERSION = 1;
+    private static final AtomicInteger CHANGES = new AtomicInteger();
+    private static final Set<Path> LOADED = ConcurrentHashMap.newKeySet();
+    private static final ObjectMapper DISK = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+            .registerModule(new SimpleModule().addAbstractTypeMapping(Set.class, LinkedHashSet.class));
+
+    /** 테스트용: 키트를 새로 켠 것처럼 메모리 캐시만 비운다 */
+    static void forgetMemory() {
+        CACHE.clear();
+        LOADED.clear();
+    }
+
+    private static void loadDisk(Path file) {
+        if (!LOADED.add(file.toAbsolutePath().normalize()) || !Files.isRegularFile(file)) {
+            return;
+        }
+        try {
+            JsonNode root = DISK.readTree(file.toFile());
+            if (root.path("version").asInt() != DISK_VERSION) {
+                return;
+            }
+            JsonNode files = root.path("files");
+            for (java.util.Iterator<String> it = files.fieldNames(); it.hasNext(); ) {
+                String p = it.next();
+                JsonNode e = files.get(p);
+                Session s = DISK.treeToValue(e.get("session"), Session.class);
+                CACHE.putIfAbsent(java.nio.file.Paths.get(p), new Object[] {e.path("mtime").asLong(), e.path("size").asLong(), s});
+            }
+        } catch (IOException | RuntimeException broken) {
+            // 망가진 캐시는 없는 것으로 보고 기록을 다시 읽는다
+        }
+    }
+
+    private static synchronized void saveDisk(Path file) {
+        try {
+            com.fasterxml.jackson.databind.node.ObjectNode root = DISK.createObjectNode();
+            root.put("version", DISK_VERSION);
+            com.fasterxml.jackson.databind.node.ObjectNode files = root.putObject("files");
+            for (Map.Entry<Path, Object[]> e : CACHE.entrySet()) {
+                com.fasterxml.jackson.databind.node.ObjectNode n = files.putObject(e.getKey().toString());
+                n.put("mtime", (Long) e.getValue()[0]);
+                n.put("size", (Long) e.getValue()[1]);
+                n.set("session", DISK.valueToTree(e.getValue()[2]));
+            }
+            Files.createDirectories(file.getParent());
+            Path tmp = Files.createTempFile(file.getParent(), "sessions", ".tmp");   // 화면과 세션 시작 훅이 동시에 써도 섞이지 않게
+            try {
+                DISK.writeValue(tmp.toFile(), root);
+                try {
+                    Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (IOException noAtomic) {
+                    Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // 캐시를 못 남겨도 화면은 그대로 쓴다 (다음에 다시 읽을 뿐)
+        }
     }
 
     /** 화면 새로고침마다 수백 MB 기록을 다시 읽지 않게, 수정 시각·크기가 그대로인 파일은 지난번 요약을 쓴다 */
@@ -95,6 +176,7 @@ public final class SessionLog {
         }
         Session s = parse(f);
         CACHE.put(f, new Object[] {mtime, size, s});
+        CHANGES.incrementAndGet();
         return s;
     }
 

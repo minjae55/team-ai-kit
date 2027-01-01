@@ -37,6 +37,8 @@ public final class KitEnv {
     public Path kitDir() { return home.resolve(".kit"); }
     public Path repoDir() { return kitDir().resolve("repo"); }
     public Path lockFile() { return kitDir().resolve("kit.lock.json"); }
+    /** AI 대화 기록 요약 캐시: 지워도 다음에 기록을 다시 읽을 뿐이다 */
+    public Path sessionCache() { return kitDir().resolve("cache").resolve("sessions.json"); }
     public Path skillsSource() { return repoDir().resolve("kit").resolve("skills"); }
     public Path contextSource() { return repoDir().resolve("kit").resolve("context").resolve("AGENTS.md"); }
     /** 지침 모드를 적어 둔 파일 (kit mode). 없으면 가벼운 모드 */

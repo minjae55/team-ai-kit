@@ -75,7 +75,7 @@ final class Effect {
             }
         }
         Result r = new Result();
-        for (SessionLog.Session s : SessionLog.recent(env.home().resolve(".claude").resolve("projects"), days)) {
+        for (SessionLog.Session s : SessionLog.recent(env.home().resolve(".claude").resolve("projects"), days, env.sessionCache())) {
             if (CandidatesCommand.noise(s)) {
                 continue;
             }

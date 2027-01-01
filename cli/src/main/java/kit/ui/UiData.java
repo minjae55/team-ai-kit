@@ -111,7 +111,7 @@ public final class UiData {
 
     public List<SessionLog.Session> sessions() throws IOException {
         List<SessionLog.Session> out = new ArrayList<SessionLog.Session>();
-        for (SessionLog.Session s : SessionLog.recent(env.home().resolve(".claude").resolve("projects"), 14)) {
+        for (SessionLog.Session s : SessionLog.recent(env.home().resolve(".claude").resolve("projects"), 14, env.sessionCache())) {
             // kit watch 가 사람 없이 돌린 분석은 "자동 분석" 칸에 따로 보이므로 활동·추천에서 뺀다
             if (s.firstPrompt != null && s.firstPrompt.contains("아래 알림이 방금 왔다")) {
                 continue;

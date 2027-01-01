@@ -60,7 +60,7 @@ public class CandidatesCommand extends Common implements Callable<Integer> {
     static List<SessionLog.Session> withoutTeamSkill(KitEnv env, int days) throws IOException {
         List<String> team = new Installer(env, null, true).repoSkills();
         List<SessionLog.Session> out = new ArrayList<SessionLog.Session>();
-        for (SessionLog.Session s : SessionLog.recent(env.home().resolve(".claude").resolve("projects"), days)) {
+        for (SessionLog.Session s : SessionLog.recent(env.home().resolve(".claude").resolve("projects"), days, env.sessionCache())) {
             boolean used = false;
             for (String k : s.skills) {
                 if (team.contains(k.substring(k.lastIndexOf(':') + 1))) {
