@@ -66,6 +66,26 @@ class SessionLogTest {
         SessionLog.forgetMemory();
     }
 
+    @Test
+    void 여러_기록을_나눠_읽어도_빠짐없이_최근_순서로_보여_준다(@TempDir Path tmp) throws Exception {
+        Path projects = tmp.resolve("projects");
+        for (int i = 0; i < 12; i++) {
+            Path f = Files.createDirectories(projects.resolve("p" + (i % 3))).resolve(String.format("s%07d-x.jsonl", i));
+            StringBuilder lines = new StringBuilder();
+            for (int k = 0; k <= i % 4; k++) {
+                lines.append(prompt("요청 " + i + "-" + k, String.format("2026-12-%02dT01:0%d:00Z", 10 + i, k))).append('\n');
+            }
+            Files.write(f, lines.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        java.util.List<SessionLog.Session> got = SessionLog.recent(projects, 14);
+        assertEquals(12, got.size());
+        for (int i = 0; i < 12; i++) {
+            SessionLog.Session s = got.get(11 - i);
+            assertEquals("요청 " + i + "-0", s.firstPrompt, "최근 것이 앞");
+            assertEquals(i % 4 + 1, s.prompts);
+        }
+    }
+
     private static String prompt(String text, String at) {
         return "{\"type\":\"user\",\"timestamp\":\"" + at + "\",\"cwd\":\"C:/p\",\"message\":{\"role\":\"user\",\"content\":\"" + text + "\"}}";
     }

@@ -20,6 +20,10 @@ import java.util.Map;
 import java.util.Set;
 import java.nio.file.StandardCopyOption;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
@@ -61,6 +65,13 @@ public final class SessionLog {
 
     /** diskCache: 요약을 남겨 둘 파일 (~/.kit/cache/sessions.json). 키트를 다시 켜도 바뀐 기록만 읽는다. null 이면 메모리에만 */
     public static List<Session> recent(Path projectsDir, int days, Path diskCache) throws IOException {
+        // 화면 서버가 켜질 때 미리 읽는 것과 첫 화면 요청이 겹쳐도 같은 파일을 두 번 읽지 않게 한 번에 하나만
+        synchronized (SessionLog.class) {
+            return recentLocked(projectsDir, days, diskCache);
+        }
+    }
+
+    private static List<Session> recentLocked(Path projectsDir, int days, Path diskCache) throws IOException {
         List<Session> out = new ArrayList<Session>();
         if (!Files.isDirectory(projectsDir)) {
             return out;
@@ -71,6 +82,7 @@ public final class SessionLog {
         int before = CHANGES.get();
         long since = System.currentTimeMillis() - days * 86400000L;
         Set<Path> seen = new HashSet<Path>();
+        List<Path> inRange = new ArrayList<Path>();
         try (DirectoryStream<Path> projects = Files.newDirectoryStream(projectsDir)) {
             for (Path project : projects) {
                 if (!Files.isDirectory(project) || project.getFileName().toString().contains("kit-eval-")) {
@@ -79,15 +91,16 @@ public final class SessionLog {
                 try (DirectoryStream<Path> files = Files.newDirectoryStream(project, "*.jsonl")) {
                     for (Path f : files) {
                         seen.add(f);   // 기간 밖의 기록도 지우지는 않는다: 더 긴 기간을 보는 명령(kit 사용 효과)이 다시 쓴다
-                        if (Files.getLastModifiedTime(f).toMillis() < since) {
-                            continue;
-                        }
-                        Session s = cached(f);
-                        if (s.start != null && s.prompts > 0 && !byKit(s.firstPrompt)) {
-                            out.add(s);
+                        if (Files.getLastModifiedTime(f).toMillis() >= since) {
+                            inRange.add(f);
                         }
                     }
                 }
+            }
+        }
+        for (Session s : cachedAll(inRange)) {
+            if (s.start != null && s.prompts > 0 && !byKit(s.firstPrompt)) {
+                out.add(s);
             }
         }
         if (CACHE.keySet().removeIf(p -> p.startsWith(projectsDir) && !seen.contains(p))) {
@@ -178,6 +191,55 @@ public final class SessionLog {
         CACHE.put(f, new Object[] {mtime, size, s});
         CHANGES.incrementAndGet();
         return s;
+    }
+
+    /** 처음 열 때는 기록 수백 개를 읽어야 해서, 캐시에 없는 파일은 여러 코어로 나눠 읽는다. 순서는 files 그대로 */
+    static List<Session> cachedAll(List<Path> files) throws IOException {
+        int threads = Math.min(8, Runtime.getRuntime().availableProcessors());
+        if (files.size() < 4 || threads < 2) {
+            List<Session> out = new ArrayList<Session>();
+            for (Path f : files) {
+                out.add(cached(f));
+            }
+            return out;
+        }
+        ExecutorService pool = Executors.newFixedThreadPool(threads, r -> {
+            Thread t = new Thread(r, "kit-session-log");
+            t.setDaemon(true);
+            return t;
+        });
+        try {
+            // 가장 큰 파일이 마지막에 혼자 남지 않게 큰 것부터 맡긴다
+            List<Path> bySize = new ArrayList<Path>(files);
+            Map<Path, Long> sizes = new HashMap<Path, Long>();
+            for (Path f : files) {
+                sizes.put(f, Files.size(f));
+            }
+            bySize.sort((a, b) -> Long.compare(sizes.get(b), sizes.get(a)));
+            Map<Path, Future<Session>> started = new HashMap<Path, Future<Session>>();
+            for (Path f : bySize) {
+                started.put(f, pool.submit(() -> cached(f)));
+            }
+            List<Future<Session>> jobs = new ArrayList<Future<Session>>();
+            for (Path f : files) {
+                jobs.add(started.get(f));
+            }
+            List<Session> out = new ArrayList<Session>();
+            for (Future<Session> j : jobs) {
+                out.add(j.get());
+            }
+            return out;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("대화 기록 읽기가 중단됨", e);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof IOException) {
+                throw (IOException) e.getCause();
+            }
+            throw new IOException(e.getCause());
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     /** 키트가 뒤에서 띄운 AI 대화(푸시 자동 리뷰, 자동 감시 분석)는 사람의 활동이 아니다: 사용 통계·스킬 후보에서 뺀다 */

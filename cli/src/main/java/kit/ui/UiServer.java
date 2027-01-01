@@ -72,7 +72,21 @@ public final class UiServer {
         server.createContext("/", this::handle);
         server.setExecutor(Executors.newFixedThreadPool(4));   // 폴더 고르기 창처럼 기다리는 요청이 있어도 화면이 멈추지 않게
         server.start();
+        warmSessions();
         return server.getAddress().getPort();
+    }
+
+    /** 브라우저가 화면을 받는 동안 대화 기록을 미리 읽는다. 첫 상태 요청은 이 읽기가 끝나기를 기다렸다가 결과를 같이 쓴다 */
+    private void warmSessions() {
+        Thread t = new Thread(() -> {
+            try {
+                new UiData(env).sessions();
+            } catch (IOException | RuntimeException ignored) {
+                // 첫 화면 요청이 다시 읽는다
+            }
+        }, "kit-ui-warm");
+        t.setDaemon(true);
+        t.start();
     }
 
     public void stop() {
