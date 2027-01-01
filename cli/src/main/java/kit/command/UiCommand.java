@@ -23,6 +23,11 @@ public class UiCommand extends Common implements Callable<Integer> {
     @Override
     public Integer call() throws Exception {
         KitEnv env = env();
+        // 이미 떠 있는 화면이 있으면 그걸 연다. 새 포트로 또 띄우면 서버가 쌓이고, 브라우저 기록(포트마다 따로)이 비어
+        // 개인/팀 선택 같은 첫 화면이 매번 다시 뜬다. 업데이트 뒤 다시 켜는 서버 자신(KIT_UI_TOKEN)과 포트를 정한 경우는 제외
+        if (port == 0 && System.getenv("KIT_UI_TOKEN") == null && reuseRunning(env)) {
+            return 0;
+        }
         // AI 도구가 실행하면(터미널 창 없음) 명령이 끝날 때 화면도 같이 꺼져 링크가 안 열린다 → 알아서 뒤에서 띄운다.
         // 사람이 터미널·시작 메뉴에서 열면 지금처럼 창에 붙어 있다. 다시 켜기·뒤에서 띄운 서버 자신(KIT_UI_TOKEN)은 그대로
         if (background || (System.console() == null && System.getenv("KIT_UI_TOKEN") == null)) {
@@ -33,7 +38,7 @@ public class UiCommand extends Common implements Callable<Integer> {
         int p = -1;
         for (int i = 0; ; i++) {
             try {
-                p = server.start(port);
+                p = server.start(port != 0 ? port : preferredPortIfFree());
                 break;
             } catch (java.net.BindException e) {
                 if (keep == null || port == 0 || i >= 40) {
@@ -75,7 +80,7 @@ public class UiCommand extends Common implements Callable<Integer> {
     /** 같은 kit.jar 로 화면 서버를 따로 띄우고, 응답할 때까지 기다렸다가 주소를 알려 준다 */
     private int startInBackground(KitEnv env) throws Exception {
         String token = UiServer.newToken();
-        int p = port;
+        int p = port != 0 ? port : preferredPortIfFree();
         if (p == 0) {
             try (java.net.ServerSocket ss = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
                 p = ss.getLocalPort();
@@ -126,6 +131,46 @@ public class UiCommand extends Common implements Callable<Integer> {
         }
         stdout.println("[오류] 화면 서버가 15초 안에 뜨지 않았습니다. 기록: " + env.kitDir().resolve("ui.log"));
         return 1;
+    }
+
+    /** 화면 주소를 늘 같게 해서 브라우저 기록(화면 설정·첫 화면 선택)이 이어지게 하는 기본 포트. 다른 프로그램이 쓰면 빈 포트 */
+    static final int PREFERRED_PORT = 47815;
+
+    static int preferredPortIfFree() {
+        try (java.net.ServerSocket ss = new java.net.ServerSocket(PREFERRED_PORT, 1, java.net.InetAddress.getLoopbackAddress())) {
+            return PREFERRED_PORT;
+        } catch (java.io.IOException busy) {
+            return 0;
+        }
+    }
+
+    /** ui-server.json 의 화면이 응답하면 그 주소를 열고 true */
+    private boolean reuseRunning(KitEnv env) {
+        java.nio.file.Path running = env.kitDir().resolve("ui-server.json");
+        try {
+            String json = new String(java.nio.file.Files.readAllBytes(running), "UTF-8");
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"port\":(\\d+),\"token\":\"([^\"]+)\"").matcher(json);
+            if (!m.find()) {
+                return false;
+            }
+            String p = m.group(1), token = m.group(2);
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("http://127.0.0.1:" + p + "/api/state").openConnection();
+            c.setRequestProperty("X-Kit-Token", token);
+            c.setConnectTimeout(500);
+            c.setReadTimeout(15000);
+            if (c.getResponseCode() != 200) {
+                return false;
+            }
+            String url = "http://127.0.0.1:" + p + "/?t=" + token;
+            stdout.println("kit 화면: " + url);
+            stdout.println("이미 켜져 있는 화면을 열었습니다" + (noOpen ? " (브라우저에서 위 주소를 여세요)" : ""));
+            if (!noOpen) {
+                open(url);
+            }
+            return true;
+        } catch (Exception notRunning) {
+            return false;
+        }
     }
 
     private void open(String url) {

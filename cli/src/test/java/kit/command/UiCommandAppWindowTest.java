@@ -35,4 +35,21 @@ class UiCommandAppWindowTest {
         }
         assertNull(UiCommand.appWindowCommand("mac os x", "http://x", home.toString()));
     }
+
+    @Test
+    void preferredPortFallsBackWhenAnotherProgramUsesIt() throws Exception {
+        java.net.ServerSocket other;
+        try {
+            other = new java.net.ServerSocket(UiCommand.PREFERRED_PORT, 1, java.net.InetAddress.getLoopbackAddress());
+        } catch (java.io.IOException alreadyUsed) {
+            assertEquals(0, UiCommand.preferredPortIfFree());
+            return;
+        }
+        try {
+            assertEquals(0, UiCommand.preferredPortIfFree(), "쓰는 중이면 빈 포트를 고르게 0");
+        } finally {
+            other.close();
+        }
+        assertEquals(UiCommand.PREFERRED_PORT, UiCommand.preferredPortIfFree());
+    }
 }

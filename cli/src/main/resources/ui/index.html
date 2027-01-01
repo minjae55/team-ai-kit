@@ -343,6 +343,12 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .tk-new select{width:auto;border-radius:14px;padding:3px 8px;font-size:12.5px;height:auto}
 .tk-new .nt-title{border:0;font-size:19px;font-weight:700;padding:12px 0 4px;outline:none;width:100%;box-shadow:none}
 .tk-new .nt-desc{border:0;min-height:150px;padding:4px 0;outline:none;resize:none;width:100%;box-shadow:none;font:inherit}
+.tk-new .nt-desc.only{min-height:180px;padding-top:12px;font-size:15px}
+.tk-title-in{font-size:20px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:4px 8px;min-width:280px;font:inherit;font-weight:700}
+h2.tk-title{cursor:text;border-radius:8px;padding:0 4px;margin-left:-4px}
+h2.tk-title:hover{background:var(--soft, #f1f3f6)}
+.tk-sync{font-size:12px;color:var(--mut)}
+.tk-sync.on{color:#2f7d4f}
 .tk-new .nt-hint{font-size:12px;color:var(--mut);margin:6px 0 4px}
 @media(max-width:900px){.tk-board{grid-template-columns:repeat(2,minmax(0,1fr))}#p-tasks.on.thread{height:auto}}
 /* 사이드바 프로젝트: 태스크 아래에 한 단 들여서 */
@@ -3358,6 +3364,7 @@ const tkDir = s => (s.config.workingDirectory || "").split(/[\\/]/).filter(Boole
 const tkFiles = sum => (sum.gitScope === "step" && sum.gitFiles ? sum.gitFiles : sum.files) || [];
 const tkMin = ms => { const m = Math.round(ms / 60000); return m < 1 ? "1분 미만" : m + "분"; };
 function tkMeta(s) {
+  if (s.remote && s.remote.busy && s.status !== "running") return `<div class="m">💻 ${esc(s.remote.device)}에서 실행 중</div>`;
   const c = tkCol(s), sum = s.summary || {};
   if (c === "run") return `<div class="m">${esc(s.current || "작업 중")}${s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : ""}</div><div class="bar2"><i></i></div>`;
   if (c === "ask" && s.permWait) return `<div class="m q">🔐 ${esc(s.permWait.text)}</div>${s.archivedAt ? "" : tkPermAct(s, true)}`;
@@ -3441,9 +3448,9 @@ function tkRender() {
   const key = tkKey(TK.proj), inProj = s => !key || tkKey(s.config.workingDirectory) === key;
   const L = WS.list.filter(inProj), done = L.filter(s => tkCol(s) === "done"), A = WS.arch.filter(inProj);
   if (TK.arch) { tkArchView(A); return; }
-  $("tkBoard").dataset.k = "";
+  $("tkBoard").dataset.k = ""; if (key) tkSyncLoad();
   $("tkBoard").innerHTML = `<div class="tk-ph"><h1 title="${esc(TK.proj)}">${key ? esc(tkName(TK.proj)) : "모든 태스크"}</h1><span class="st">진행 <b>${L.filter(s => s.status === "running").length}</b>/4 · 나를 기다림 <b>${L.filter(s => ["ask", "review"].includes(tkCol(s))).length}</b></span><span style="flex:1"></span>
-      ${A.length ? `<button class="lnk" onclick="TK.arch=true;tkRender()" title="보관한 태스크를 찾아보고 꺼내요">보관함 ${A.length}</button>` : ""}<button class="lnk" onclick="go('workspace')">터미널로 보기</button><button onclick="wsIssues(this)" title="이 프로젝트의 GitHub에서 나한테 배정된 Issue로 만들어요">내 Issue</button><button class="primary" onclick="tkNew()">+ 새 태스크</button></div>
+      ${tkSyncBtn()}${A.length ? `<button class="lnk" onclick="TK.arch=true;tkRender()" title="보관한 태스크를 찾아보고 꺼내요">보관함 ${A.length}</button>` : ""}<button class="lnk" onclick="go('workspace')">터미널로 보기</button><button onclick="wsIssues(this)" title="이 프로젝트의 GitHub에서 나한테 배정된 Issue로 만들어요">내 Issue</button><button class="primary" onclick="tkNew()">+ 새 태스크</button></div>
     <div class="tk-board">${TK_COLS.map(([k, l]) => { const C = L.filter(s => tkCol(s) === k);
       return `<div class="tk-col ${k}"><div class="bh"><b>${l}</b><span>${C.length}</span></div><div class="tk-cards">${C.map(tkCard).join("") || `<div class="tk-empty">없음</div>`}</div></div>`; }).join("")}</div>
     ${done.length ? `<details class="tk-done" ${TK.doneOpen ? "open" : ""} ontoggle="TK.doneOpen=this.open"><summary>완료 ${done.length}개</summary><div class="tk-cards">${done.map(tkCard).join("")}</div></details>` : ""}
@@ -3512,7 +3519,44 @@ function tkOpen(id, pv) {
   TK.open = id; TK.bodySig = ""; $("tkInput").value = ""; TK.imgs = []; tkAttRender(); tkRender();
   wsPollOne(id).then(() => { tkRender(); if (TK.open === id && !TK.pv) tkPvOpen(id, !pv); });
 }
-function tkClose() { TK.open = null; TK.pv = null; tkPvRender(); tkRender(); }
+function tkClose() { TK.open = null; TK.pv = null; TK.titleEdit = false; tkPvRender(); tkRender(); }
+/* 제목 고치기: 보드가 매초 다시 그리므로 고치는 동안에는 머리글을 그대로 둔다 */
+function tkTitleEdit() {
+  const s = wsFind(TK.open), h = $("tkTitle"); if (!s || !h) return;
+  TK.titleEdit = true;
+  h.outerHTML = `<input id="tkTitleIn" class="tk-title-in" maxlength="100" aria-label="태스크 제목" value="${esc(s.config.task)}" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();this.blur()}else if(event.key==='Escape'){event.stopPropagation();this.dataset.cancel='1';this.blur()}" onblur="tkTitleSave(this)">`;
+  const i = $("tkTitleIn"); i.focus(); i.select();
+}
+async function tkTitleSave(inp) {
+  const id = TK.open, v = inp.value.trim(), s = wsFind(id), cancel = inp.dataset.cancel;
+  TK.titleEdit = false; $("tkHead").dataset.k = "";
+  if (!cancel && v && s && v !== s.config.task) await wsAct(id, "rename", {title: v});
+  tkRender();
+}
+/* 내 다른 PC와 태스크 맞추기 (이 프로젝트 저장소의 kit-team 브랜치). 프로젝트를 바꾸거나 1분이 지나면 상태를 다시 묻는다 */
+async function tkSyncLoad(force) {
+  const dir = TK.proj; if (!dir) return;
+  const k = tkKey(dir); if (!force && TK.sync && TK.sync.k === k && Date.now() - TK.sync.t < 60000) return;
+  TK.sync = {k, t: Date.now(), on: TK.sync && TK.sync.k === k ? TK.sync.on : false};
+  try { const r = await api("/api/ws/sync-status", {dir}); if (r.code === 0 && TK.sync.k === k) { Object.assign(TK.sync, {on: r.on, device: r.device, error: r.error}); tkRender(); } } catch (e) { /* 다음에 다시 */ }
+}
+function tkSyncBtn() {
+  if (!TK.proj) return "";
+  const y = TK.sync && TK.sync.k === tkKey(TK.proj) ? TK.sync : {};
+  return `<span class="tk-sync ${y.on ? "on" : ""}" title="${esc(y.error || (y.on ? "이 저장소의 kit-team 브랜치로 내 다른 PC와 태스크를 맞춰요" + (y.device ? " · 이 PC: " + y.device : "") : "켜면 내 다른 PC에서도 이 프로젝트 태스크가 보여요"))}">${y.error ? "⚠ " : ""}</span><button class="lnk" onclick="tkSyncToggle(this)">${y.on ? "🔄 PC 동기화 켜짐" : "PC 동기화 끔"}</button>`;
+}
+async function tkSyncToggle(btn) {
+  const on = !(TK.sync && TK.sync.on), dir = TK.proj;
+  if (on && !confirm("이 프로젝트의 태스크를 내 다른 PC와 맞출까요?\n\n태스크 제목·본문·상태와 최근 대화 몇 개가 이 저장소의 kit-team 브랜치에 올라가요. 저장소를 볼 수 있는 팀원도 볼 수 있어요. 공개 저장소에서는 켜지 않아요.\n\n다른 PC에서도 같은 저장소를 열고 동기화를 켜면 보여요.")) return;
+  btn.disabled = true;
+  try {
+    let r = await api("/api/ws/sync", {dir, on: on ? "1" : "0"});
+    if (r.code === 0 && r.confirm) { if (!confirm(r.confirm)) return; r = await api("/api/ws/sync", {dir, on: "1", confirm: "1"}); }
+    if (r.code !== 0) { toast("⚠️ PC 동기화", r.output); return; }
+    TK.sync = {k: tkKey(dir), t: Date.now(), on: r.on, device: r.device, error: r.error}; toast("🔄 PC 동기화", r.output); tkRender();
+    setTimeout(wsRefresh, 5000);
+  } catch (e) { toast("⚠️ PC 동기화", e.message); } finally { btn.disabled = false; }
+}
 function tkMe() { return `<span class="av">${S && S.photo ? `<img alt="" src="${esc(S.photo)}">` : S && AVATARS[S.icon] ? AVATARS[S.icon] : esc(((S && S.user) || "?")[0].toUpperCase())}</span>`; }
 const tkAi = c => { const ic = aiConf(c.agent).icon;
   return `<span class="av ai-av" role="button" tabindex="0" title="AI 이름·아이콘·기본 모델 바꾸기" onclick="aiEdit(${jsq(c.agent || "claude")})" style="background:#e9edf3;color:#324ca5">${AVATARS[ic] || esc(wsAgent(c)[0])}</span>`; };
@@ -3564,6 +3608,7 @@ function tkMessages(s) {
     else if (e.kind === "perm") { raw.push(e); perms[e.req] = e.text; }
     else if (e.kind === "permdone") out.push({k: "sys", text: (e.ok ? "🔓 " : "🚫 ") + e.text + (perms[e.req] ? ": " + String(perms[e.req]).replace(/^명령 실행: /, "") : "")});
     else if (e.kind === "approved") out.push({k: "sys", text: "승인했어요"});
+    else if (e.kind === "sync") out.push({k: "sys", text: e.text});
     else if (e.kind === "step") out.push({k: "sys", text: "▶ " + e.text});
     else if (e.kind === "info" && /결과를 확인했어요|^권한을/.test(e.text || "")) out.push({k: "sys", text: String(e.text).replace(/ \(이 세션에만 적용\)$/, "")});
     else if (["text", "tool", "start", "denied", "result"].includes(e.kind)) raw.push(e);
@@ -3577,11 +3622,11 @@ function tkAiCard(c, m) {
 }
 function tkThread(s) {
   const c = s.config, col = tkCol(s), q = jsq(c.id), arch = !!s.archivedAt;
-  const headSig = [c.id, c.task, s.status, col, s.wtBranch, s.archivedAt].join("|");
-  if ($("tkHead").dataset.k !== headSig) { $("tkHead").dataset.k = headSig;
+  const rm = s.remote || {}, headSig = [c.id, c.task, s.status, col, s.wtBranch, s.archivedAt, rm.busy, rm.device, rm.from].join("|");
+  if (!TK.titleEdit && $("tkHead").dataset.k !== headSig) { $("tkHead").dataset.k = headSig;
     $("tkHead").innerHTML = `<button class="back" onclick="tkClose()">← ${TK.arch ? "보관함" : TK.proj ? esc(tkName(TK.proj)) : "모든 태스크"}</button>
-      <div style="display:flex;align-items:center;gap:8px"><h2>${esc(c.task)}</h2>${arch ? `<span class="tk-pill">보관됨</span>` : `<span class="tk-pill ${col}">${TK_LABEL[col]}</span><button class="icon-btn" aria-label="설정" title="설정 (도구·권한·작업 방식)" onclick="wsOpen(${q})">⚙</button><button class="icon-btn" aria-label="미리보기" title="미리보기: 오른쪽에 개발 서버 화면을 띄워요 (.claude/launch.json)" onclick="TK.pv ? tkPvClose() : tkPvOpen(${q})">🖼</button>${s.status === "running" ? "" : `<button class="icon-btn" aria-label="보관" title="보관: 보드에서 숨기고 기록은 남겨요. 보관함에서 꺼낼 수 있어요" onclick="tkArchive(${q}, this)">📦</button><button class="icon-btn" aria-label="삭제" title="삭제: 대화 기록까지 지워요 (되돌릴 수 없어요)" onclick="tkPurge(${q}, this)">🗑</button>`}`}</div>
-      <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><span class="tk-chip" title="${esc(c.workingDirectory)}">프로젝트 ${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}</div>`; }
+      <div style="display:flex;align-items:center;gap:8px"><h2 id="tkTitle" class="tk-title" role="button" tabindex="0" title="눌러서 제목 고치기${c.titleAuto ? " · AI가 첫 답에서 제목을 정해요" : ""}" onclick="tkTitleEdit()" onkeydown="if(event.key==='Enter')tkTitleEdit()">${esc(c.task)}</h2>${arch ? `<span class="tk-pill">보관됨</span>` : `<span class="tk-pill ${col}">${TK_LABEL[col]}</span><button class="icon-btn" aria-label="설정" title="설정 (도구·권한·작업 방식)" onclick="wsOpen(${q})">⚙</button><button class="icon-btn" aria-label="미리보기" title="미리보기: 오른쪽에 개발 서버 화면을 띄워요 (.claude/launch.json)" onclick="TK.pv ? tkPvClose() : tkPvOpen(${q})">🖼</button>${s.status === "running" ? "" : `<button class="icon-btn" aria-label="보관" title="보관: 보드에서 숨기고 기록은 남겨요. 보관함에서 꺼낼 수 있어요" onclick="tkArchive(${q}, this)">📦</button><button class="icon-btn" aria-label="삭제" title="삭제: 대화 기록까지 지워요 (되돌릴 수 없어요)" onclick="tkPurge(${q}, this)">🗑</button>`}`}</div>
+      <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><span class="tk-chip" title="${esc(c.workingDirectory)}">프로젝트 ${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}${rm.busy ? `<span class="tk-chip" title="다른 PC가 마지막으로 올린 상태예요">💻 ${esc(rm.device)}에서 실행 중</span>` : rm.from ? `<span class="tk-chip" title="다른 PC에서 만든 태스크예요">💻 ${esc(rm.from)}에서 만듦</span>` : ""}</div>`; }
   const log = WS.logs[c.id] || [], bodySig = [c.id, s.status, log.length, s.reviewed, s.askText, s.archivedAt, s.runStart ? Math.floor((Date.now() - s.runStart) / 60000) : ""].join("|");
   const inp = $("tkInput"), running = s.status === "running";
   inp.disabled = running || arch; $("tkSendBtn").disabled = running || arch; modelFill($("tkModel"), c); permFill($("tkPerm"), c); $("tkPerm").disabled = arch;
@@ -3677,11 +3722,10 @@ function tkNew(dir, desc) {
   const seen = new Set(), dirs = [first, ...tkProjects().map(p => p.dir), ...((S && S.projects) || []).map(p => p.path)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));
   $("modalBody").innerHTML = `<div class="tk-new"><div class="nt-row">담당 AI <select id="ntAgent" aria-label="담당 AI">${Object.keys(WS_AGENT).map(k => `<option value="${k}">${esc(aiConf(k).name ? aiConf(k).name + " · " + WS_AGENT[k] : WS_AGENT[k])}</option>`).join("")}</select>
       ${fixed ? `<span style="margin-left:8px" title="${esc(fixed)}">📁 <b>${esc(tkName(fixed))}</b>에 만들어요</span><input type="hidden" id="ntDir" value="${esc(fixed)}">` : `<span style="margin-left:8px">프로젝트</span><select id="ntDir" aria-label="프로젝트 폴더">${dirs.map(d => `<option value="${esc(d)}">${esc(d.split(/[\\/]/).filter(Boolean).pop())}</option>`).join("") || `<option value="">폴더를 골라 주세요</option>`}</select><button class="ghost" style="padding:3px 8px" onclick="tkPickDir(this)">📁</button>`}</div>
-    <input class="nt-title" id="ntTitle" placeholder="태스크 제목" aria-label="제목" maxlength="100">
-    <textarea class="nt-desc" id="ntDesc" placeholder="설명 추가… (무엇을, 어떻게 되면 끝인지)" aria-label="설명"></textarea>
-    <div class="nt-hint" id="ntHint">⚡ 만들면 AI가 바로 시작해요. 확인이 필요하면 이 태스크에서 물어봐요.</div><div class="err" id="ntErr" style="color:var(--red);font-size:13px"></div>
+    <textarea class="nt-desc only" id="ntDesc" placeholder="무엇을 할지 적어 주세요… (무엇을, 어떻게 되면 끝인지)" aria-label="할 일" maxlength="2000"></textarea>
+    <div class="nt-hint" id="ntHint">⚡ 만들면 AI가 바로 시작하고 제목도 정해요. 제목은 태스크 화면 위에서 눌러 고칠 수 있어요.</div><div class="err" id="ntErr" style="color:var(--red);font-size:13px"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button onclick="$('modal').style.display='none'">취소</button><button class="primary" id="ntGo" onclick="tkCreate(this)">태스크 만들기 · Ctrl+Enter</button></div></div>`;
-  $("modal").style.display = "flex"; $("ntTitle").focus(); if (desc) $("ntDesc").value = desc;
+  $("modal").style.display = "flex"; $("ntDesc").focus(); if (desc) $("ntDesc").value = desc;
   $("modalBody").onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && $("ntGo")) { e.preventDefault(); tkCreate($("ntGo")); } };
 }
 async function tkPickDir(btn) {
@@ -3690,12 +3734,12 @@ async function tkPickDir(btn) {
   catch (e) { toast("⚠️ 폴더 고르기", e.message); } finally { btn.disabled = false; }
 }
 async function tkCreate(btn) {
-  const title = $("ntTitle").value.trim(), dir = $("ntDir").value;
-  if (!title) { $("ntErr").textContent = "제목을 적어 주세요"; return; }
+  const goal = $("ntDesc").value.trim(), dir = $("ntDir").value;
+  if (!goal) { $("ntErr").textContent = "할 일을 적어 주세요"; return; }
   if (!dir) { $("ntErr").textContent = "프로젝트 폴더를 골라 주세요"; return; }
   btn.disabled = true;
   try {
-    const r = await api("/api/ws/task", {dir, title, goal: $("ntDesc").value.trim(), agent: $("ntAgent").value});
+    const r = await api("/api/ws/task", {dir, title: "", goal, agent: $("ntAgent").value});
     if (r.code !== 0) { $("ntErr").textContent = r.output; return; }
     localStorage.setItem("chatDir", dir); $("modal").style.display = "none";
     await wsRefresh(); tkOpen(r.session.config.id);
@@ -4564,7 +4608,15 @@ async function tmLeave(repo, name, btn) {
   catch (e) { toast("⚠️ 연결 끊기", e.message); } finally { btn.disabled = false; }
 }
 if (!localStorage.getItem("kitOnboard") || /[?&]onboard\b/.test(location.search)) obStart();
-load();
+load().then(() => {
+  // 브라우저 기록(localStorage)은 주소의 포트마다 따로라 비어 있을 수 있다. 프로필·팀이 이미 있으면 처음 쓰는 사람이 아니다
+  if ($("onboard").hidden || /[?&]onboard\b/.test(location.search) || !S) return;
+  const teamed = !!S.team || (S.teams || []).length > 0;
+  if (!S.profileSet && !teamed) return;
+  localStorage.setItem("kitOnboard", JSON.stringify({kind: teamed ? "team" : "personal", team: "", at: Date.now(), auto: true}));
+  if (!localStorage.getItem("kitCtx")) { localStorage.setItem("kitCtx", teamed ? "team" : "personal"); ctxRender(); }
+  obClose();
+});
 </script>
 </body>
 </html>
