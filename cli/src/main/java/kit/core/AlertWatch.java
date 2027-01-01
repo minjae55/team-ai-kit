@@ -152,17 +152,26 @@ public final class AlertWatch {
                 continue;
             }
             java.util.regex.Matcher m = java.util.regex.Pattern
-                    .compile("(?m)(?:^\\s*(?:export\\s+)?|`)(INCIDENT_DB_[A-Z_]+|WATCH_[A-Z_]+|PROM_URL)=([^\\s`#]+)")
+                    .compile("(?m)(?:^\\s*(?:export\\s+)?|`)(INCIDENT_DB_[A-Z_]+|WATCH_[A-Z0-9_]+|PROM_URL)=([^\\s`#]+)")
                     .matcher(new String(Files.readAllBytes(f), StandardCharsets.UTF_8));
             while (m.find()) {
                 String v = m.group(2).replaceAll("^[\"']|[\"']$", "");
                 if (v.startsWith("(") || v.isEmpty()) {
                     continue;   // "(확인 필요…)" 같은 자리 표시는 건너뜀
                 }
-                if (m.group(1).equals("INCIDENT_DB_CNF") && !v.startsWith("/")) {
+                if (m.group(1).equals("INCIDENT_DB_CNF") && v.startsWith("~/")) {
+                    v = System.getProperty("user.home") + v.substring(1);   // 스크립트는 ~ 를 풀지 않는다
+                } else if (m.group(1).equals("INCIDENT_DB_CNF") && !v.startsWith("/") && !v.matches("^[A-Za-z]:.*")) {
                     v = project.resolve(v).normalize().toString();
                 }
                 env.putIfAbsent(m.group(1), v);
+            }
+        }
+        // DB 종류를 안 적었으면 빌드 파일에서 찾는다 (MySQL·PostgreSQL 모두 설정 없이 감시되게)
+        if (!env.containsKey("INCIDENT_DB_TYPE") && env.keySet().stream().anyMatch(k -> k.startsWith("INCIDENT_DB_"))) {
+            String t = DbDetect.detect(project);
+            if (t != null) {
+                env.put("INCIDENT_DB_TYPE", t);
             }
         }
         return env;

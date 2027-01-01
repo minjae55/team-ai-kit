@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import kit.Main;
+import kit.core.AlertWatch;
 import kit.core.Git;
 import kit.core.KitEnv;
 
@@ -73,7 +74,68 @@ public final class UiServer {
         server.setExecutor(Executors.newFixedThreadPool(4));   // 폴더 고르기 창처럼 기다리는 요청이 있어도 화면이 멈추지 않게
         server.start();
         warmSessions();
+        startSlowWatch();
         return server.getAddress().getPort();
+    }
+
+    /** 접속 정보 파일(~/.kit/db) → AGENTS.md 의 INCIDENT_DB_* 줄 → 접속 시험 → 되면 감시 켜기 */
+    private Map<String, Object> watchSetup(Path dir, Map<String, String> form, Map<String, Object> res) {
+        String user = form.get("user");
+        if (user == null || user.trim().isEmpty()) {
+            res.put("code", 1);
+            res.put("reason", "input");
+            res.put("output", "계정을 적어 주세요");
+            return res;
+        }
+        try {
+            Path cnf = WatchSetup.cnfPath(env, dir);
+            WatchSetup.writeCnf(cnf, user, form.get("password"));
+            Map<String, String> kv = new LinkedHashMap<String, String>();
+            kv.put("INCIDENT_DB_TYPE", form.get("db"));
+            kv.put("INCIDENT_DB_CNF", WatchSetup.shownPath(cnf));   // AGENTS.md 는 팀이 같이 쓰니 내 홈 경로 대신 ~/ 로 적는다
+            kv.put("INCIDENT_DB_CONTAINER", form.get("container"));
+            kv.put("INCIDENT_DB_NAME", form.get("name"));
+            kv.put("INCIDENT_DB_HOST", form.get("host"));
+            kv.put("INCIDENT_DB_PORT", form.get("port"));
+            Path f = ProjectRoles.file(dir);
+            String before = Files.isRegularFile(f) ? new String(Files.readAllBytes(f), StandardCharsets.UTF_8) : "";
+            Files.write(f, WatchSetup.withSettings(before, kv).getBytes(StandardCharsets.UTF_8));
+            Map<String, Object> t = WatchSetup.test(env, dir);
+            res.putAll(t);
+            res.put("file", f.getFileName().toString());
+            if (Boolean.TRUE.equals(t.get("ok"))) {
+                Files.deleteIfExists(env.kitDir().resolve("watch-off"));
+                Map<String, Object> w = run(new ArrayList<String>(java.util.Arrays.asList("watch", "--auto", "--project", dir.toString())));
+                res.put("code", w.get("code"));
+            } else {
+                res.put("code", 1);
+            }
+        } catch (IOException | InterruptedException | RuntimeException e) {
+            res.put("code", 1);
+            res.put("reason", "other");
+            res.put("output", "설정하지 못했어요: " + e.getMessage());
+        }
+        return res;
+    }
+
+    /** 설정이 다 된 프로젝트의 느린 쿼리 감시를 뒤에서 켠다 (AI 세션 시작 훅과 같은 kit watch --auto, 이미 켜져 있거나 꺼 둔 사람은 그대로) */
+    private void startSlowWatch() {
+        Thread t = new Thread(() -> {
+            try {
+                if (Files.exists(env.kitDir().resolve("watch-off"))) {
+                    return;
+                }
+                for (Map<String, Object> s : SlowWatch.list(env, new Projects(env).list(new UiData(env).sessions(), 30))) {
+                    if (((List<?>) s.get("missing")).isEmpty() && !Boolean.TRUE.equals(s.get("running"))) {
+                        run(new ArrayList<String>(java.util.Arrays.asList("watch", "--auto", "--project", s.get("dir").toString())));
+                    }
+                }
+            } catch (Exception ignored) {
+                // 감시를 못 켜도 화면은 그대로 쓴다
+            }
+        }, "slow-watch");
+        t.setDaemon(true);
+        t.start();
     }
 
     /** 브라우저가 화면을 받는 동안 대화 기록을 미리 읽는다. 첫 상태 요청은 이 읽기가 끝나기를 기다렸다가 결과를 같이 쓴다 */
@@ -761,7 +823,212 @@ public final class UiServer {
             res.put("code", 0);
             res.put("file", file == null ? "" : file.getFileName().toString());
             res.put("text", file == null ? "" : readText(file));
+            res.put("roles", ProjectRoles.read(file == null ? "" : readText(file)));
             return res;
+        }
+        if ("rule-edit".equals(op) || "rules-save".equals(op)) {   // 규칙 한 줄 고치기·지우기, 파일 전체 편집 (커밋은 사람이)
+            try {
+                if ("rules-save".equals(op)) {
+                    res.put("file", ProjectRules.save(dir, form.get("text"), "1".equals(form.get("keepRoles"))).getFileName().toString());
+                    res.put("code", 0);
+                } else if (ProjectRules.edit(dir, form.get("old"), form.get("line"))) {
+                    res.put("code", 0);
+                } else {
+                    res.put("code", 1);
+                    res.put("output", "그 규칙 줄을 찾지 못했어요. 파일이 바뀌었으면 다시 불러오세요");
+                }
+            } catch (IOException | RuntimeException e) {
+                res.put("code", 1);
+                res.put("output", "저장하지 못했어요: " + e.getMessage());
+            }
+            return res;
+        }
+        if ("icon".equals(op)) {   // 프로젝트 아이콘 (내 PC에만)
+            try {
+                res.put("icons", ProjectIcons.save(env, dirArg.trim(), form.get("icon")));
+                res.put("code", 0);
+            } catch (IOException | RuntimeException e) {
+                res.put("code", 1);
+                res.put("output", e.getMessage());
+            }
+            return res;
+        }
+        if ("roles".equals(op)) {   // 팀원 역할 표 저장 (AGENTS.md 의 "## 팀원 역할"). 커밋은 사람이 한다
+            try {
+                List<Map<String, String>> roles = new ArrayList<Map<String, String>>();
+                for (com.fasterxml.jackson.databind.JsonNode n : WorkspaceStore.JSON.readTree(String.valueOf(form.get("roles")))) {
+                    Map<String, String> r = new LinkedHashMap<String, String>();
+                    r.put("name", n.path("name").asText(""));
+                    r.put("role", n.path("role").asText(""));
+                    r.put("area", n.path("area").asText(""));
+                    roles.add(r);
+                }
+                Path f = ProjectRoles.save(dir, roles);
+                res.put("code", 0);
+                res.put("file", f.getFileName().toString());
+                res.put("roles", ProjectRoles.read(readText(f)));
+            } catch (IOException | RuntimeException e) {
+                res.put("code", 1);
+                res.put("output", "역할을 저장하지 못했어요: " + e.getMessage());
+            }
+            return res;
+        }
+        if ("watch-setup".equals(op)) {   // 한 창 설정: 접속 정보 파일 → AGENTS.md 줄 → 접속 시험 → 감시 켜기
+            return watchSetup(dir, form, res);
+        }
+        if ("metrics-connect".equals(op)) {   // 이미 있는 Prometheus 를 찾아 AGENTS.md 에 PROM_URL 만 적는다. 없으면 reason=none (화면이 AI로 만들지 묻는다)
+            Map<String, Object> p = PromDetect.find(dir);
+            if (p == null) {
+                res.put("code", 1);
+                res.put("reason", "none");
+                return res;
+            }
+            res.putAll(p);
+            if (!Boolean.TRUE.equals(p.get("up"))) {
+                res.put("code", 1);
+                res.put("reason", "down");
+                return res;
+            }
+            try {
+                Path f = ProjectRoles.file(dir);
+                String before = Files.isRegularFile(f) ? new String(Files.readAllBytes(f), StandardCharsets.UTF_8) : "";
+                Map<String, String> kv = new LinkedHashMap<String, String>();
+                kv.put("PROM_URL", (String) p.get("url"));
+                Files.write(f, WatchSetup.withSettings(before, kv).getBytes(StandardCharsets.UTF_8));
+                res.put("code", 0);
+            } catch (IOException e) {
+                res.put("code", 1);
+                res.put("output", e.getMessage());
+            }
+            return res;
+        }
+        if ("monitor-settings".equals(op)) {   // 팀 목표값과 확인 간격을 AGENTS.md 에 (WATCH_*). 감시가 돌고 있으면 새 값으로 다시 켠다
+            String[][] keys = {{"slowMs", "WATCH_SLOW_MS", "1", "600000"}, {"p95Ms", "WATCH_P95_MS", "1", "600000"},
+                {"intervalSec", "WATCH_INTERVAL", "5", "3600"}, {"rangeMin", "WATCH_RANGE_MIN", "5", "1440"}, {"stepSec", "WATCH_STEP_SEC", "15", "3600"}};
+            Map<String, String> kv = new LinkedHashMap<String, String>();
+            for (String[] k : keys) {
+                String v = form.get(k[0]);
+                if (v == null || v.trim().isEmpty()) {
+                    continue;
+                }
+                int n;
+                try {
+                    n = Integer.parseInt(v.trim());
+                } catch (NumberFormatException e) {
+                    n = -1;
+                }
+                if (n < Integer.parseInt(k[2]) || n > Integer.parseInt(k[3])) {
+                    res.put("code", 1);
+                    res.put("output", k[0] + " 값은 " + k[2] + "~" + k[3] + " 사이 숫자여야 해요");
+                    return res;
+                }
+                kv.put(k[1], String.valueOf(n));
+            }
+            try {
+                boolean wasRunning = kit.command.WatchCommand.running(env, dir);
+                Path f = ProjectRoles.file(dir);
+                String before = Files.isRegularFile(f) ? new String(Files.readAllBytes(f), StandardCharsets.UTF_8) : "";
+                Files.write(f, WatchSetup.withSettings(before, kv).getBytes(StandardCharsets.UTF_8));
+                if (wasRunning) {   // 감시는 시작할 때 값을 읽는다
+                    run(new ArrayList<String>(java.util.Arrays.asList("watch", "--stop")));
+                    startSlowWatch();
+                }
+                res.put("code", 0);
+                res.put("restarted", wasRunning);
+            } catch (IOException e) {
+                res.put("code", 1);
+                res.put("output", e.getMessage());
+            }
+            return res;
+        }
+        if ("containers".equals(op)) {   // compose 서비스와 상태 (docker compose ps)
+            res.putAll(Containers.list(env, dir));
+            res.put("code", 0);
+            return res;
+        }
+        if ("container-act".equals(op)) {   // 사람이 누른 켜기·끄기 (up -d / stop). 지우기는 하지 않는다
+            try {
+                Map<String, Object> r = Containers.act(env, dir, form.get("file"), form.get("action"), form.get("service"));
+                res.putAll(r);
+                res.put("code", Boolean.TRUE.equals(r.get("ok")) ? 0 : 1);
+            } catch (IOException | InterruptedException e) {
+                res.put("code", 1);
+                res.put("output", e.getMessage());
+            }
+            return res;
+        }
+        if ("metrics-up".equals(op)) {   // 사람이 누른 '켜기': 그 compose 의 Prometheus·Grafana 만 켜고, 응답하면 PROM_URL 을 적는다
+            Map<String, Object> p = PromDetect.find(dir);
+            if (p == null) {
+                res.put("code", 1);
+                res.put("output", "Prometheus 설정을 찾지 못했어요");
+                return res;
+            }
+            try {
+                Map<String, Object> st = PromDetect.start(env, dir, (String) p.get("source"));
+                res.putAll(st);
+                if (!Boolean.TRUE.equals(st.get("ok"))) {
+                    res.put("code", 1);
+                    return res;
+                }
+                String url = (String) p.get("url");
+                for (int i = 0; i < 30 && !PromDetect.up(url); i++) {
+                    Thread.sleep(1000);
+                }
+                if (!PromDetect.up(url)) {
+                    res.put("code", 1);
+                    res.put("output", "컨테이너는 켰는데 " + url + "이 아직 응답하지 않아요. 잠시 뒤 지표 연결을 다시 눌러 주세요");
+                    return res;
+                }
+                Path f = ProjectRoles.file(dir);
+                String before = Files.isRegularFile(f) ? new String(Files.readAllBytes(f), StandardCharsets.UTF_8) : "";
+                Map<String, String> kv = new LinkedHashMap<String, String>();
+                kv.put("PROM_URL", url);
+                Files.write(f, WatchSetup.withSettings(before, kv).getBytes(StandardCharsets.UTF_8));
+                res.put("url", url);
+                res.put("code", 0);
+            } catch (IOException | InterruptedException e) {
+                res.put("code", 1);
+                res.put("output", e.getMessage());
+            }
+            return res;
+        }
+        if ("watch-auto".equals(op)) {   // 버튼 하나: compose·Spring 설정에서 개발용 DB 접속 정보를 찾아 같은 순서로 켠다 (값은 화면에 안 보냄)
+            Map<String, String> c = DbCreds.find(dir);
+            if (c == null) {
+                res.put("code", 1);
+                res.put("reason", "nocreds");
+                return res;
+            }
+            res.put("source", c.get("source"));
+            return watchSetup(dir, c, res);
+        }
+        if ("watch-start".equals(op)) {   // 느린 쿼리 감시 켜기: 접속 시험이 되면 "다시는 켜지 않기" 표시를 지우고 뒤에서 켠다
+            try {
+                if (AlertWatch.projectEnv(dir).containsKey("INCIDENT_DB_CNF")) {   // 접속 안 되는 감시를 '감시 중'으로 보이지 않게
+                    Map<String, Object> t = WatchSetup.test(env, dir);
+                    if (!Boolean.TRUE.equals(t.get("ok"))) {
+                        res.putAll(t);
+                        res.put("code", 1);
+                        return res;
+                    }
+                }
+                Files.deleteIfExists(env.kitDir().resolve("watch-off"));
+            } catch (IOException | InterruptedException e) {
+                res.put("code", 1);
+                res.put("output", "감시를 켜지 못했어요: " + e.getMessage());
+                return res;
+            }
+            return run(new ArrayList<String>(java.util.Arrays.asList("watch", "--auto", "--project", dir.toString())));
+        }
+        if ("watch-stop".equals(op)) {   // 켜진 감시를 모두 끄고, 세션을 열 때 다시 켜지지 않게 한다 (켜기를 누르면 풀린다)
+            Map<String, Object> r = run(new ArrayList<String>(java.util.Arrays.asList("watch", "--stop")));
+            try {
+                Files.write(env.kitDir().resolve("watch-off"), new byte[0]);
+            } catch (IOException ignored) {
+                // 끄기는 됐고, 다음 세션에 다시 켜질 수 있다
+            }
+            return r;
         }
         if ("init".equals(op)) {
             List<String> args = new ArrayList<String>(java.util.Arrays.asList("init", "--dir", dir.toString()));

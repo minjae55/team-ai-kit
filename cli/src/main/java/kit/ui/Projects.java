@@ -43,6 +43,18 @@ public final class Projects {
                 || (!tmp.isEmpty() && (p.startsWith(tmp + "/") || p.startsWith("/private" + tmp + "/")));
     }
 
+    /** 에이전트가 만든 브랜치별 작업 폴더(.claude/worktrees/<이름>, .codex/worktrees/<이름>)는 원래 저장소로 묶는다 */
+    static String mainRepo(String path) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.+?)[\\\\/]\\.(?:claude|codex)[\\\\/]worktrees[\\\\/][^\\\\/]+(?:[\\\\/].*)?$").matcher(path);
+        return m.matches() ? m.group(1) : path;
+    }
+
+    /** 앱이 대화마다 만드는 임시 작업 폴더 (Claude 데스크톱의 scratch-workspaces) */
+    static boolean isAppScratch(String path) {
+        String p = path.replace('\\', '/');
+        return p.contains("/scratch-workspaces/") || p.contains("/Application Support/Claude/");
+    }
+
     public List<Map<String, Object>> list(List<SessionLog.Session> sessions, int days) throws IOException {
         Map<String, Map<String, Object>> byPath = new LinkedHashMap<String, Map<String, Object>>();
         String since = Instant.now().minus(Duration.ofDays(days)).toString();
@@ -50,7 +62,7 @@ public final class Projects {
             if (s.projectPath == null || s.projectPath.isEmpty()) {
                 continue;
             }
-            Map<String, Object> p = entry(byPath, s.projectPath);
+            Map<String, Object> p = entry(byPath, mainRepo(s.projectPath));
             if (p == null) {
                 continue;
             }
@@ -60,12 +72,16 @@ public final class Projects {
             later(p, s.end);
         }
         for (Map.Entry<String, Usage.ProjectUse> e : new Usage(env).byProject(days).entrySet()) {
-            Map<String, Object> p = entry(byPath, e.getKey());
+            Map<String, Object> p = entry(byPath, mainRepo(e.getKey()));
             if (p == null) {
                 continue;
             }
-            p.put("skillUses", e.getValue().count);
-            p.put("skills", e.getValue().skills);
+            p.put("skillUses", (Integer) p.get("skillUses") + e.getValue().count);   // 워크트리 여러 개가 한 저장소로 묶이면 더한다
+            @SuppressWarnings("unchecked")
+            Map<String, Integer> skills = (Map<String, Integer>) p.get("skills");
+            for (Map.Entry<String, Integer> k : e.getValue().skills.entrySet()) {
+                skills.merge(k.getKey(), k.getValue(), Integer::sum);
+            }
             later(p, e.getValue().lastUsed);
         }
         List<Map<String, Object>> out = new ArrayList<Map<String, Object>>(byPath.values());
@@ -93,7 +109,7 @@ public final class Projects {
         if (byPath.containsKey(path)) {
             return byPath.get(path);
         }
-        if (path.contains("kit-eval-") || path.contains("kit-grader-test") || (skipTemp && isTemp(path))) {
+        if (path.contains("kit-eval-") || path.contains("kit-grader-test") || isAppScratch(path) || (skipTemp && isTemp(path))) {
             return null;
         }
         Path dir = Paths.get(path);

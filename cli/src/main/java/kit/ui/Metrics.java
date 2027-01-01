@@ -76,7 +76,12 @@ public final class Metrics {
             JsonNode pc = projectConfig(cfg, chosen);
             String prom = pc.path("prometheus").asText((String) chosen.get("prometheus"));
             JsonNode metrics = pc.path("metrics").size() > 0 ? pc.path("metrics") : JSON.readTree(DEFAULT_METRICS);
+            java.nio.file.Path cdir = java.nio.file.Paths.get((String) chosen.get("path"));
+            rangeMin = kit.command.WatchCommand.projectInt(cdir, "WATCH_RANGE_MIN", 30, 5, 1440);
+            stepSec = kit.command.WatchCommand.projectInt(cdir, "WATCH_STEP_SEC", 60, 15, 3600);
             out = fetch(pc.path("title").asText(chosen.get("name") + " 현황"), prom, metrics);
+            out.put("rangeMin", rangeMin);
+            out.put("stepSec", stepSec);
             out.put("selected", chosen.get("path"));
         } else if (legacy && ("".equals(selected) || projects.isEmpty())) {
             out = fetch(cfg.path("metricsTitle").asText("시스템 현황"), cfg.path("prometheus").asText(), cfg.path("metrics"));
@@ -109,6 +114,9 @@ public final class Metrics {
         return byPath.isMissingNode() ? cfg.path("projects").path((String) p.get("name")) : byPath;
     }
 
+    private int rangeMin = 30;
+    private int stepSec = 60;
+
     private Map<String, Object> fetch(String title, String prom, JsonNode metrics) {
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         out.put("configured", true);
@@ -116,7 +124,7 @@ public final class Metrics {
         List<Map<String, Object>> items = new ArrayList<Map<String, Object>>();
         boolean reachable = true;
         long end = System.currentTimeMillis() / 1000;
-        long start = end - 30 * 60;
+        long start = end - rangeMin * 60L;
         for (JsonNode m : metrics) {
             Map<String, Object> item = new LinkedHashMap<String, Object>();
             item.put("label", m.path("label").asText());
@@ -129,7 +137,7 @@ public final class Metrics {
                 try {
                     String url = prom.replaceAll("/+$", "") + "/api/v1/query_range?query="
                             + URLEncoder.encode(m.path("query").asText(), "UTF-8")
-                            + "&start=" + start + "&end=" + end + "&step=60";
+                            + "&start=" + start + "&end=" + end + "&step=" + stepSec;
                     JsonNode res = get(url);
                     JsonNode values = res.path("data").path("result").path(0).path("values");
                     for (JsonNode v : values) {

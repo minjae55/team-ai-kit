@@ -177,6 +177,8 @@ public final class WorkspaceRunner {
     long pollMillis = 300;
     /** 내 다른 PC와 태스크 맞추기. 시험에서는 직접 넣는다 */
     TaskSync sync;
+    /** 프로젝트를 고르지 않은 태스크가 일하는 폴더 (~/.kit/general) */
+    Path generalDir;
 
     public WorkspaceRunner(KitEnv env) {
         this(new WorkspaceStore(env.kitDir().resolve("workspace")), chatAgent(env));
@@ -187,6 +189,7 @@ public final class WorkspaceRunner {
                 teamTemplateDirs.add(d);
             }
         }
+        generalDir = env.kitDir().resolve("general");
         sync = TaskSync.forEnv(env);
         sync.start(this::syncPull);
         Thread t = new Thread(() -> {
@@ -934,8 +937,12 @@ public final class WorkspaceRunner {
             + "권한에 막혀 못 한 일이 있으면 무엇이 막혔는지 늘어놓지 말고, 답의 마지막 줄에 `KIT-NEED: 무엇을 하려는지 한 구절`"
             + "(예: KIT-NEED: 테스트를 돌려 고친 것을 확인하려면)을 쓰세요. 화면이 사람에게 허용할지 물어봐요.";
 
+    /** 화면이 사람에게 누르기만 하면 되는 답 버튼을 보여 준다 (질문이면 고를 답, 끝났으면 이어서 시킬 말) */
+    static final String REPLY_RULE = "고를 만한 답이 있으면 질문 뒤에 ` | `로 2~3개 붙이세요(예: `KIT-ASK: 재고 복구를 언제 할까요? | 결제 실패 즉시 | 5분마다 배치로`). "
+            + "멈추지 않고 끝냈으면 마지막 줄에 사람이 이어서 시킬 만한 짧은 말 2~3개를 `KIT-NEXT: 테스트도 추가해줘 | 커밋 메시지 써줘`처럼 쓰세요(없으면 생략).";
+
     static final String ASK_RULE = "[팀 AI 키트] 끝까지 스스로 진행하세요. 사람이 정해야만 하는 것(되돌리기 어려운 변경, 요구가 모호한 선택)이 있을 때만 멈추고, "
-            + "답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요. "
+            + "답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요. " + REPLY_RULE + " "
             + NEED_RULE;
 
     /** Claude는 허용 목록 밖의 도구를 쓰면 화면이 그 자리에서 사람에게 묻는다 */
@@ -947,6 +954,10 @@ public final class WorkspaceRunner {
         String t = title == null ? "" : title.trim(), g = goal == null ? "" : goal.trim();
         if (t.isEmpty() && g.isEmpty()) {
             throw new IllegalArgumentException("할 일을 적어 주세요");
+        }
+        if ((dir == null || dir.trim().isEmpty()) && generalDir != null) {
+            Files.createDirectories(generalDir);
+            dir = generalDir.toString();
         }
         Map<String, Object> v = create(dir);
         String id = ((Config) v.get("config")).id;
@@ -1123,9 +1134,44 @@ public final class WorkspaceRunner {
         java.util.regex.Matcher m = ASK_LINE.matcher(String.valueOf(result.get("text")));
         String q = null;
         while (m.find()) {
-            q = m.group(1).trim();
+            q = m.group(1).split("\\s+\\|\\s+")[0].trim();
         }
         return q == null || q.isEmpty() ? null : cut(q, 500);
+    }
+
+    private static final Pattern NEXT_LINE = Pattern.compile("(?m)^\\s*`?KIT-NEXT:\\s*(.+?)`?\\s*$");
+
+    /** 누르기만 하면 되는 답: KIT-ASK 의 " | " 뒤 답들, 질문이 없으면 KIT-NEXT 의 이어서 시킬 말. 최대 3개 */
+    static List<String> repliesOf(Map<String, Object> result) {
+        List<String> out = new ArrayList<String>();
+        if (result == null || result.get("text") == null) {
+            return out;
+        }
+        String text = String.valueOf(result.get("text")), line = null;
+        java.util.regex.Matcher m = ASK_LINE.matcher(text);
+        while (m.find()) {
+            line = m.group(1);
+        }
+        String[] parts = line == null ? new String[0] : line.split("\\s+\\|\\s+");
+        if (parts.length > 1) {
+            parts = java.util.Arrays.copyOfRange(parts, 1, parts.length);
+        } else if (line == null) {
+            m = NEXT_LINE.matcher(text);
+            String next = null;
+            while (m.find()) {
+                next = m.group(1);
+            }
+            parts = next == null ? new String[0] : next.split("\\s*\\|\\s*");
+        } else {
+            parts = new String[0];
+        }
+        for (String p : parts) {
+            String r = p.trim().replaceAll("^`|`$", "");
+            if (!r.isEmpty() && out.size() < 3) {
+                out.add(cut(r, 80));
+            }
+        }
+        return out;
     }
 
     /** 화면 스레드에 보일 AI의 답 (질문 줄은 뺀다) */
@@ -1133,7 +1179,7 @@ public final class WorkspaceRunner {
         if (result == null || result.get("text") == null) {
             return "";
         }
-        String t = TITLE_LINE.matcher(NEED_LINE.matcher(ASK_LINE.matcher(String.valueOf(result.get("text"))).replaceAll("")).replaceAll("")).replaceAll("");
+        String t = NEXT_LINE.matcher(TITLE_LINE.matcher(NEED_LINE.matcher(ASK_LINE.matcher(String.valueOf(result.get("text"))).replaceAll("")).replaceAll("")).replaceAll("")).replaceAll("");
         return cut(t.trim(), 20000);
     }
 
@@ -1407,6 +1453,7 @@ public final class WorkspaceRunner {
         m.put("denials", new ArrayList<Object>(denials));
         m.put("rules", new ArrayList<Object>(rules));
         m.put("answer", answerOf(result));
+        m.put("replies", repliesOf(result));
         return m;
     }
 
@@ -2070,7 +2117,7 @@ public final class WorkspaceRunner {
         p.append("\n지금은 ").append(index + 1).append("단계 \"").append(c.steps.get(index).title).append("\"만 진행하세요.\n")
                 .append("- 다음 단계는 시작하지 마세요. 사람이 확인한 뒤 따로 지시해요.\n")
                 .append("- 끝나면 이 단계에서 한 일과 결과(바꾼 파일, 확인한 것, 남은 문제)를 짧게 정리하세요.\n")
-                .append("- 사람이 정해야만 하는 것이 있으면 답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요.\n");
+                .append("- 사람이 정해야만 하는 것이 있으면 답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요. ").append(REPLY_RULE).append('\n');
         if (feedback != null) {
             p.append("\n[사람의 수정 요청] 이 단계를 아래 요청대로 고쳐서 다시 하세요:\n").append(feedback).append('\n');
         }

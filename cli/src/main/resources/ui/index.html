@@ -784,7 +784,8 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 .tm-card:hover{background:#fff;border-color:#c9d2e6}.tm-card.on{border:2px solid var(--blue);padding:13px 15px}
 .tm-card b{font-size:15px}.tm-add{align-items:center;justify-content:center;color:var(--mut);border-style:dashed}
 .tm-avs{display:flex;align-items:center}.tm-avs .tm-av{margin-right:-6px;border:2px solid #fff}
-.tm-av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:#edf1fc;color:#324ca5;flex:none}
+.tm-av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:#edf1fc;color:#324ca5;flex:none;overflow:hidden}
+.tm-av.ch svg{width:78%;height:78%}.tm-av img{width:100%;height:100%;object-fit:cover}
 .tm-av.t1{background:#eeecfb;color:#5b4fc4}.tm-av.t2{background:#e6f4ee;color:#19805c}.tm-av.t3{background:#fdf3e3;color:#a56717}
 .tm-detail{margin-top:14px}.tm-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
 .tm-sec{margin-top:14px}.tm-sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
@@ -832,14 +833,9 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 .ov-week{margin-left:auto;display:flex;gap:8px}
 .ov-week>div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:104px}
 .ov-week b{display:block;font-size:18px;font-weight:760;letter-spacing:-.4px}.ov-week span{font-size:11px;color:var(--mut)}
-.ov-quick{padding:12px 14px!important}
-.ov-quick textarea{width:100%;box-sizing:border-box;border:0;outline:none;resize:vertical;font:inherit;font-size:15px;min-height:46px;padding:4px 2px;background:transparent}
-.ov-quick-bar{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line2);padding-top:10px;margin-top:6px}
-.ov-quick-bar select{max-width:220px}.ov-quick-bar .err{color:var(--red);font-size:12px}
 .ov-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin:14px 0;align-items:start}
 #p-home>.panel{margin-bottom:14px}
 .ov-go{padding:4px 10px;font-size:12.5px;white-space:nowrap}
-.ov-next{align-items:start}
 .ov-grid>.panel{margin:0}
 .ov-n{display:inline-block;min-width:18px;font-size:12px;font-weight:700;color:#fff;background:#c2410c;border-radius:9px;padding:0 6px;text-align:center;vertical-align:2px}
 .ov-n:empty{display:none}#ovRunN{background:var(--blue)}
@@ -853,10 +849,6 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 .ov-item .bar2{height:4px;background:var(--line2);border-radius:3px;overflow:hidden;margin-top:8px}.ov-item .bar2 i{display:block;height:100%;width:35%;background:var(--blue);border-radius:3px;animation:tkslide 1.6s ease-in-out infinite}
 .dot-live{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
-.ov-next{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}.ov-next .ov-item{margin:0}
-.ov-tag{font-size:11px;font-weight:650;border-radius:6px;padding:1px 7px;background:var(--soft);color:var(--sub);white-space:nowrap}.ov-tag.e{background:#fdecec;color:var(--red)}
-.ov-list{list-style:none;margin:8px 0 0;padding:0}.ov-list li{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;border-top:1px dashed var(--line2)}
-.ov-list li span{flex:1;min-width:0}.ov-list li button{padding:2px 8px;font-size:12px}
 @media (max-width:900px){.ov-grid{grid-template-columns:1fr}.ov-week{margin-left:0}}
 /* Skills: 목적별 한 줄 목록 + 오른쪽 자세히 */
 .sk-bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
@@ -883,12 +875,178 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 .sk-body{margin-top:14px;border-top:1px solid var(--line2);padding-top:10px}.sk-body summary{cursor:pointer;font-size:13px;color:var(--blue);font-weight:650}
 .sk-foot{display:flex;align-items:center;gap:8px;margin-top:16px;border-top:1px solid var(--line2);padding-top:12px}
 @media (max-width:900px){.sk-row{grid-template-columns:34px 1fr 46px}.sk-ex,.sk-use{display:none}}
+/* Overview: 입력 줄 · 프로젝트 카드 · 인라인 답 */
+.ov-compose{display:flex;align-items:flex-end;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 16px;margin-bottom:22px;flex-wrap:wrap;box-shadow:0 2px 10px rgba(20,40,100,.04)}
+.ov-compose:focus-within{border-color:var(--blue2);box-shadow:0 0 0 3px var(--blue-bg)}
+.ov-compose textarea{flex:1;min-width:240px;border:0;outline:none;resize:none;font:inherit;font-size:15px;line-height:22px;padding:7px 0;background:transparent;height:36px}
+.ov-dirbtn{display:inline-flex;align-items:center;gap:7px;border:0;background:var(--soft);border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;max-width:220px;cursor:pointer;color:var(--ink)}
+.ov-dirbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ov-dirbtn i{font-style:normal;color:var(--mut);font-size:10px}
+.nt-pop.ov-dirpop{position:fixed;z-index:60;min-width:200px;max-height:320px;overflow:auto;padding:4px}.ov-dirpop .nt-opt{display:flex;align-items:center;gap:8px;width:100%}.ov-dirpop .ck{margin-left:auto;color:var(--mut)}
+.ov-compose .primary{padding:8px 18px;border-radius:9px}.ov-compose .err{flex-basis:100%;color:var(--red);font-size:12px}.ov-compose .err:empty{display:none}
+.ov-sec[hidden]{display:none}.ov-sec{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}.ov-sec h2{font-size:15px;margin:0}
+.ov-projs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:18px}
+.ov-proj{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;cursor:pointer;min-height:44px}
+.ov-proj:hover{border-color:var(--blue2)}.ov-proj.add{justify-content:center;color:var(--blue);font-weight:650;border-style:dashed;font:inherit}
+.ov-ic-btn{border:0;background:none;padding:0;border-radius:11px;cursor:pointer;line-height:0}.ov-ic-btn:hover .pj-ic{box-shadow:0 0 0 2px var(--blue2)}
+.pj-ic{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:var(--soft);font-size:17px;font-weight:750;color:var(--ink);flex:none;line-height:1}
+.pj-ic svg{width:72%;height:72%}
+.pj-ic.sm{width:18px;height:18px;border-radius:5px;font-size:11px;margin-right:5px;vertical-align:-4px}
+.pj-ic.t0{background:#e8efff;color:#3461d1}.pj-ic.t1{background:#e3f6ee;color:#1d8a63}.pj-ic.t2{background:#fdeee3;color:#c2570c}.pj-ic.t3{background:#f1e9fd;color:#7145c7}.pj-ic.t4{background:#e6f4f8;color:#1b7d99}.pj-ic.none{background:var(--line2);color:var(--mut)}
+.ov-pbody{flex:1;min-width:0}.ov-pn{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-pst{display:flex;gap:6px;margin-top:3px;font-size:12px}
+.st-wait{color:#c2410c;font-weight:650}.st-run{color:var(--blue-ink);font-weight:650}
+.ov-faces{display:flex;flex:none}.ov-faces>span{margin-left:-6px;border:2px solid #fff;border-radius:50%;line-height:0}.ov-faces>span:first-child{margin-left:0}
+.ov-faces .more{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:var(--line2);font-size:11px;color:var(--sub);line-height:1}
+.ic-pop{position:absolute;z-index:50;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(20,30,60,.15);padding:10px;width:300px}
+.ic-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.ic-grid button{border:0;background:none;padding:3px;border-radius:12px;cursor:pointer;line-height:0}.ic-grid button:hover .pj-ic{box-shadow:0 0 0 2px var(--blue2)}.ic-grid button.on .pj-ic{box-shadow:0 0 0 2px var(--blue)}
+.ic-none{width:100%;margin-top:6px;border:0;background:var(--soft);border-radius:7px;padding:6px;font-size:12px;color:var(--sub)}
+.ov-q{font-size:14px;color:var(--ink);margin-top:8px;line-height:1.5}
+.ov-ans{font-size:13px;color:var(--ink);margin-top:8px;line-height:1.6;max-height:320px;overflow:auto}.ov-ans p{margin:0 0 4px}
+.ov-meta{font-size:12px;color:var(--mut);margin-top:6px}
+.linkish{border:0;background:none;padding:0;color:var(--blue);font:inherit;font-size:12px;cursor:pointer}
+.ov-reply{display:flex;gap:6px;align-items:flex-end;margin-top:10px}
+.ov-run{display:flex;flex-direction:column;gap:6px}
+.ov-cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:980px){.ov-cols{grid-template-columns:1fr}}
+.ov-empty{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--mut);font-size:13px}
+.ov-ri{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}
+.ov-run-i{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.ov-run-i b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ov-run-i .mut{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ov-run-i:hover{border-color:var(--blue2)}
+.ov-wait{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ov-w+.ov-w{border-top:1px solid var(--line2)}
+.ov-wh{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;background:none;padding:11px 14px;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
+.ov-wh:hover{background:var(--soft)}.ov-w.on .ov-wh{background:#f7f9ff}
+.ov-wh b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%;flex:none}
+.ov-prev{flex:1;min-width:0;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-wh .car{color:var(--mut);font-size:11px;width:10px}
+.tk-inline{margin-top:8px;cursor:default}.tk-inline .ov-chips{margin-top:0}.tk-inline .ov-reply textarea{font-size:13px}
+.ov-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.ov-chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
+.ov-chips button:hover{border-color:var(--blue2);background:var(--blue-bg)}
+.ov-wh .tk-pill{flex:none;display:inline-flex;align-items:center;height:22px;line-height:1;padding:0 9px;margin:0;align-self:center}
+.ov-wh .ov-p{display:inline-flex;align-items:center}
+.ov-wb{padding:4px 16px 14px 16px;background:#f7f9ff}
+.ov-open{margin-top:8px;text-align:right}
+.ov-more{width:100%;border:0;border-top:1px solid var(--line2);border-radius:0;background:none;padding:9px;font-size:13px;color:var(--blue);font-weight:650}
+.ov-none{color:var(--mut);font-size:13px;padding:4px 2px 0}
+.ov-reply textarea{flex:1;border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit;font-size:13px;resize:none;height:34px;line-height:18px;outline:none}
+.ov-reply textarea:focus{border-color:var(--blue2);box-shadow:0 0 0 3px var(--blue-bg)}
+.ov-reply button{white-space:nowrap;padding:7px 12px}
+/* 노션 표 (팀원 역할) */
+.nt-table{font-size:14px;border-top:1px solid var(--line2)}#pjTeam>.empty{padding:0}
+.nt-tr{display:grid;grid-template-columns:220px 320px 1fr;border-bottom:1px solid var(--line2);min-height:38px}
+.nt-tr>div{display:flex;align-items:center;gap:6px;padding:5px 10px;min-width:0}.nt-tr>div+div{border-left:1px solid var(--line2)}
+.nt-th{min-height:34px}.nt-th>div{font-size:13px;color:var(--mut);font-weight:500}.nt-hi{font-size:11px;color:var(--mut);margin-right:4px;width:14px;display:inline-block;text-align:center}
+.nt-tr:not(.nt-th):hover{background:#fafbfd}
+.nt-name span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nt-name em{font-style:normal;font-size:11px;color:var(--mut)}.nt-name .tm-av{width:22px;height:22px;font-size:11px}
+.nt-roles{flex-wrap:wrap;cursor:pointer}.nt-roles:hover,.nt-roles:focus{background:#f3f5f9;outline:none}
+.nt-ph{color:#b7bfcf;font-size:13px}
+.nt-in{border:0;background:transparent;font:inherit;font-size:14px;width:100%;padding:4px 0;outline:none;color:var(--ink)}.nt-in::placeholder{color:#b7bfcf}
+.nt-td:focus-within{box-shadow:inset 0 0 0 2px #a8c6ff;border-radius:2px}
+.nt-new{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;color:var(--mut);font-size:14px;padding:9px 10px;border-bottom:1px solid var(--line2)}.nt-new:hover{background:#fafbfd;color:var(--sub)}
+.nt-tag{display:inline-flex;align-items:center;gap:2px;border-radius:4px;padding:1px 7px;font-size:13px;line-height:20px;white-space:nowrap}
+.nt-tag.c0{background:#e3e2e0;color:#32302c}.nt-tag.c1{background:#eee0da;color:#442a1e}.nt-tag.c2{background:#fadec9;color:#49290e}.nt-tag.c3{background:#fdecc8;color:#402c1b}
+.nt-tag.c4{background:#dbeddb;color:#1c3829}.nt-tag.c5{background:#d3e5ef;color:#183347}.nt-tag.c6{background:#e8deee;color:#412454}.nt-tag.c7{background:#f5e0e9;color:#4c2337}
+.nt-tag .x{border:0;background:none;padding:0 0 0 3px;font-size:14px;line-height:1;color:inherit;opacity:.5;cursor:pointer}.nt-tag .x:hover{opacity:1}
+.nt-pop{position:absolute;z-index:60;background:#fff;border-radius:8px;box-shadow:0 0 0 1px rgba(15,15,15,.05),0 3px 6px rgba(15,15,15,.1),0 9px 24px rgba(15,15,15,.2);overflow:hidden}
+.nt-pop-in{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:7px 9px;background:#f7f7f5;border-bottom:1px solid var(--line2)}
+.nt-pop-in input{flex:1;min-width:80px;border:0;background:transparent;font:inherit;font-size:14px;outline:none;padding:2px 0}
+.nt-opts{max-height:260px;overflow:auto;padding:4px}
+.nt-opt{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;border-radius:4px;padding:5px 8px;text-align:left;font:inherit;font-size:13px;cursor:pointer}.nt-opt:hover{background:#f1f1ef}.nt-opt .ck{margin-left:auto;color:var(--sub)}
+.nt-h{font-size:14px;margin:28px 0 8px}.nt-md{font-size:14px}
+@media (max-width:900px){.nt-tr{grid-template-columns:1fr 1fr}.nt-tr>div:nth-child(3){grid-column:1/-1;border-left:0;border-top:1px solid var(--line2)}}
+/* 노션 문서 (프로젝트 규칙) */
+.nr-page{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 30px 26px}
+.nr-t{font-size:17px;font-weight:750;margin:0 0 12px}.nr-tbar{display:flex;align-items:center;gap:6px;margin-bottom:4px}.nr-tbar .nr-t{margin:0}
+.nr-file{font-size:12px;color:var(--mut);background:var(--soft);border-radius:5px;padding:2px 7px;margin-left:6px}.nr-file:empty{display:none}
+.nr-tx{flex:1;min-width:0}.nr-tools{display:none;gap:2px;margin-left:auto}.nr-rule:hover .nr-tools,.nr-rule summary:hover .nr-tools{display:inline-flex}
+.nr-tools button{border:0;background:none;padding:0 5px;font-size:13px;color:var(--mut);cursor:pointer;border-radius:4px}.nr-tools button:hover{background:#ebebea;color:var(--ink)}
+.nr-edit{margin:4px 0}
+.wg-box{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.wg-row{display:flex;align-items:center;gap:9px;padding:10px 14px;border-top:1px solid var(--line2);font-size:14px}.wg-row:first-child{border-top:0}
+.wg-db{font-size:12px;color:var(--sub);background:var(--soft);border-radius:5px;padding:2px 7px}
+.wg-st{font-size:12.5px;color:var(--mut);display:inline-flex;align-items:center;gap:6px}.wg-st.on{color:var(--green,#19805c)}.wg-st.need{color:var(--amber)}
+.wg-row button{padding:4px 10px;font-size:12.5px}.wg-found{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:6px 8px;border-radius:7px;font:inherit;font-size:12.5px;text-align:left;cursor:pointer;color:var(--ink);min-width:0}
+.wg-found:hover{background:var(--bg2,#f6f7f9)}
+.wg-found time{color:var(--mut);width:64px;flex:none;font-variant-numeric:tabular-nums}
+.wg-found b{color:var(--red,#d33);font-weight:600}.wg-found.direct b,.wg-found.other b{color:var(--mut)}
+.wg-found em{font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--mut)}
+.wg-found .ln{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.wg-found .tt{flex:none;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13px}
+.wg-found .ln{font-family:inherit;font-size:12.5px}
+.wg-found em.ai{background:var(--blue-bg);color:var(--blue2)}
+.wg-found b{width:64px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.wg-met{display:flex;gap:10px;font:inherit;font-size:12px;color:var(--mut);border:0;background:none;cursor:pointer;padding:4px 6px;border-radius:7px}.wg-met:hover{background:var(--blue-bg)}
+.mon-tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.mon-tabs button{display:flex;align-items:center;gap:6px;border:0;background:none;padding:8px 12px;font:inherit;font-size:13.5px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.mon-tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--blue)}
+.mon-n{font-size:11px;background:#fde8e8;color:var(--red,#d33);border-radius:9px;padding:0 6px;font-weight:600}
+.mon-live{width:7px;height:7px;border-radius:50%;background:#30a46c;display:inline-block}
+.mon-panel{padding:6px 14px 12px}
+.mon-line{display:flex;align-items:center;gap:8px;min-height:40px;border-bottom:1px solid var(--line2,#f1f2f4);font-size:13px}
+.mon-k{width:72px;flex:none;color:var(--mut);font-size:12.5px}
+.mon-ct{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mon-ct .ct{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 9px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--mut)}
+.mon-ct .ct i{width:7px;height:7px;border-radius:50%;background:#c4c8cf}.mon-ct .ct.on{color:var(--ink)}.mon-ct .ct.on i{background:#30a46c}
+.mon-ct .ct span{color:var(--mut);font-size:11.5px}.mon-ct .ct:hover{border-color:var(--blue2)}.mon-ct .ct.busy{opacity:.55;cursor:progress}
+.mon-found{margin-top:8px}.mon-all{margin:4px 8px;font-size:12.5px}
+.wg-glink{border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;text-decoration:none;color:var(--ink)}.wg-glink:hover{border-color:var(--blue2)}
+.wg-charts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wg-charts.c4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:1100px){.wg-charts.c4{grid-template-columns:1fr 1fr}}
+.mon-dash{margin-top:12px}.wg-chart small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}.wg-chart.over{border-color:#f3b4b6;background:#fff8f8}.wg-chart.over small{color:var(--red,#d33)}
+.wg-tg{display:grid;grid-template-columns:1fr;gap:8px}.wg-tg b{font-size:13px;margin-top:6px}.wg-tg label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13.5px}
+.wg-tg select,.wg-num input{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;width:120px}.wg-num{position:relative}.wg-num input{padding-right:30px;box-sizing:border-box}.wg-num i{position:absolute;right:9px;top:7px;font-style:normal;font-size:12px;color:var(--mut)}.mon-dh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}.wg-chart{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.wg-chart>div{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-bottom:4px}.wg-chart b{color:var(--ink);font-size:15px}.wg-met b{color:var(--ink);font-weight:600}
+.wg-cause{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.5}.wg-cause div{color:var(--mut);margin-top:4px}
+.wg-row .sw.busy{opacity:.6;cursor:progress}
+.wg-alerts{border-top:1px solid var(--line2);padding:4px 14px 8px}
+.wg-guide{width:min(640px,86vw)}.wg-guide .wg-grid{grid-template-columns:1fr 1fr}.wg-guide .wg-res{margin-right:0}
+.wg-seg{display:inline-flex;background:var(--soft);border-radius:9px;padding:3px;margin-bottom:12px}.wg-seg button{border:0;background:none;padding:5px 14px;border-radius:7px;font-weight:650;color:var(--mut);cursor:pointer}.wg-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.wg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.wg-f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--sub)}.wg-f input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;color:var(--ink)}
+.wg-more{margin-top:10px;font-size:13px}.wg-more summary{cursor:pointer;color:var(--mut);margin-bottom:8px}
+.wg-res{margin-top:12px;background:#fff7ed;border:1px solid #fde3c4;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6}.wg-res .wg-code{margin-top:6px}.wg-res details{margin-top:4px;color:var(--mut)}
+.wg-out{white-space:pre-wrap;font-size:12px;max-height:140px;overflow:auto;margin:4px 0 0}.wg-step{margin-top:14px}.wg-step>b{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:6px}
+.wg-step>b>span:first-child{width:20px;height:20px;border-radius:50%;background:var(--blue-bg);color:var(--blue-ink);display:inline-grid;place-items:center;font-size:12px}
+.wg-code{position:relative}.wg-code pre{margin:0;background:#f7f7f5;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;padding-right:64px}
+.wg-code button{position:absolute;top:6px;right:6px;padding:2px 8px;font-size:12px}
+.sk-gh{all:unset;display:inline-flex;align-items:center;gap:4px;cursor:pointer;border-radius:6px;padding:2px 6px 2px 0}.sk-gh:hover{background:#f1f1ef}
+.sk-gh .nr-car{padding-top:0}.sk-group:not(.shut) .sk-gh .nr-car::before{transform:rotate(90deg)}.sk-group.shut .sk-list{display:none}
+.nr-ed{min-height:120px;padding:4px 0 10px;outline:none}#prAddMsg{font-size:12px;color:var(--mut);margin-top:4px}
+.nr-modal{width:min(860px,88vw)}
+.nr-modal textarea{width:100%;box-sizing:border-box;height:60vh;border:1px solid var(--line);border-radius:8px;padding:12px;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;margin-top:8px}
+.nr-page>*{max-width:900px}
+.gr-box{padding:14px 26px 20px}.gr-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line2);margin-bottom:10px}
+.gr-tabs button{border:0;background:none;padding:8px 12px;font-weight:650;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:0;cursor:pointer}
+.gr-tabs button.on{color:var(--ink);border-bottom-color:var(--blue)}
+.gr-src{font-size:12px;color:var(--mut);margin:2px 0 8px}
+.gr-sec{border-radius:6px}.gr-sec>summary{list-style:none;display:flex;align-items:center;gap:6px;padding:7px 6px;font-weight:700;font-size:15px;cursor:pointer;border-radius:6px}
+.gr-sec>summary::-webkit-details-marker{display:none}.gr-sec>summary:hover{background:#f5f5f4}
+.gr-sec .nr-car{padding-top:0}.gr-sec[open]>summary .nr-car::before{transform:rotate(90deg)}.gr-n{font-size:12px;color:var(--mut);font-weight:600;margin-left:4px}
+.gr-md{padding:0 8px 8px 28px;font-size:14px;line-height:1.7}.gr-md ul{margin:4px 0;padding-left:18px}.gr-md li{margin:3px 0}
+.nr-desc{font-size:15px;color:var(--sub);line-height:1.6;margin:6px 0 18px}
+.nr-h{font-size:16px;font-weight:700;margin:26px 0 6px;padding-bottom:4px}
+.nr-h:first-child{margin-top:6px}
+.nr-list{display:flex;flex-direction:column}
+.nr-rule{font-size:14.5px;line-height:1.6;border-radius:4px}
+div.nr-rule{display:flex;gap:10px;padding:3px 6px}
+.nr-rule summary{display:flex;gap:6px;padding:3px 6px;cursor:pointer;list-style:none;border-radius:4px}.nr-rule summary::-webkit-details-marker{display:none}
+.nr-rule summary:hover,div.nr-rule:hover{background:#f7f7f5}
+.nr-car{width:16px;flex:none;color:var(--mut);font-size:10px;padding-top:5px}.nr-car::before{content:"▶";display:inline-block;transition:transform .12s}.nr-rule[open] .nr-car::before{transform:rotate(90deg)}
+.nr-dot{width:16px;flex:none;position:relative}.nr-dot::before{content:"";position:absolute;left:6px;top:10px;width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.nr-why{margin:2px 0 6px 28px;padding:8px 12px;background:#f7f7f5;border-radius:4px;font-size:13.5px;color:var(--sub)}
+.nr-new{border-bottom:0;margin-top:6px;padding-left:6px}
+.nr-add{display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px;margin-top:8px}
+.nr-add input{padding:7px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:14px}
+.nr-more{margin-top:30px}.nr-more summary{cursor:pointer;color:var(--mut);font-size:13px}
+.nr-md{margin-top:10px;font-size:14px}
+.nr-empty{color:var(--mut);font-size:14px;padding:8px 0}
 </style>
 </head>
 <body>
 <header class="topbar"><a class="home-link" href="#" onclick="event.preventDefault();go('home')" title="Overview로 가기" aria-label="Team AI Kit · Overview로 가기"><span class="mark">&gt;_</span><span class="brand">Team AI Kit</span></a><span class="sub" id="topSub">개인 / Overview</span><span class="grow"></span>
-  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="스킬, 기능 검색…" autocomplete="off"></label>
-  <select id="ctxSel" class="ctx" aria-label="팀과 개인 모드 전환" onchange="ctxSet(this.value)"></select>
+  <span style="flex:1"></span><input id="q" type="hidden">
+  <select id="ctxSel" hidden aria-hidden="true"></select>
   <button class="bell" title="알림" onclick="openNoti()"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" id="bellBadge">1</span></button>
   <div class="me" onclick="openProfile()" title="프로필 바꾸기"><div class="av" id="meAv">·</div><div style="min-width:0"><div style="font-size:13px;font-weight:700" id="meName">-</div><div class="mut" id="meVer">팀 AI 키트</div></div></div>
 </header>
@@ -896,46 +1054,40 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
   <aside class="side" aria-label="메뉴">
     <nav class="nav" id="nav">
       <div class="nav-h" data-g="team">TEAM</div>
-      <a data-p="team" data-g="team" title="팀 현황"><small>◉</small> <span class="lb">팀 현황</span></a>
-      <a data-p="library" data-g="team" title="공통 Skills"><small>✧</small> <span class="lb">공통 Skills</span></a>
-      <a data-p="rules" data-g="team" title="공통 Rules"><small>◇</small> <span class="lb">공통 Rules</span></a>
+      <a data-p="team" data-g="team" title="Team"><small>◉</small> <span class="lb">Team</span></a>
+      <a data-p="library" data-g="team" title="Shared Skills"><small>✧</small> <span class="lb">Shared Skills</span></a>
       <div class="nav-h">PERSONAL</div>
       <a data-p="home" class="on" title="Overview"><small>▦</small> <span class="lb">Overview</span></a>
       <!-- 개인 모드: 팀이 없어도 키트 공통 스킬·규칙은 깔리므로 숨기지 않고 개인 메뉴에 둔다 -->
       <a data-p="library" data-g="solo" title="Skills"><small>✧</small> <span class="lb">Skills</span></a>
-      <a data-p="rules" data-g="solo" title="Rules"><small>◇</small> <span class="lb">Rules</span></a>
-      <a data-p="tasks" data-proj="" title="모든 프로젝트의 태스크"><small>▤</small> <span class="lb">태스크</span><span class="nav-badge" id="tkNavBadge" title="나를 기다리는 태스크"></span></a>
+      <a data-p="tasks" data-proj="" title="Tasks"><small>▤</small> <span class="lb">Tasks</span><span class="nav-badge" id="tkNavBadge" title="나를 기다리는 태스크"></span></a>
       <div id="navProjects" class="nav-projs"></div>
-      <a data-p="project" title="프로젝트의 문서·규칙·팀원"><small>▧</small> <span class="lb">프로젝트</span></a>
       <a data-p="workspace" hidden title="AI Workspace"><small>▤</small> <span class="lb">AI Workspace</span><span class="nav-badge" id="wsNavBadge" title="승인 대기 세션"></span></a>
       <a data-p="approvals" hidden title="개인 승인"><small>⏸</small> <span class="lb">개인 승인</span><span class="nav-badge" id="apNavBadge" title="승인 대기 세션"></span></a>
-      <a data-p="activity" title="실행 기록"><small>◷</small> <span class="lb">실행 기록</span></a>
+      <a data-p="activity" title="History"><small>◷</small> <span class="lb">History</span></a>
       <div class="nav-h"></div>
-      <a data-p="settings" title="설정"><small>⚙</small> <span class="lb">설정</span></a>
+      <a data-p="settings" title="Settings"><small>⚙</small> <span class="lb">Settings</span></a>
     </nav>
-    <button class="side-fold" id="sideFold" onclick="sideFold()" aria-label="사이드바 접기">« 접기</button>
-    <div class="nav-note">팀 스킬·규칙은 이 PC의 모든 AI 도구에 자동으로 연결돼요.</div>
+    <button class="side-fold" id="sideFold" onclick="sideFold()" aria-label="사이드바 접기">« Collapse</button>
   </aside>
 
   <main class="main">
     <section class="page on" id="p-home">
-      <div class="ov-head"><div><h1>Overview</h1><p id="hello">안녕하세요 👋</p></div><div class="ov-week" id="ovWeek"></div></div>
+      <div class="ov-head"><h1>Overview</h1><p id="hello"></p></div>
       <div id="banner"></div>
-      <div id="alertsWrap"></div>
-      <section class="panel ov-quick" aria-label="새 태스크 빠르게 맡기기">
-        <textarea id="ovAsk" rows="2" maxlength="2000" placeholder="무엇을 할까요? 할 일만 적으면 AI가 바로 시작하고 제목도 정해요 (Ctrl+Enter)" aria-label="할 일" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();ovCreate($('ovGo'))}"></textarea>
-        <div class="ov-quick-bar"><span class="mut">📁</span><select id="ovDir" aria-label="프로젝트"></select><button class="ghost" onclick="go('tasks');tkAddProj()" title="GitHub 주소로 프로젝트 넣기">+ 프로젝트</button><span class="err" id="ovErr"></span><span style="flex:1"></span><button class="primary" id="ovGo" onclick="ovCreate(this)">AI에게 맡기기</button></div>
+      <section class="ov-compose" aria-label="새 태스크">
+        <textarea id="ovAsk" rows="1" maxlength="2000" placeholder="무엇을 할까요?" aria-label="할 일" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,160)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();ovCreate($('ovGo'))}"></textarea>
+        <select id="ovDir" hidden aria-hidden="true"></select><button type="button" id="ovDirBtn" class="ov-dirbtn" aria-haspopup="listbox" aria-label="프로젝트" onclick="ovDirPick(this)"></button>
+        <button class="primary" id="ovGo" hidden onclick="ovCreate(this)" aria-label="태스크 시작">시작</button>
+        <span class="err" id="ovErr"></span>
       </section>
-      <div class="ov-grid">
-        <section class="panel"><div class="heading"><h2>🙋 나를 기다림 <span class="ov-n" id="ovWaitN"></span></h2><button class="ghost" onclick="go('tasks')">태스크 보드 →</button></div>
-          <div id="homeWait"></div></section>
-        <section class="panel"><div class="heading"><h2>▶ 진행 중 <span class="ov-n" id="ovRunN"></span></h2></div>
-          <div id="ovRun"></div></section>
-      </div>
-      <section class="panel"><div class="heading"><h2>↪ 이어서 할 일</h2><span class="mut">하루 마무리 메모의 내일 시작점 · 시작 전·멈춘 태스크</span></div>
-        <div id="ovNext"></div></section>
-      <section class="panel"><div class="heading"><h2>프로젝트</h2></div>
-        <div id="homeTasks"></div></section>
+      <div class="ov-sec"><h2>프로젝트</h2><button class="ghost" onclick="go('tasks');tkAddProj()">+ 추가</button></div>
+      <div id="homeTasks"></div>
+      <div class="ov-sec"><h2>내 차례 <span class="ov-n" id="ovWaitN"></span></h2></div>
+      <div id="homeWait"></div>
+      <div class="ov-sec" id="ovRunH" style="margin-top:22px"><h2>진행 중 <span class="ov-n" id="ovRunN"></span></h2></div>
+      <div id="ovRun"></div>
+      <div id="alertsWrap"></div>
       <div id="homeLegacy" hidden><!-- 예전 홈의 바로 요청·빠른 실행: 태스크로 옮겼고, 다른 코드가 쓰는 요소라 남겨 둔다 -->
       <section class="panel ask"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>AI에게 요청</h2><button class="ghost" id="chatNew" onclick="newChat()" style="display:none">새 대화</button></div>
         <div id="chatLog" class="chat-log" style="display:none"></div>
@@ -971,13 +1123,13 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
       <div id="teamManage"></div>
       <div class="g2">
         <div class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go('library')" onkeydown="if(event.key==='Enter')go('library')"><b style="font-size:16px">공통 Skills <span id="teamSkillN"></span></b><div class="mut">팀원 모두의 AI 도구에 연결된 스킬 →</div></div>
-        <div class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go('rules')" onkeydown="if(event.key==='Enter')go('rules')"><b style="font-size:16px">공통 Rules</b><div class="mut">팀원 AI가 모든 프로젝트에서 읽는 원칙 →</div></div>
+        <div class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go('rules')" onkeydown="if(event.key==='Enter')go('rules')"><b style="font-size:16px">공통 규칙</b><div class="mut">설정 → AI 규칙</div></div>
       </div>
       <div class="card sub" style="margin-top:14px">업무 배정·팀 리뷰 센터는 팀원끼리 진행 상태를 나눌 팀 서버가 있어야 해서 아직 없어요. 지금은 팀원 목록과 공통 Skills·Rules를 함께 봐요.</div>
     </section>
 
     <section class="page" id="p-library">
-      <div class="ov-head"><div><h1>Skills</h1><p>AI 도구에서 아래처럼 말하면 맞는 스킬이 알아서 실행돼요. <b>▶ 맡기기</b>를 누르면 바로 태스크로 시작해요.</p></div></div>
+      <div class="ov-head"><div><h1>Skills</h1></div></div>
       <div class="sk-bar"><input id="skQ" type="search" placeholder="스킬 찾기 (이름·하는 일)" aria-label="스킬 찾기" oninput="renderLibrary()">
         <div class="sk-seg" role="group" aria-label="보기"><button data-f="all" class="on" onclick="skFilter(this)">전체</button><button data-f="used" onclick="skFilter(this)">자주 씀</button><button data-f="new" onclick="skFilter(this)">안 써 봄</button><button data-f="off" onclick="skFilter(this)">꺼짐</button></div></div>
       <div id="skills"></div>
@@ -987,21 +1139,9 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
     </section>
 
 
-    <section class="page" id="p-rules">
-      <div class="tk-ph"><h1>공통 Rules</h1><span class="st">모든 프로젝트 · <span id="rulesModeName"></span></span></div>
-      <div class="card"><div id="rulesMode" class="sub" style="margin-bottom:10px"></div><div id="rulesPrinciples" class="empty">불러오는 중…</div>
-        <div id="rulesTeamWrap" style="display:none;margin-top:12px"><b>우리 팀 원칙</b><div id="rulesTeam"></div></div><div style="margin-top:12px"><b>모드 부가 지침</b><div id="rulesModeRules"></div></div></div>
-    </section>
+    <section class="page" id="p-rules"></section>
 
-    <section class="page" id="p-prules">
-      <div id="pjHeadRules"></div>
-      <select id="prDir" hidden aria-hidden="true"></select>
-      <div class="card ru-desc" id="prDescBox"></div>
-      <div class="card ru-card"><ul class="ru-list" id="prRules"></ul>
-        <form class="ru-add" onsubmit="event.preventDefault();prAdd(this.querySelector('button'))"><input id="prRule" placeholder="규칙 한 줄 (예: 예외를 catch해서 삼키지 않는다 (이유: 실패가 성공으로 응답됨))" aria-label="새 규칙"><button class="primary">추가</button></form>
-        <div class="ru-msg" id="prAddMsg"></div></div>
-      <div id="prBody"></div>
-    </section>
+    <section class="page" id="p-prules"><div id="pjHeadRules"></div></section>
 
     <section class="page" id="p-docs">
       <div id="pjHeadDocs"></div><select id="docDir" hidden aria-hidden="true" onchange="docSwitch(this.value)"></select>
@@ -1010,7 +1150,17 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 
     <section class="page" id="p-pteam">
       <div id="pjHeadTeam"></div>
-      <div id="pjTeam"></div>
+      <section class="nr-page"><h2 class="nr-t">팀원</h2><div id="pjTeam"></div></section>
+      <section class="nr-page" style="margin-top:14px">
+        <div class="nr-tbar"><h2 class="nr-t">규칙</h2><span class="nr-file" id="prFile"></span><span style="flex:1"></span>
+          <button class="ghost" id="prAiBtn" onclick="prAiDraft(this)">AI로 초안</button><button class="ghost" id="prEditBtn" onclick="prEditAll()">마크다운</button><button id="prInitBtn" class="primary" hidden onclick="prDraft(this)">초안 만들기</button></div>
+        <select id="prDir" hidden aria-hidden="true"></select>
+        <p class="nr-desc" id="prDescBox" hidden></p>
+        <div id="prRules"></div>
+        <div id="prAddBox"></div>
+        <div class="ru-msg" id="prAddMsg"></div>
+        <div id="prBody"></div>
+      </section>
     </section>
 
     <section class="page" id="p-workspace">
@@ -1045,9 +1195,11 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
     </section>
 
     <section class="page" id="p-settings">
-      <div class="hero"><h1>Settings</h1><p>연결된 AI 도구, 설치 상태와 버전, 팀 소식을 확인해요.</p></div>
-      <div class="h2" style="margin-top:0"><b>AI 도구 연결</b><span class="mut">이 PC의 AI 도구에 팀 스킬과 공통 원칙이 연결된 상태예요. 새 도구를 깔면 다음 업데이트 때 자동으로 연결돼요.</span></div>
+      <div class="hero"><h1>Settings</h1></div>
+      <div class="h2" style="margin-top:0"><b>AI 도구 연결</b></div>
       <div class="grid-cards" id="agents"></div>
+      <div class="h2" id="setRules"><b>AI 규칙</b><span class="mut">모든 프로젝트</span></div>
+      <section class="nr-page gr-box"><div class="gr-tabs" id="grTabs"></div><div id="grBody"><div class="empty">불러오는 중…</div></div></section>
       <div class="h2"><b>웹 AI · 자동 분석</b></div>
       <div class="grid-cards">
         <div class="card item" onclick="toggle(this,event)"><div style="display:flex;align-items:center;gap:12px"><div class="tico violet" style="margin:0">🌐</div><div style="flex:1"><b>웹 AI에서 쓰기</b><div class="one">claude.ai · ChatGPT · Gemini에 올릴 묶음 만들기</div></div><span class="chev">▶</span></div>
@@ -1395,11 +1547,11 @@ async function doReset(btn, purge) {
 }
 /** 상단 바 작은 글씨: 팀(없으면 개인) / 지금 화면 */
 function topSub() {
-  const on = document.querySelector("#nav a.on .lb"), team = ctxMode() === "personal" ? "개인" : S && S.team ? (S.team.name || "팀") : (obTeam() || "팀 키트");
+  const on = [...document.querySelectorAll("#nav a.on .lb")].find(x => x.offsetParent), team = ctxMode() === "personal" ? "개인" : S && S.team ? (S.team.name || "팀") : (obTeam() || "팀 키트");
   $("topSub").textContent = team + " / " + (on ? on.textContent.trim() : "Overview");
 }
 /* 팀 / 개인 모드: 개인 모드는 TEAM 메뉴를 숨긴다. 이 브라우저에만 기억한다 */
-const ctxMode = () => localStorage.getItem("kitCtx") === "personal" ? "personal" : "team";
+const ctxMode = () => (S && (S.team || tmTeams().length)) ? "team" : "personal";   // 팀에 들어가 있으면 TEAM 메뉴를 늘 보인다
 function ctxRender() {
   const sel = $("ctxSel"); if (!sel) return;
   sel.innerHTML = `<option value="team">${esc(S && S.team ? (S.team.name || "팀") : (obTeam() || "팀 키트"))}</option><option value="personal">개인 모드</option>`;
@@ -1412,7 +1564,7 @@ function ctxSet(v) {
 function sideFold(set) {
   const app = document.querySelector(".app"), col = set === undefined ? !app.classList.contains("col") : set;
   app.classList.toggle("col", col); localStorage.setItem("kitSideCol", col ? "1" : "0");
-  const b = $("sideFold"); b.textContent = col ? "»" : "« 접기"; b.setAttribute("aria-label", col ? "사이드바 펼치기" : "사이드바 접기");
+  const b = $("sideFold"); b.textContent = col ? "»" : "« Collapse"; b.setAttribute("aria-label", col ? "사이드바 펼치기" : "사이드바 접기");
 }
 sideFold(localStorage.getItem("kitSideCol") === "1");
 function renderTeamPage() {
@@ -1423,11 +1575,11 @@ function renderTeamPage() {
   el.innerHTML = teamManage();
 }
 /* ---- 프로젝트 페이지: 왼쪽 프로젝트를 누르면 태스크·문서·규칙·팀원 탭. 탭마다 원래 화면(p-tasks·p-docs·p-prules·p-pteam)을 쓴다 ---- */
-const PJ_TABS = [["docs", "문서"], ["prules", "규칙"], ["pteam", "팀원"]], PJ_PAGES = PJ_TABS.map(t => t[0]);
+const PJ_TABS = [["pteam", "팀원·규칙"], ["docs", "문서"]], PJ_PAGES = PJ_TABS.map(t => t[0]);
 function pjTabs(cur) {
   const key = tkKey(TK.proj), n = {
     docs: typeof DOC !== "undefined" && DOC.dir && tkKey(DOC.dir) === key ? DOC.list.length : "",
-    pteam: docMembers(TK.proj).length};
+    pteam: new Set([...docMembers(TK.proj), ...(((PJR[key] || {}).roles) || []).map(r => r.name)]).size};
   return `<nav class="pj-tabs" role="tablist" aria-label="프로젝트">${PJ_TABS.map(([p, l]) => `<button role="tab" aria-selected="${p === cur}" class="${p === cur ? "on" : ""}" onclick="go('${p}')">${l}${n[p] !== undefined && n[p] !== "" ? `<span>${n[p]}</span>` : ""}</button>`).join("")}</nav>`;
 }
 /* 프로젝트 고르기: 태스크에서 고른 프로젝트와 같은 값(TK.proj)을 써서 두 메뉴를 오가도 같은 프로젝트가 열린다 */
@@ -1436,33 +1588,91 @@ function pjDirs() {
   return [TK.proj, ...tkProjects().map(p => p.dir), ...((S && S.projects) || []).map(p => p.path)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));
 }
 function pjHead(cur, actions) {
-  return `<div class="tk-ph"><select class="pj-pick" aria-label="프로젝트" title="${esc(TK.proj)}" onchange="pjPick(this.value)">${pjDirs().map(d => `<option value="${esc(d)}" ${tkKey(d) === tkKey(TK.proj) ? "selected" : ""}>${esc(tkName(d))}</option>`).join("")}</select><span style="flex:1"></span>${actions || ""}</div>${pjTabs(cur)}`;
+  return `<div class="tk-ph"><button class="ghost" onclick="go('home')" title="Overview로">←</button><button class="ov-ic-btn" title="아이콘 바꾸기" onclick="ovIconPick(TK.proj, this)">${ovIcon(TK.proj)}</button><select class="pj-pick" aria-label="프로젝트" title="${esc(TK.proj)}" onchange="pjPick(this.value)">${pjDirs().map(d => `<option value="${esc(d)}" ${tkKey(d) === tkKey(TK.proj) ? "selected" : ""}>${esc(tkName(d))}</option>`).join("")}</select><span style="flex:1"></span>${actions || ""}</div>${pjTabs(cur)}`;
 }
-function pjPick(dir) { TK.proj = dir; localStorage.setItem("tkProj", dir); TK.open = null; go(localStorage.getItem("pjTab") || "docs"); }
+function pjPick(dir) { TK.proj = dir; localStorage.setItem("tkProj", dir); TK.open = null; const t = localStorage.getItem("pjTab"); go(PJ_PAGES.includes(t) ? t : "pteam"); }
 function pjHeadDocs() { const h = $("pjHeadDocs"); if (h && TK.proj) h.innerHTML = pjHead("docs", `<button class="primary" onclick="docNew()">+ 새 문서</button>`); }
 function pjShow(p) {
   localStorage.setItem("pjTab", p);
   if (!TK.proj) { const f = pjDirs()[0]; if (!f) { document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-docs")); $("pjHeadDocs").innerHTML = `<div class="tk-ph"><h1>프로젝트</h1></div>`; $("docList").innerHTML = ""; $("docMain").innerHTML = `<div class="empty" style="margin-top:40px">왼쪽 <b>+ 프로젝트</b>로 프로젝트를 넣으면 문서·규칙·팀원을 볼 수 있어요</div>`; return; } TK.proj = f; localStorage.setItem("tkProj", TK.proj); }
   if (p === "docs") { pjHeadDocs(); docInit(); }
-  if (p === "prules") { $("pjHeadRules").innerHTML = pjHead("prules", `<button id="prInitBtn" class="primary" hidden onclick="prDraft(this)" title="프로젝트 폴더를 훑어 AGENTS.md 초안을 만들어요 (기존 파일은 덮어쓰지 않음)">초안 생성</button>`); $("prDir").innerHTML = `<option value="${esc(TK.proj)}"></option>`; $("prDir").value = TK.proj; prLoad(TK.proj); }
-  if (p === "pteam") pjTeamRender();
+  if (p === "prules") { go("pteam"); return; }
+  if (p === "pteam") { pjTeamRender(); $("prDir").innerHTML = `<option value="${esc(TK.proj)}"></option>`; $("prDir").value = TK.proj; prLoad(TK.proj); }
 }
-/* 팀원 탭: 이 프로젝트가 속한 팀의 팀원과, 프로젝트 AGENTS.md 의 "담당" 표 */
+/* 팀원 탭: 노션 표처럼 팀원 · 역할(여러 개) · 맡은 일. 칸을 눌러 바로 고치고 바로 저장한다.
+   프로젝트 AGENTS.md 의 "## 팀원 역할" 표에 저장 (역할은 쉼표로 나눠 한 칸). 커밋하면 팀원·AI가 같이 본다 */
+const ROLE_PRESETS = ["리드", "백엔드", "프론트엔드", "앱", "인프라", "DB", "QA", "기획", "디자인", "데이터"];
+const PT = {dir: "", rows: [], file: "AGENTS.md", owners: "", adding: false};
+const ptRoles = v => String(v || "").split(/\s*,\s*/).filter(Boolean);
+const ptTagColor = t => { let h = 0; for (const ch of t) h = (h * 31 + ch.codePointAt(0)) >>> 0; return "c" + (h % 8); };
+const ptTag = t => `<span class="nt-tag ${ptTagColor(t)}">${esc(t)}</span>`;
 async function pjTeamRender() {
-  const dir = TK.proj, names = docMembers(dir), me = n => S && S.user && String(n).toLowerCase() === String(S.user).toLowerCase();
+  const dir = TK.proj;
   $("pjHeadTeam").innerHTML = pjHead("pteam", "");
-  $("pjTeam").innerHTML = `<div class="card"><div class="pj-sub">팀원 ${names.length}명</div><div class="pj-people">${names.map(n => `<div class="pj-person">${docAv(n)}<b>${esc(n)}</b>${me(n) ? `<span class="mut">나</span>` : ""}</div>`).join("")}</div>
-      ${names.length <= 1 ? `<div class="mut" style="margin-top:10px">팀에 연결하면 이 프로젝트를 함께 하는 팀원이 보여요</div>` : ""}</div>
-    <div class="card" style="margin-top:12px"><div class="pj-sub">담당</div><div id="pjOwners" class="mut">불러오는 중…</div></div>`;
+  if (PT.dir !== dir) $("pjTeam").innerHTML = `<div class="empty">불러오는 중…</div>`;
+  let r = {};
+  try { r = await api("/api/project-rules", {dir}); } catch (e) { r = {code: 1, output: e.message}; }
+  if (TK.proj !== dir) return;
+  const roles = r.code === 0 ? r.roles || [] : [];
+  PT.dir = dir; PT.file = r.file || "AGENTS.md"; PT.adding = false;
+  PT.rows = [...new Set([...docMembers(dir), ...roles.map(x => x.name)])].map(n => { const x = roles.find(y => y.name === n) || {}; return {name: n, roles: ptRoles(x.role), area: x.area || ""}; });
+  const m = r.code === 0 && r.text ? r.text.match(/^##\s*담당[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m) : null;
+  PT.owners = m && m[1].trim() ? m[1].trim() : "";
+  PJR[tkKey(dir)] = {at: Date.now(), roles};
+  ptDraw();
+}
+function ptDraw() {
+  const me = n => S && S.user && String(n).toLowerCase() === String(S.user).toLowerCase();
+  $("pjTeam").innerHTML = `<div class="nt-table" role="table" aria-label="팀원 역할">
+      <div class="nt-tr nt-th" role="row"><div role="columnheader"><span class="nt-hi">Aa</span>팀원</div><div role="columnheader"><span class="nt-hi">☰</span>역할</div><div role="columnheader"><span class="nt-hi">≡</span>맡은 일</div></div>
+      ${PT.rows.map((x, i) => `<div class="nt-tr" role="row">
+        <div class="nt-td nt-name" role="cell">${docAv(x.name)}<span>${esc(x.name)}</span>${me(x.name) ? `<em>나</em>` : ""}</div>
+        <div class="nt-td nt-roles" role="cell" tabindex="0" onclick="ptRolePick(${i}, this)" onkeydown="if(event.key==='Enter')ptRolePick(${i}, this)">${x.roles.map(ptTag).join("") || `<span class="nt-ph">비어 있음</span>`}</div>
+        <div class="nt-td" role="cell"><input class="nt-in" value="${esc(x.area)}" placeholder="비어 있음" aria-label="${esc(x.name)} 맡은 일" maxlength="80" onkeydown="if(event.key==='Enter')this.blur()" onblur="if(this.value.trim()!==PT.rows[${i}].area){PT.rows[${i}].area=this.value.trim();ptSave()}"></div></div>`).join("")}
+      ${PT.adding ? `<div class="nt-tr"><div class="nt-td nt-name"><input class="nt-in" id="ptNew" placeholder="이름" maxlength="30" onkeydown="if(event.key==='Enter')ptAdd(this.value);if(event.key==='Escape'){PT.adding=false;ptDraw()}" onblur="if(this.value.trim())ptAdd(this.value);else{PT.adding=false;ptDraw()}"></div><div class="nt-td"></div><div class="nt-td"></div></div>`
+        : `<button class="nt-new" onclick="PT.adding=true;ptDraw();$('ptNew').focus()">＋ 새 팀원</button>`}
+    </div>
+    ${PT.owners ? `<h3 class="nt-h">경로별 담당</h3><div class="nt-md">${mdToHtml(PT.owners)}</div>` : ""}`;
+}
+function ptAdd(v) {
+  const n = String(v || "").trim(); PT.adding = false;
+  if (n && !PT.rows.some(x => x.name === n)) PT.rows.push({name: n, roles: [], area: ""});
+  ptDraw();
+  const i = PT.rows.findIndex(x => x.name === n); if (i >= 0) { const c = document.querySelectorAll(".nt-roles")[i]; if (c) ptRolePick(i, c); }
+}
+/* 역할 고르기: 노션 다중 선택처럼 켜고 끄고, 없는 역할은 적고 Enter로 만든다. 닫을 때 저장 */
+function ptRolePick(i, cell) {
+  document.querySelectorAll(".nt-pop").forEach(x => x.remove());
+  const row = PT.rows[i], before = row.roles.join(","), pop = document.createElement("div"), r = cell.getBoundingClientRect();
+  const all = () => [...new Set([...ROLE_PRESETS, ...PT.rows.flatMap(x => x.roles)])];
+  pop.className = "nt-pop"; pop.style.left = (r.left + window.scrollX) + "px"; pop.style.top = (r.top + window.scrollY) + "px"; pop.style.minWidth = Math.max(260, r.width) + "px";
+  const draw = (q = "") => {
+    const opts = all().filter(t => !q || t.toLowerCase().includes(q.toLowerCase()));
+    pop.innerHTML = `<div class="nt-pop-in">${row.roles.map(t => `<span class="nt-tag ${ptTagColor(t)}">${esc(t)}<button aria-label="${esc(t)} 빼기" data-t="${esc(t)}" class="x">×</button></span>`).join("")}<input placeholder="${row.roles.length ? "" : "역할 찾기 또는 만들기"}" value="${esc(q)}"></div>
+      <div class="nt-opts">${opts.map(t => `<button class="nt-opt" data-t="${esc(t)}"><span class="nt-tag ${ptTagColor(t)}">${esc(t)}</span>${row.roles.includes(t) ? `<span class="ck">✓</span>` : ""}</button>`).join("")}
+      ${q && !all().includes(q.trim()) ? `<button class="nt-opt" data-t="${esc(q.trim())}"><span class="mut">만들기</span> ${ptTag(q.trim())}</button>` : ""}</div>`;
+    const inp = pop.querySelector("input"); inp.focus(); inp.setSelectionRange(q.length, q.length);
+    inp.oninput = () => draw(inp.value);
+    inp.onkeydown = e => { if (e.key === "Enter" && inp.value.trim()) { toggle(inp.value.trim()); draw(); } else if (e.key === "Backspace" && !inp.value && row.roles.length) { row.roles.pop(); draw(); } else if (e.key === "Escape") close(); };
+  };
+  const toggle = t => { row.roles = row.roles.includes(t) ? row.roles.filter(x => x !== t) : row.roles.concat(t); };
+  const close = () => { pop.remove(); document.removeEventListener("mousedown", off); if (row.roles.join(",") !== before) ptSave(); else ptDraw(); };
+  const off = e => { if (!pop.contains(e.target)) close(); };
+  pop.addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; e.stopPropagation(); toggle(b.dataset.t); draw(); });
+  document.body.appendChild(pop); draw();
+  setTimeout(() => document.addEventListener("mousedown", off), 0);
+}
+async function ptSave() {
+  const dir = PT.dir, roles = PT.rows.map(x => ({name: x.name, role: x.roles.join(", "), area: x.area}));
   try {
-    const r = await api("/api/project-rules", {dir}); if (TK.proj !== dir) return;
-    const m = r.code === 0 && r.text ? r.text.match(/^##\s*담당[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m) : null;
-    $("pjOwners").className = m ? "" : "mut";
-    $("pjOwners").innerHTML = m && m[1].trim() ? mdToHtml(m[1].trim()) : `담당 표가 없어요. 규칙 탭의 AGENTS.md에 <code>## 담당</code> 표(경로 · 내용 · 담당)를 넣으면 여기에 보여요`;
-  } catch (e) { $("pjOwners").textContent = "불러오지 못했어요: " + e.message; }
+    const r = await api("/api/project-roles", {dir, roles: JSON.stringify(roles)});
+    if (r.code !== 0) { toast("⚠️ 역할", r.output); return; }
+    PJR[tkKey(dir)] = {at: Date.now(), roles: r.roles || []}; if ($("homeTasks")) $("homeTasks").dataset.k = "";
+    ptDraw();
+  } catch (e) { toast("⚠️ 역할", e.message); }
 }
 function go(p) {
-  if (p === "project") p = localStorage.getItem("pjTab") || "docs";
+  if (p === "project" || p === "prules") p = p === "prules" ? "pteam" : (localStorage.getItem("pjTab") || "pteam");
   if (p !== "docs" && typeof DOC !== "undefined" && DOC.dirty) docSave();
   document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-" + p));
   if (p !== "library" && $("skDrawer")) $("skDrawer").hidden = true;
@@ -1470,7 +1680,8 @@ function go(p) {
   window.scrollTo(0, 0);
   topSub();
   if (p === "workspace" || p === "approvals" || p === "tasks" || p === "home") { wsRender(); wsRefresh(); }
-  if (p === "rules") loadRules();
+  if (p === "rules") { go("settings"); setTimeout(() => $("setRules").scrollIntoView({block: "start"}), 60); return; }
+  if (p === "settings") loadRules();
   if (PJ_PAGES.includes(p)) pjShow(p);
   tkNav();
   histSync();
@@ -1540,10 +1751,10 @@ function openNews(i) {
 }
 
 function renderHome() {
-  $("hello").textContent = `안녕하세요${S.user ? ", " + S.user + "님" : ""}! 👋`;
+  $("hello").textContent = "";
   setAvatar($("meAv"), S.user, S.photo, S.icon);
   setAvatar($("setAv"), S.user, S.photo, S.icon); $("setName").textContent = S.user || "사용자";
-  $("meName").textContent = (S.user || "사용자") + "님"; $("meVer").textContent = (S.team ? (S.team.name || "팀") : "개인") + " · 팀 AI 키트 " + (S.version || "미설치"); topSub();
+  $("meName").textContent = (S.user || "사용자") + "님"; $("meVer").textContent = S.version ? "v" + String(S.version).replace(/^v/, "") : ""; topSub();
   renderTeam(); renderTeamPage(); ctxRender();
   bellBadge();
   if (!S.profileSet && !window._profAsked && $("onboard").hidden) { window._profAsked = true; openProfile(true); }
@@ -1589,12 +1800,282 @@ function openAlert(i) {
   const a = (S.alerts || [])[i]; if (!a) return;
   modal(`<div style="display:flex;align-items:center;gap:10px"><span class="chip red">자동 분석</span><span class="mut">${esc(ago(a.time))} · ${esc(a.file)}</span></div>${mdToHtml(a.body)}`);
 }
+/* 느린 쿼리 감시: 프로젝트마다 감시 상태(DB 종류·켜짐·필요한 설정)와 최근 7일 자동 분석 */
+const DB_NAME = {mysql: "MySQL", postgres: "PostgreSQL"};
+/* DB·성능 모니터링: 프로젝트마다 탭. 탭 안에 느린 쿼리 분석 스위치 · 지표 · 컨테이너 · 최근 감지 5건(전체 보기) */
+const MON = {dir: localStorage.getItem("monDir") || "", ct: {}, ctAt: {}, busy: {}, picked: {}};
 function renderAlerts() {
-  const week = Date.now() - 7 * 86400000;
+  const week = Date.now() - 7 * 86400000, ws = S.slowWatch || [];
   const list = (S.alerts || []).filter(a => !a.time || new Date(a.time).getTime() >= week);   // 홈에는 최근 7일만 (전체는 Settings 화면)
-  $("alertsWrap").innerHTML = list.length ? `<div class="panel" style="margin-top:18px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b style="font-size:17px">🔔 자동 분석</b><span class="mut">알림이 오면 kit watch가 원인을 분석해요</span></div>
-      ${list.slice(0, 5).map(alertItem).join("")}</div>` : "";
+  if (!ws.length && !list.length) { $("alertsWrap").innerHTML = ""; return; }
+  if (!ws.find(w => w.dir === MON.dir)) MON.dir = ws.length ? ws[0].dir : "";
+  const w = ws.find(x => x.dir === MON.dir);
+  const used = new Set();
+  ws.forEach(x => (x.found || []).forEach(f => { const ai = wgAlertOf(x.dir, f); if (ai >= 0) used.add(ai); }));
+  const rest = list.map(a => [a, (S.alerts || []).indexOf(a)]).filter(([a, i]) => !used.has(i) && !ws.find(x => tkName(x.dir) === a.project));
+  const tabs = ws.length > 1 ? `<div class="mon-tabs" role="tablist">${ws.map(x => { const n = (x.found || []).filter(f => Date.now() - new Date(f.time) < 86400000).length;
+    return `<button role="tab" aria-selected="${x.dir === MON.dir}" class="${x.dir === MON.dir ? "on" : ""}" onclick="wgTab(${jsq(x.dir)})">${ovIcon(x.dir, "sm")}${esc(tkName(x.dir))}${n ? `<span class="mon-n">${n}</span>` : ""}${x.running ? `<i class="mon-live" title="분석 중"></i>` : ""}</button>`; }).join("")}</div>` : "";
+  $("alertsWrap").innerHTML = `<div class="ov-sec" style="margin-top:22px"><h2>DB·성능 모니터링</h2></div>
+    <div class="wg-box">${tabs}${w ? wgPanel(w) : ""}${rest.length ? `<div class="wg-alerts">${rest.slice(0, 5).map(([a, i]) => alertItem(a, i)).join("")}</div>` : ""}</div>`;
+  if (w) { if (w.prom && (S.metrics || {}).selected !== w.dir && !MON.busy.pick && Date.now() - (MON.picked[w.dir] || 0) > 60000) { MON.busy.pick = true; MON.picked[w.dir] = Date.now(); pickMetrics(w.dir).finally(() => MON.busy.pick = false); }
+    if (!MON.ct[w.dir] || Date.now() - (MON.ctAt[w.dir] || 0) > 20000) wgCtLoad(w.dir); }
+}
+function wgTab(dir) { MON.dir = dir; localStorage.setItem("monDir", dir); renderAlerts(); }
+function wgPanel(w) {
+  const q = jsq(w.dir), found = w.found || [];
+  const st = `<span class="wg-st ${w.running ? "on" : ""}">${w.slowMs}ms 넘으면 분석 · ${w.intervalSec}초마다 확인</span>`;
+  const sw = `<div class="sw ${w.running ? "on" : ""}" role="switch" tabindex="0" aria-checked="${w.running}" aria-label="${esc(tkName(w.dir))} 느린 쿼리 분석" onclick="wgToggle(${q}, this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();this.click()}"></div>`;
+  return `<div class="mon-panel">
+    <div class="mon-line"><span class="mon-k">느린 쿼리</span><span class="wg-db">${esc(DB_NAME[w.db] || "DB 모름")}</span>${st}<span style="flex:1"></span><button class="ghost" onclick="wgTargets(${q})">목표·간격</button>${sw}</div>
+    <div class="mon-line"><span class="mon-k">지표</span>${wgMetricsCell(w)}</div>
+    <div class="mon-line"><span class="mon-k">컨테이너</span>${wgCtCell(w)}</div>
+    ${wgDash(w)}
+    ${found.length ? `<div class="mon-found">${found.slice(0, 5).map((f, i) => wgFound(w, f, i, wgAlertOf(w.dir, f))).join("")}${found.length > 5 ? `<button class="linkish mon-all" onclick="wgAll(${q})">전체 ${found.length}건 보기</button>` : ""}</div>` : ""}
+  </div>`;
+}
+/* 지표 대시보드: 지표 서버가 연결돼 응답하면 탭 안에 최근 30분 그래프 4개. 자세히는 Grafana */
+function wgDash(w) {
+  const m = S.metrics || {};
+  if (!w.prom || !m.configured || m.selected !== w.dir || !m.reachable) return "";
+  return `<div class="mon-dash"><div class="mon-dh"><b>지표</b><span class="mut">최근 ${wgDur(m.rangeMin * 60 || 1800)} · ${wgDur(m.stepSec || 60)}마다</span>${w.p95Ms ? `<span class="mut">· p95 목표 ${DB_MS(w.p95Ms)}</span>` : ""}<span style="flex:1"></span>${w.grafana ? `<a class="wg-glink" href="${esc(w.grafana)}" target="_blank" rel="noopener">Grafana ↗</a>` : ""}</div>
+    <div class="wg-charts c4">${(m.items || []).map(it => wgCard(it, w)).join("")}</div></div>`;
+}
+function wgDur(sec) { return sec >= 3600 ? (sec / 3600) + "시간" : sec >= 60 ? (sec / 60) + "분" : sec + "초"; }
+/* 카드 하나: p95 는 팀 목표를 점선으로 긋고, 지금 값이 목표를 넘으면 빨갛게 */
+function wgCard(it, w) {
+  const target = /p95/.test(it.label) && w.p95Ms ? w.p95Ms : null, over = target != null && it.value != null && it.value > target;
+  return `<div class="wg-chart ${over ? "over" : ""}"><div><span>${esc(it.label)}</span><b>${esc(fmt(it.value, it.unit))}</b></div>${wgSpark(it.points, it.lowerIsBetter, target)}${target != null ? `<small>${over ? "목표 초과" : "목표 이내"} · 목표 ${DB_MS(target)}</small>` : ""}</div>`;
+}
+/* 목표·간격: 느린 쿼리 기준·확인 간격, p95 목표, 그래프 범위·간격. 프로젝트 AGENTS.md 에 저장해서 팀원이 같은 기준을 쓴다 */
+function wgTargets(dir) {
+  const w = (S.slowWatch || []).find(x => x.dir === dir); if (!w) return;
+  const sel = (id, opts, v) => `<select id="${id}">${opts.map(([val, l]) => `<option value="${val}" ${String(val) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+  const num = (id, v, ph) => `<span class="wg-num"><input id="${id}" type="number" min="1" value="${v == null ? "" : v}" placeholder="${ph}"><i>ms</i></span>`;
+  modal(`<h3 style="margin:0 0 14px">${ovIcon(dir, "sm")} ${esc(tkName(dir))} · 목표·간격</h3>
+    <div class="wg-tg">
+      <b>느린 쿼리</b>
+      <label><span>이 시간을 넘으면 분석</span>${num("tgSlow", w.slowMs, "200")}</label>
+      <label><span>확인 간격</span>${sel("tgInt", [[5, "5초"], [15, "15초"], [30, "30초"], [60, "1분"], [300, "5분"]], w.intervalSec)}</label>
+      <b>지표</b>
+      <label><span>응답 시간 p95 목표</span>${num("tgP95", w.p95Ms, "없음")}</label>
+      <label><span>그래프 범위</span>${sel("tgRange", [[30, "30분"], [60, "1시간"], [180, "3시간"], [360, "6시간"], [1440, "24시간"]], w.rangeMin)}</label>
+      <label><span>그래프 간격</span>${sel("tgStep", [[15, "15초"], [60, "1분"], [300, "5분"]], w.stepSec)}</label>
+    </div>
+    <div class="tk-act" style="margin-top:14px"><button onclick="$('modal').style.display='none'">닫기</button><button class="primary" onclick="wgTargetsSave(${jsq(dir)}, this)">저장</button></div>`);
+  document.querySelector("#modalBody > div:last-child").remove();
+}
+async function wgTargetsSave(dir, btn) {
+  btn.disabled = true;
+  try {
+    const r = await api("/api/project-monitor-settings", {dir, slowMs: $("tgSlow").value, intervalSec: $("tgInt").value, p95Ms: $("tgP95").value, rangeMin: $("tgRange").value, stepSec: $("tgStep").value});
+    if (r.code !== 0) { toast("⚠️ 목표·간격", r.output || "실패"); return; }
+    $("modal").style.display = "none"; toast("저장했어요", r.restarted ? "감시를 새 기준으로 다시 켰어요" : tkName(dir)); MON.picked[dir] = 0; await pickMetrics(dir);
+  } catch (e) { toast("⚠️ 목표·간격", e.message); } finally { btn.disabled = false; }
+}
+function wgAll(dir) {
+  const w = (S.slowWatch || []).find(x => x.dir === dir); if (!w) return;
+  modal(`<h3 style="margin:0 0 10px">${ovIcon(dir, "sm")} ${esc(tkName(dir))} · 감지한 느린 쿼리 ${w.found.length}건</h3><div class="mon-found" style="max-height:60vh;overflow:auto">${w.found.map((f, i) => wgFound(w, f, i, wgAlertOf(dir, f))).join("")}</div>`);
+}
+/* 컨테이너: compose 서비스마다 상태 점 · 이름 · 포트, 누르면 켜기/끄기. 꺼진 게 있으면 '모두 켜기' */
+async function wgCtLoad(dir) {
+  if (MON.busy["ct" + dir]) return; MON.busy["ct" + dir] = true;
+  try { MON.ct[dir] = await api("/api/project-containers", {dir}); MON.ctAt[dir] = Date.now(); } catch (e) { MON.ct[dir] = {error: e.message, services: []}; }
+  finally { MON.busy["ct" + dir] = false; }
+  if (MON.dir === dir && $("p-home") && $("p-home").classList.contains("on")) renderAlerts();
+}
+function wgCtCell(w) {
+  const c = MON.ct[w.dir], q = jsq(w.dir);
+  if (!c) return `<span class="mut">확인 중…</span>`;
+  if (c.docker === false) return `<span class="mut">${esc(c.error || "Docker가 꺼져 있어요")}</span>`;
+  const sv = c.services || []; if (!sv.length) return `<span class="mut">compose 파일 없음</span>`;
+  const off = sv.filter(s => s.state !== "running"), files = [...new Set(off.map(s => s.file))];
+  return `<span class="mon-ct">${sv.map(s => { const on = s.state === "running", busy = MON.busy[`${w.dir}|${s.file}|${s.service}`];
+    return `<button class="ct ${on ? "on" : ""} ${busy ? "busy" : ""}" title="${esc(s.image || "")} · ${esc(s.file)} · 누르면 ${on ? "끄기" : "켜기"}" ${busy ? "disabled" : ""} onclick="wgCtAct(${q}, ${jsq(s.file)}, ${jsq(s.service)}, '${on ? "stop" : "up"}')"><i></i>${esc(s.service)}${s.ports.length ? `<span>:${esc(s.ports.join(","))}</span>` : ""}</button>`; }).join("")}
+    ${off.length > 1 ? `<button class="ghost" onclick="wgCtAll(${q})">모두 켜기</button>` : ""}</span>`;
+}
+async function wgCtAll(dir) {   // 꺼진 서비스가 있는 compose 파일마다 up -d
+  const files = [...new Set((MON.ct[dir].services || []).filter(s => s.state !== "running").map(s => s.file))];
+  await Promise.all(files.map(f => wgCtAct(dir, f, "", "up")));
+}
+async function wgCtAct(dir, file, service, action) {
+  const k = `${dir}|${file}|${service}`; MON.busy[k] = true;
+  if (!service) (MON.ct[dir].services || []).filter(s => s.file === file).forEach(s => MON.busy[`${dir}|${file}|${s.service}`] = true);
+  renderAlerts();
+  try {
+    const r = await api("/api/project-container-act", {dir, file, service, action});
+    if (r.code !== 0) toast(`⚠️ ${service || "컨테이너"} ${action === "up" ? "켜기" : "끄기"}`, r.output || "실패");
+  } catch (e) { toast("⚠️ 컨테이너", e.message); }
+  Object.keys(MON.busy).filter(x => x.startsWith(`${dir}|${file}|`)).forEach(x => delete MON.busy[x]);
+  MON.ctAt[dir] = 0; await wgCtLoad(dir); load();
+}
+const DB_MS = v => v == null ? "" : Math.round(v).toLocaleString() + "ms";
+/* 감지한 쿼리와 같은 프로젝트에서 그 뒤 5분 안에 나온 자동 분석 (감지 직후 분석이 돈다) */
+function wgAlertOf(dir, f) {
+  const t = new Date(f.time).getTime();
+  return (S.alerts || []).findIndex(a => a.project === tkName(dir) && a.time && new Date(a.time).getTime() - t > -60000 && new Date(a.time).getTime() - t < 5 * 60000);
+}
+/* 지표: 연결돼 있으면 핵심 값, 다른 프로젝트 지표를 보고 있으면 '지표 보기', 없으면 '지표 연결' */
+function wgMetricsCell(w) {
+  const m = S.metrics || {};
+  if (!w.prom) return `<button class="ghost" onclick="wgMetrics(${jsq(w.dir)}, this)">지표 연결</button>`;
+  if (m.configured && m.selected === w.dir) {
+    if (!m.reachable) return `<span class="wg-db" title="PROM_URL에 응답이 없어요">지표 서버 꺼짐</span>`;
+    return `<span class="wg-st on">연결됨</span>`;
+  }
+  return `<span class="mut">불러오는 중…</span>`;
+}
+const WG_KIND = {slow: "", direct: "직접 조회", other: "다른 DB"};
+function wgWhen(t) { const d = new Date(t); if (isNaN(d)) return t || ""; const hm = t.slice(11, 16); return d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`; }
+/* 한 줄: 시각 · 평균 ms · 자동 분석의 원인 한 줄 (분석 전이면 SQL) */
+/* 분석 전 제목: SQL 의 동작과 주 테이블로 "orders 조회 쿼리 340ms로 느려짐" */
+const SQL_VERB = {select: "조회", update: "수정", insert: "추가", delete: "삭제"};
+function wgTitle(f) {
+  const q = String(f.sql || "").replace(/\s+/g, " ").trim(), v = (q.match(/^\s*(select|update|insert|delete)\b/i) || [])[1];
+  const t = (q.match(/\b(?:from|update|into)\s+[`"]?([A-Za-z0-9_.]+)/i) || [])[1];
+  return `${t ? t.replace(/^.*\./, "") + " " : ""}${v ? SQL_VERB[v.toLowerCase()] + " " : ""}쿼리 ${DB_MS(f.avgMs)}로 느려짐`;
+}
+/* 한 줄: 시각 · 제목(분석이 있으면 분석 제목) · 원인 한 줄 또는 평소 값 */
+function wgFound(w, f, i, ai) {
+  const a = ai >= 0 ? S.alerts[ai] : null;
+  const sub = a ? (a.cause || "") : `평소 ${f.beforeMs != null ? DB_MS(f.beforeMs) : "-"} · ${f.count}회`;
+  return `<button class="wg-found ${f.kind} ${a ? "ai" : ""}" onclick="wgFoundOpen(${jsq(w.dir)}, ${i})"><time>${esc(wgWhen(f.time))}</time><span class="tt">${esc(a ? a.title : wgTitle(f))}</span>${WG_KIND[f.kind] ? `<em>${WG_KIND[f.kind]}</em>` : ""}${a ? `<em class="ai">분석</em>` : ""}<span class="ln">${esc(sub)}</span></button>`;
+}
+function wgFoundOpen(dir, i) {
+  const w = (S.slowWatch || []).find(x => x.dir === dir), f = w && (w.found || [])[i]; if (!f) return;
+  const ai = wgAlertOf(dir, f), a = ai >= 0 ? S.alerts[ai] : null;
+  modal(`<h3 style="margin:0 0 4px">${ovIcon(dir, "sm")} ${esc(tkName(dir))} · ${esc(a ? a.title : wgTitle(f))}</h3>
+    <div class="mut" style="margin-bottom:12px">${esc(wgWhen(f.time))} · 평균 <b>${DB_MS(f.avgMs)}</b>${f.beforeMs != null ? ` (평소 ${DB_MS(f.beforeMs)})` : ""} × ${f.count}회 · 합계 ${DB_MS(f.totalMs)}${f.extra ? " · " + esc(f.extra) : ""}</div>
+    ${a ? `<div class="wg-cause"><b>${esc(a.cause || a.title)}</b>${a.summary ? `<div>${esc(a.summary)}</div>` : ""}</div>` : ""}
+    <details ${a ? "" : "open"} style="margin-top:12px"><summary>쿼리${f.plan ? "·실행 계획" : ""}</summary><pre class="wg-out" style="white-space:pre-wrap">${esc(f.sql || "")}</pre>${f.plan ? `<pre class="wg-out" style="white-space:pre-wrap">${esc(f.plan)}</pre>` : ""}</details>
+    <div class="tk-act" style="margin-top:14px"><button onclick="$('modal').style.display='none'">닫기</button>${a ? `<button class="primary" onclick="openAlert(${ai})">분석 전체 보기</button>` : `<button class="primary" onclick="wgAsk(${jsq(dir)}, ${i}, this)">AI에게 원인 분석 맡기기</button>`}</div>`);
+  document.querySelector("#modalBody > div:last-child").remove();
+}
+async function wgMetrics(dir, btn) {
+  btn.disabled = true;
+  try {
+    const r = await api("/api/project-metrics-connect", {dir});
+    if (r.code === 0) { toast("지표를 연결했어요", `${tkName(dir)} · ${r.url} (${r.source})`); await pickMetrics(dir); return; }
+    if (r.reason === "down") {
+      modal(`<h3 style="margin:0 0 6px">${ovIcon(dir, "sm")} ${esc(tkName(dir))} · 지표 연결</h3>
+        <p style="margin:0 0 4px"><code>${esc(r.source)}</code>에 Prometheus 설정이 있는데 꺼져 있어요.</p>
+        <p class="mut" style="margin:0">Prometheus·Grafana 컨테이너만 켜요. 앱과 DB 컨테이너는 건드리지 않아요.</p>
+        <div class="tk-act" style="margin-top:14px"><button onclick="$('modal').style.display='none'">닫기</button><button class="primary" onclick="wgMetricsUp(${jsq(dir)}, this)">켜고 연결하기</button></div>`);
+      document.querySelector("#modalBody > div:last-child").remove(); return; }
+    modal(`<h3 style="margin:0 0 6px">${ovIcon(dir, "sm")} ${esc(tkName(dir))} · 지표 연결</h3>
+      <p style="margin:0 0 4px">이 프로젝트에서 Prometheus 설정을 찾지 못했어요.</p>
+      <p class="mut" style="margin:0">AI가 지표 수집 설정(Spring Actuator·Prometheus·Grafana)을 만들어요. 끝나고 지표 연결을 다시 누르면 키트가 컨테이너를 켜고 연결해요.</p>
+      <div class="tk-act" style="margin-top:14px"><button onclick="$('modal').style.display='none'">닫기</button><button class="primary" onclick="wgMetricsTask(${jsq(dir)}, this)">AI로 만들기</button></div>`);
+    document.querySelector("#modalBody > div:last-child").remove();
+  } catch (e) { toast("⚠️ 지표 연결", e.message); } finally { btn.disabled = false; }
+}
+async function wgMetricsUp(dir, btn) {
+  btn.disabled = true; btn.textContent = "켜는 중… (처음엔 이미지를 받아서 몇 분 걸려요)";
+  try {
+    const r = await api("/api/project-metrics-up", {dir});
+    if (r.code === 0) { $("modal").style.display = "none"; toast("지표를 연결했어요", `${tkName(dir)} · ${r.url}`); await pickMetrics(dir); return; }
+    btn.textContent = "다시 시도"; btn.disabled = false;
+    $("modalBody").querySelector(".tk-act").insertAdjacentHTML("beforebegin", `<div class="wg-res"><b>켜지 못했어요</b><details><summary>자세히</summary><pre class="wg-out">${esc(r.output || "")}</pre></details></div>`);
+  } catch (e) { toast("⚠️ 지표 연결", e.message); btn.disabled = false; btn.textContent = "다시 시도"; }
+}
+/* 지표 그래프: 키트가 Prometheus 에서 가져온 최근 30분. Grafana 가 있으면 바로 열기 */
+function wgSpark(pts, lower, target) {
+  if (!pts || pts.length < 2) return `<div class="mut" style="height:56px;display:flex;align-items:center">값 없음</div>`;
+  const W = 300, H = 56, all = target != null ? pts.concat([target]) : pts, mx = Math.max(...all), mn = Math.min(...all), rg = mx - mn || 1;
+  const y = v => (H - 4 - (v - mn) / rg * (H - 8)).toFixed(1);
+  const xy = pts.map((v, i) => `${(i / (pts.length - 1) * W).toFixed(1)},${y(v)}`).join(" ");
+  const worse = target != null ? pts[pts.length - 1] > target : lower ? pts[pts.length - 1] > pts[0] * 1.2 : pts[pts.length - 1] < pts[0] * 0.8;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:56px">${target != null ? `<line x1="0" x2="${W}" y1="${y(target)}" y2="${y(target)}" stroke="#8b8d98" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : ""}<polyline points="${xy}" fill="none" stroke="${worse ? "#e5484d" : "#3e63dd"}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function wgChart(dir) {
+  const m = S.metrics || {}, w = (S.slowWatch || []).find(x => x.dir === dir) || {};
+  modal(`<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><h3 style="margin:0">${ovIcon(dir, "sm")} ${esc(tkName(dir))} · 최근 30분</h3><span style="flex:1"></span>${w.grafana ? `<a class="wg-glink" href="${esc(w.grafana)}" target="_blank" rel="noopener">Grafana 열기 ↗</a>` : ""}</div>
+    <div class="wg-charts">${(m.items || []).map(it => wgCard(it, w)).join("")}</div>`);
+}
+async function wgMetricsTask(dir, btn) {
+  btn.disabled = true;
+  try {
+    const r = await api("/api/ws/task", {dir, title: "모니터링 환경 만들기", agent: "claude",
+      goal: "observability-setup 스킬로 이 프로젝트에 지표 수집·모니터링 환경을 붙여줘. 이미 쓰는 도구가 있으면 새로 깔지 말고 연결만 하고, 컨테이너는 켜지 말고 설정 파일까지만 만들어 줘(키트 화면의 '지표 연결'이 Prometheus·Grafana를 켜고 PROM_URL을 적어)."});
+    if (r.code !== 0) { toast("⚠️ 태스크", r.output); return; }
+    $("modal").style.display = "none"; await wsRefresh(); hmTasks(); toast("시작했어요", r.session.config.task);
+  } catch (e) { toast("⚠️ 태스크", e.message); } finally { btn.disabled = false; }
+}
+async function wgAsk(dir, i, btn) {
+  const f = ((S.slowWatch || []).find(x => x.dir === dir).found || [])[i]; btn.disabled = true;
+  const goal = `incident-analysis 스킬로 이 느린 쿼리의 원인을 찾고 고칠 방법을 제안해줘. DB는 읽기만 하고 인덱스·스키마 변경은 제안만 해줘.\n\n- 감지: ${f.time} · 평균 ${DB_MS(f.avgMs)}${f.beforeMs != null ? ` (감시 전 ${DB_MS(f.beforeMs)})` : ""} × ${f.count}회${f.extra ? " · " + f.extra : ""}\n- SQL: ${f.sql}${f.plan ? `\n- 실행 계획: ${f.plan}` : ""}`;
+  try {
+    const r = await api("/api/ws/task", {dir, title: "", goal, agent: "claude"});
+    if (r.code !== 0) { toast("⚠️ 태스크", r.output); return; }
+    $("modal").style.display = "none";
+    await wsRefresh(); hmTasks(); toast("시작했어요", r.session.config.task);
+  } catch (e) { toast("⚠️ 태스크", e.message); } finally { btn.disabled = false; }
+}
+async function wgToggle(dir, sw) {
+  const w = (S.slowWatch || []).find(x => x.dir === dir); if (!w || sw.classList.contains("busy")) return;
+  if (w.running) { sw.classList.remove("on"); return wgAct(dir, "stop", sw); }
+  if (w.missing.length && !w.autoFrom) { wgGuide(dir); return; }
+  sw.classList.add("on", "busy");
+  try {
+    const r = await api(w.missing.length ? "/api/project-watch-auto" : "/api/project-watch-start", {dir});
+    if (r.code === 0) { toast("느린 쿼리 감시를 켰어요", tkName(dir) + (r.source ? ` · ${r.source}의 접속 정보로` : "")); load(); return; }
+    sw.classList.remove("on");
+    if (r.reason === "conn" || r.reason === "client") { toast("DB에 접속하지 못했어요", `${r.source ? r.source + " 정보로 시도했어요 · " : ""}DB를 켠 뒤 다시 켜 주세요`); return; }   // 입력할 게 없는 실패는 창을 띄우지 않는다
+    wgGuide(dir); wgFail(r, w.db || "mysql", "");
+  } catch (e) { sw.classList.remove("on"); toast("⚠️ 느린 쿼리 감시", e.message); }
+  finally { sw.classList.remove("busy"); }
+}
+async function wgAct(dir, op, btn) {
+  btn.disabled = true; btn.classList.add("busy");
+  try { const r = await api("/api/project-watch-" + op, {dir}); if (r.code !== 0) toast("⚠️ 느린 쿼리 감시", r.output || "실패"); }
+  catch (e) { toast("⚠️ 느린 쿼리 감시", e.message); }
+  setTimeout(load, 1500);
+}
+/* 한 창 설정: 계정·비밀번호는 키트 서버가 ~/.kit/db/<프로젝트>.cnf 로 바로 저장한다 (AI 대화에 들어가지 않음).
+   저장하면 AGENTS.md 줄을 넣고, 감시가 읽는 통계를 한 번 읽어 보고, 되면 감시를 켠다 */
+function wgGuide(dir) {
+  const w = (S.slowWatch || []).find(x => x.dir === dir); if (!w) return;
+  const db = w.db || "mysql", f = (id, label, ph, val, type) => `<label class="wg-f"><span>${label}</span><input id="${id}" ${type ? `type="${type}"` : ""} placeholder="${esc(ph)}" value="${esc(val || "")}" autocomplete="off"></label>`;
+  modal(`<form class="wg-guide" onsubmit="event.preventDefault();wgSave(${jsq(dir)}, this)">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">${ovIcon(dir, "sm")}<b style="font-size:17px">${esc(tkName(dir))} 느린 쿼리 감시</b></div>
+    <div class="wg-seg" role="radiogroup" aria-label="DB 종류">${["mysql", "postgres"].map(k => `<button type="button" role="radio" aria-checked="${k === db}" class="${k === db ? "on" : ""}" onclick="wgDb(this, '${k}')">${DB_NAME[k]}</button>`).join("")}<input type="hidden" id="wgDb" value="${db}"></div>
+    <div class="wg-grid">
+      ${f("wgUser", "계정", "읽기 전용 계정", "")}${f("wgPass", "비밀번호", "", "", "password")}
+      ${f("wgCont", "docker 컨테이너", "없으면 비워 둬요", w.container)}${f("wgName", "DB 이름", db === "postgres" ? "필수" : "선택", "")}
+    </div>
+    <details class="wg-more"><summary>docker가 아니면: 호스트·포트</summary><div class="wg-grid">${f("wgHost", "호스트", "127.0.0.1", "")}${f("wgPort", "포트", db === "postgres" ? "5432" : "3306", "")}</div></details>
+    <div id="wgRes" class="wg-res" hidden></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" onclick="$('modal').style.display='none'">닫기</button><button class="primary" id="wgGo">저장하고 켜기</button></div>
+  </form>`);
+  document.querySelector("#modalBody > div:last-child").remove();
+  setTimeout(() => $("wgUser").focus(), 50);
+}
+function wgDb(btn, k) { btn.parentNode.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b === btn); b.setAttribute("aria-checked", b === btn); }); $("wgDb").value = k; $("wgName").placeholder = k === "postgres" ? "필수" : "선택"; $("wgPort").placeholder = k === "postgres" ? "5432" : "3306"; }
+async function wgSave(dir, form) {
+  const v = id => $(id).value.trim(), db = $("wgDb").value, res = $("wgRes"), go = $("wgGo");
+  if (!v("wgUser")) { $("wgUser").focus(); return; }
+  if (db === "postgres" && !v("wgName")) { $("wgName").focus(); return; }
+  go.disabled = true; go.textContent = "접속 시험 중…"; res.hidden = true;
+  try {
+    const r = await api("/api/project-watch-setup", {dir, db, user: v("wgUser"), password: $("wgPass").value, container: v("wgCont"), name: v("wgName"), host: v("wgHost"), port: v("wgPort")});
+    $("wgPass").value = "";
+    if (r.code === 0) { $("modal").style.display = "none"; toast("느린 쿼리 감시를 켰어요", `${tkName(dir)} · 평균 200ms 이상이면 알려요`); load(); return; }
+    wgFail(r, db, v("wgUser"));
+  } catch (e) { res.hidden = false; res.textContent = "⚠️ " + e.message; }
+  finally { go.disabled = false; go.textContent = "저장하고 켜기"; }
+}
+function wgFail(r, db, user) {
+  const res = $("wgRes"); if (!res) return;
+  {
+    const acct = user || "<계정>", why = {
+      auth: ["계정이나 비밀번호가 맞지 않아요", ""],
+      conn: ["DB에 접속하지 못했어요", "DB가 켜져 있는지, 컨테이너 이름·호스트가 맞는지 확인해 주세요"],
+      client: ["접속할 방법이 없어요", "docker 컨테이너 이름을 적거나, 이 PC에 " + (db === "postgres" ? "psql" : "mysql") + " 클라이언트를 설치해 주세요"],
+      perm: ["통계를 읽을 권한이 없어요", "DB 관리자가 한 번 실행해 주세요", db === "postgres" ? `GRANT pg_read_all_stats TO ${acct};` : `GRANT SELECT ON performance_schema.* TO '${acct}'@'%';`],
+      ext: ["pg_stat_statements가 꺼져 있어요", "postgresql.conf에 shared_preload_libraries = 'pg_stat_statements'를 넣고 DB를 다시 켠 뒤 실행해 주세요", "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"],
+      input: [r.output || "입력을 확인해 주세요", ""]}[r.reason] || ["설정은 저장했지만 접속 시험이 실패했어요", ""];
+    res.hidden = false;
+    res.innerHTML = `<b>${esc(why[0])}</b>${why[1] ? `<div>${esc(why[1])}</div>` : ""}${why[2] ? `<div class="wg-code"><pre id="wgSql">${esc(why[2])}</pre><button type="button" onclick="navigator.clipboard.writeText($('wgSql').textContent);this.textContent='복사됨'">복사</button></div>` : ""}${r.output ? `<details><summary>자세히</summary><pre class="wg-out">${esc(r.output)}</pre></details>` : ""}`;
+  }
 }
 
 /** 홈 "프로젝트 현황": 최근 프로젝트에 지표(Prometheus)가 있으면 원 그래프, 없으면 프로젝트별 준비 상태 */
@@ -1684,7 +2165,7 @@ function usageLine(k) {
 function verified(k) {
   return k.verifiedTotal ? `<span class="chip ${k.verifiedPassed === k.verifiedTotal ? "green" : "amber"}">검증 ${k.verifiedPassed}/${k.verifiedTotal}</span>` : `<span class="chip">검증 기록 없음</span>`;
 }
-/* Skills: 목적별로 묶은 한 줄 목록. 줄마다 "이렇게 말하면 돼요" 대표 예시와 ▶ 맡기기. 누르면 오른쪽에 자세히 */
+/* Skills: 목적별로 묶은 한 줄 목록. 줄마다 "이렇게 말하면 돼요" 대표 예시와 ▶ 태스크로 실행. 누르면 오른쪽에 자세히 */
 const SK_GROUPS = [
   ["분석·문제 해결", ["incident-analysis", "debugging", "code-review"]],
   ["만들기·고치기", ["feature-implementation", "test-code-generator", "db-migration", "safe-refactor", "k6-scenario-generator", "observability-setup"]],
@@ -1699,7 +2180,7 @@ function skRow(k) {
   return `<div class="sk-row ${k.enabled ? "" : "off"} ${SK.open === k.name ? "sel" : ""}" role="button" tabindex="0" onclick="skOpen(${n})" onkeydown="if(event.target===this&&event.key==='Enter')skOpen(${n})">
     <div class="tico ${tone(k.name)}">${svg(iconFor(k.name))}</div>
     <div class="sk-main"><b>${esc(k.displayName || k.name)}</b><span class="sk-when">${esc(k.tagline || k.summary)}</span></div>
-    <div class="sk-ex">${ex ? `<span class="sk-say" title="${esc(ex)}">“${esc(ex)}”</span><button class="ghost" title="이 요청으로 새 태스크를 만들어요" onclick="event.stopPropagation();fillAsk(${jsq(ex)})">▶ 맡기기</button>` : `<span class="mut">예시 없음</span>`}</div>
+    <div class="sk-ex">${ex ? `<span class="sk-say" title="${esc(ex)}">“${esc(ex)}”</span><button class="ghost" title="이 요청으로 새 태스크를 만들어요" onclick="event.stopPropagation();fillAsk(${jsq(ex)})">▶ 태스크로 실행</button>` : `<span class="mut">예시 없음</span>`}</div>
     <div class="sk-use" title="최근 30일 사용 횟수">${k.usage === "off" ? "-" : k.used30 ? `<b>${k.used30}</b>회` : `<span class="mut">안 씀</span>`}</div>
     <div class="sw ${k.enabled ? "on" : ""}" role="switch" aria-checked="${k.enabled}" aria-label="${esc(k.displayName || k.name)} 켜기" title="${k.enabled ? "켜짐 · 끄면 내 AI에서만 빠져요" : "꺼짐"}" onclick="event.stopPropagation();act(${jsq(k.name + (k.enabled ? ' 끄기' : ' 켜기'))}, '/api/skill', {name:${n}, on:${!k.enabled}})"></div>
   </div>`;
@@ -1713,14 +2194,19 @@ function renderLibrary() {
   groups.forEach(([, l]) => l.forEach(k => used.add(k.name)));
   groups.push(["그 밖의 스킬", ks.filter(k => !used.has(k.name))]);
   const ps = SK.f === "all" || SK.f === "used" ? (S.personalSkills || []).filter(k => match(k.name, k.description) && (!q || (k.name + " " + k.description).toLowerCase().includes(q))) : [];
-  const html = groups.filter(([, l]) => l.length).map(([g, l]) => `<section class="sk-group"><h3>${esc(g)} <span>${l.length}</span></h3><div class="sk-list">${l.map(skRow).join("")}</div></section>`).join("")
-    + (ps.length ? `<section class="sk-group"><h3>내 개인 스킬 <span>${ps.length}</span></h3><div class="sk-list">${personalSkillCards(ps)}</div></section>` : "");
+  /* 분류 제목을 누르면 접고 펼친다 (기본은 모두 펼침, 이 브라우저에 기억). 검색 중에는 모두 펼친다 */
+  const fold = new Set(JSON.parse(localStorage.getItem("skFold") || "[]")), grp = (g, n, body) => {
+    const shut = !q && fold.has(g);
+    return `<section class="sk-group${shut ? " shut" : ""}"><h3><button class="sk-gh" aria-expanded="${!shut}" onclick="skFold(${jsq(g)})"><span class="nr-car"></span>${esc(g)} <span>${n}</span></button></h3><div class="sk-list">${body}</div></section>`; };
+  const html = groups.filter(([, l]) => l.length).map(([g, l]) => grp(g, l.length, l.map(skRow).join(""))).join("")
+    + (ps.length ? grp("내 개인 스킬", ps.length, personalSkillCards(ps)) : "");
   $("skills").innerHTML = html || `<div class="empty">맞는 스킬이 없어요</div>`;
   const rs = S.recommendations.filter(r => match(r.title, r.description));
   $("skRecsN").textContent = rs.length ? rs.length + "개" : "";
   $("recs").innerHTML = rs.length ? `<div class="grid-cards">${rs.map(recCard).join("")}</div>` : `<div class="empty">지금은 추천할 반복 작업이 없어요</div>`;
   if (SK.open) skDrawer();
 }
+function skFold(g) { const f = new Set(JSON.parse(localStorage.getItem("skFold") || "[]")); f.has(g) ? f.delete(g) : f.add(g); localStorage.setItem("skFold", JSON.stringify([...f])); renderLibrary(); }
 function skOpen(name) { SK.open = SK.open === name ? null : name; renderLibrary(); if (!SK.open) $("skDrawer").hidden = true; }
 function skClose() { SK.open = null; $("skDrawer").hidden = true; renderLibrary(); }
 /* 오른쪽 자세히: 예시 요청(바로 맡기기·복사), 직접 부르는 법, 사용·시험 기록, 절차 전문은 접어서 */
@@ -1733,7 +2219,7 @@ function skDrawer() {
     <p class="sk-desc">${esc(k.summary)}</p>
     <div class="sk-chips">${test}<span class="chip">${k.usage === "off" ? "사용 기록 꺼짐" : `최근 30일 ${k.used30}회`}</span>${k.enabled ? "" : `<span class="chip amber">꺼짐</span>`}</div>
     <h4>이렇게 말하면 돼요</h4>
-    ${ex.length ? ex.map(e => `<div class="sk-exrow"><span>“${esc(e)}”</span><button onclick="navigator.clipboard.writeText(${jsq(e)});this.textContent='복사됨'">복사</button><button class="primary" onclick="fillAsk(${jsq(e)})">▶ 맡기기</button></div>`).join("") : `<div class="mut">예시가 없어요</div>`}
+    ${ex.length ? ex.map(e => `<div class="sk-exrow"><span>“${esc(e)}”</span><button onclick="navigator.clipboard.writeText(${jsq(e)});this.textContent='복사됨'">복사</button><button class="primary" onclick="fillAsk(${jsq(e)})">▶ 태스크로 실행</button></div>`).join("") : `<div class="mut">예시가 없어요</div>`}
     <div class="mut" style="margin-top:6px">직접 부르기: Claude Code <code>/${esc(k.name)}</code> · Codex <code>$${esc(k.name)}</code></div>
     <h4>언제 쓰나</h4><p class="sk-desc">${esc(k.description)}</p>
     <details class="sk-body"><summary>스킬 절차 전문 보기</summary>${mdToHtml(k.body || "")}</details>
@@ -1926,20 +2412,34 @@ function newChat() { if (CHAT.running) return; CHAT.session = null; CHAT.id = nu
 document.addEventListener("keydown", e => { if (e.target && e.target.id === "chatInput" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat(); } });
 
 /* ---- Rules: 팀원 AI가 읽는 공통 원칙·모드 지침·팀 원칙 (읽기만) ---- */
+/* AI 규칙: 키트 공통 원칙 · 우리 팀 원칙 · 모드 지침을 탭으로. 절(##)마다 접었다 펼치는 노션식 토글 */
+const GR = {tab: "kit", data: null};
 async function loadRules() {
   if (TOKEN.startsWith("__")) return;
-  try {
-    const r = await api("/api/rules", {});
-    const full = r.mode === "full";
-    $("rulesMode").innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>지침 모드</b><span class="chip ${full ? "blue" : ""}">${full ? "full · 키트 기능 모두 켜짐" : "light · 가벼운 모드 (기본)"}</span>
-      <span class="mut">AI에게 "키트 가볍게 해줘" 또는 "키트 기능 다 켜줘"라고 하면 바뀌어요.</span></div>`;
-    $("rulesPrinciples").className = r.principles ? "" : "empty";
-    $("rulesPrinciples").innerHTML = r.principles ? mdToHtml(r.principles) : "공통 원칙 파일을 찾지 못했어요. 키트를 업데이트(kit sync)해 보세요.";
-    $("rulesModeName").textContent = full ? "AGENTS-full.md" : "AGENTS-light.md";
-    $("rulesModeRules").innerHTML = r.modeRules ? mdToHtml(r.modeRules) : `<div class="empty">모드 부가 지침이 없어요</div>`;
-    $("rulesTeamWrap").style.display = r.team ? "" : "none";
-    if (r.team) $("rulesTeam").innerHTML = mdToHtml(r.team);
-  } catch (e) { $("rulesPrinciples").textContent = "불러오지 못했어요: " + e.message; }
+  try { GR.data = await api("/api/rules", {}); grDraw(); }
+  catch (e) { $("grBody").innerHTML = `<div class="empty">불러오지 못했어요: ${esc(e.message)}</div>`; }
+}
+function grSections(md) {
+  const out = []; let cur = null;
+  for (const line of String(md || "").split("\n")) {
+    const h = line.match(/^##\s+(.*)/);
+    if (h) { cur = {title: h[1].trim(), body: []}; out.push(cur); continue; }
+    if (/^#\s/.test(line)) continue;
+    if (cur) cur.body.push(line); else if (line.trim() && !/^>/.test(line)) { if (!out.intro) out.intro = []; out.intro.push(line); }
+  }
+  return out;
+}
+function grDraw() {
+  const r = GR.data; if (!r) return;
+  const full = r.mode === "full", tabs = [["kit", "키트 공통"], ...(r.team ? [["team", "우리 팀"]] : []), ["mode", full ? "모드 · full" : "모드 · light"]];
+  if (!tabs.some(t => t[0] === GR.tab)) GR.tab = "kit";
+  $("grTabs").innerHTML = tabs.map(([k, l]) => `<button class="${GR.tab === k ? "on" : ""}" onclick="GR.tab='${k}';grDraw()">${esc(l)}</button>`).join("");
+  const md = GR.tab === "team" ? r.team : GR.tab === "mode" ? r.modeRules : r.principles;
+  const secs = grSections(md);
+  const src = GR.tab === "team" ? "팀 저장소 context/AGENTS.md" : GR.tab === "mode" ? (full ? "AGENTS-full.md" : "AGENTS-light.md") : "kit/context/AGENTS.md";
+  $("grBody").innerHTML = !md ? `<div class="nr-empty">없어요</div>` : `<div class="gr-src">${esc(src)}</div>` + (secs.length
+    ? secs.map((x, i) => `<details class="gr-sec"${i < 1 ? " open" : ""}><summary><span class="nr-car"></span>${esc(x.title)}<span class="gr-n">${x.body.filter(l => /^\s*[-*]\s/.test(l)).length || ""}</span></summary><div class="gr-md">${mdToHtml(x.body.join("\n"))}</div></details>`).join("")
+    : `<div class="gr-md">${mdToHtml(md)}</div>`);
 }
 /* 프로젝트 설명·규칙: 고른 프로젝트의 AGENTS.md(없으면 CLAUDE.md)를 보여 주고, 없으면 kit init 으로 초안 생성, kit rule 로 한 줄 추가 */
 function prInit() {
@@ -1965,26 +2465,79 @@ function prRulesOf(md) {
   for (const raw of md.split(/\r?\n/)) {
     const h = raw.match(/^#{2,4}\s+(.*)/); if (h) { sec = /규칙|rule/i.test(h[1]) ? h[1].trim() : null; continue; }
     const b = raw.match(/^\s*[-*]\s+(.+)/); if (!sec || !b) continue;
-    const m = b[1].match(/^(.*?)\s*\(이유:\s*(.*)\)\s*$/); out.push({sec, text: (m ? m[1] : b[1]).replace(/\*\*/g, "").trim(), why: m ? m[2] : ""});
+    const m = b[1].match(/^(.*?)\s*\(이유:\s*(.*)\)\s*$/); out.push({sec, raw, text: (m ? m[1] : b[1]).replace(/\*\*/g, "").trim(), why: m ? m[2] : ""});
   }
   return out;
 }
 async function prLoad(dir) {
   localStorage.setItem("prDir", dir); const list = $("prRules"), desc = $("prDescBox");
-  list.innerHTML = `<li class="sec">불러오는 중…</li>`; $("prBody").innerHTML = ""; $("prAddMsg").textContent = "";
+  list.innerHTML = `<div class="empty">불러오는 중…</div>`; $("prBody").innerHTML = ""; $("prAddMsg").textContent = ""; $("prAddBox").innerHTML = "";
   try {
     const r = await api("/api/project-rules", {dir});
-    if (r.code !== 0) { list.innerHTML = `<li class="sec">${esc(r.output)}</li>`; desc.hidden = true; return; }
+    if (r.code !== 0) { list.innerHTML = `<div class="empty">${esc(r.output)}</div>`; desc.hidden = true; return; }
     $("prInitBtn").hidden = !!r.file;
-    if (!r.file) { desc.hidden = false; desc.innerHTML = `이 프로젝트에는 AI 작업 지침(AGENTS.md)이 없어요. <b>초안 생성</b>을 누르면 폴더를 훑어 초안을 보여 주고, 확인한 뒤에 만들어요.`; list.innerHTML = ""; return; }
-    const d = prDesc(r.text), rules = prRulesOf(r.text);
-    desc.hidden = false; desc.innerHTML = `<span class="mut">프로젝트 설명 · ${esc(r.file)}</span><br>${d ? esc(d) : `<span class="mut">첫 제목 아래에 한두 줄로 적으면 여기에 보여요</span>`}`;
-    let last = null;
-    list.innerHTML = rules.map((x, i) => (x.sec !== last && new Set(rules.map(y => y.sec)).size > 1 ? `<li class="sec">${esc(last = x.sec)}</li>` : (last = x.sec, "")) +
-      `<li><div class="rh" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden;this.firstChild.textContent=this.nextElementSibling.hidden?'▸':'▾'"><span class="car">▸</span><span>${esc(x.text)}</span></div><div class="rd" hidden>${x.why ? "이유: " + esc(x.why) : `<span class="mut">이유가 적혀 있지 않아요</span>`}</div></li>`).join("")
-      || `<li class="sec" style="font-weight:400">규칙 절이 아직 없어요. 아래에 한 줄 적어 추가하면 "## 팀 규칙" 절을 만들어요.</li>`;
-    $("prBody").innerHTML = `<details class="ru-more"><summary>${esc(r.file)} 전체 보기</summary><div class="card">${mdToHtml(r.text)}</div></details>`;
-  } catch (e) { list.innerHTML = `<li class="sec">불러오지 못했어요: ${esc(e.message)}</li>`; }
+    $("prAiBtn").hidden = $("prEditBtn").hidden = !r.file;
+    if (!r.file) { desc.hidden = true; $("prFile").textContent = ""; list.innerHTML = `<div class="nr-empty">AGENTS.md가 없어요</div>`; return; }
+    desc.hidden = true; PR.file = r.file; PR.text = r.text; PR.dir = dir; $("prFile").textContent = r.file;
+    /* 회의록과 같은 노션식 편집기로 바로 고친다. 팀원 역할 표는 위 표에서 고치므로 빼고 보여 주고, 저장할 때 서버가 다시 붙인다 */
+    const body = r.text.replace(/(^|\n)##\s*팀원 역할[^\n]*\n[\s\S]*?(?=\n##\s|$)/, "$1").replace(/\n{3,}/g, "\n\n");
+    if (DOC.dirty) await docFlush();
+    $("docMain").innerHTML = ""; DOC.rules = true;
+    list.innerHTML = `<div id="docEd" class="dc-ed nr-ed" contenteditable="true" spellcheck="false" aria-label="규칙" role="textbox" aria-multiline="true"></div>`;
+    const ed = $("docEd"); ed.innerHTML = docMdToHtml(body) || "<p><br></p>"; docEdBind(ed);
+  } catch (e) { list.innerHTML = `<div class="empty">불러오지 못했어요: ${esc(e.message)}</div>`; }
+}
+/* 규칙 고치기·지우기·전체 편집·AI 초안 */
+const PR = {rules: [], file: "", text: "", timer: 0};
+function prTouch() {
+  clearTimeout(PR.timer); $("prAddMsg").textContent = "편집 중…";
+  PR.timer = setTimeout(async () => {
+    const ed = $("docEd"); if (!ed || !DOC.rules) return;
+    try { const r = await api("/api/project-rules-save", {dir: PR.dir, text: docHtmlToMd(ed), keepRoles: "1"}); $("prAddMsg").textContent = r.code === 0 ? "저장됨 · 커밋은 직접 해요" : "⚠️ " + r.output; }
+    catch (e) { $("prAddMsg").textContent = "⚠️ " + e.message; }
+  }, 900);
+}
+function prEditRule(i) {
+  const x = PR.rules[i], el = document.querySelector(`.nr-rule[data-i="${i}"]`); if (!x || !el) return;
+  el.outerHTML = `<form class="nr-add nr-edit" onsubmit="event.preventDefault();prSaveRule(${i}, this)" onkeydown="if(event.key==='Escape')prLoad(TK.proj)"><input name="rule" maxlength="300" value="${esc(x.text)}" aria-label="규칙"><input name="why" maxlength="300" value="${esc(x.why)}" placeholder="이유 (선택)" aria-label="이유"><button type="button" onclick="prLoad(TK.proj)">취소</button><button class="primary">저장</button></form>`;
+  const f = document.querySelector(".nr-edit input"); f.focus(); f.setSelectionRange(f.value.length, f.value.length);
+}
+async function prSaveRule(i, form) {
+  const x = PR.rules[i], rule = form.rule.value.trim(), why = form.why.value.trim(); if (!rule) { form.rule.focus(); return; }
+  const bullet = (x.raw.match(/^\s*([-*])/) || [, "-"])[1];
+  await prLineApi(x.raw, `${bullet} ${rule}${why ? ` (이유: ${why})` : ""}`);
+}
+async function prDelRule(i, btn) { const x = PR.rules[i]; if (!x || !confirm(`이 규칙을 지울까요?\n\n${x.text}`)) return; btn.disabled = true; await prLineApi(x.raw, ""); }
+async function prLineApi(old, line) {
+  try { const r = await api("/api/project-rule-edit", {dir: TK.proj, old, line}); if (r.code !== 0) toast("⚠️ 규칙", r.output); }
+  catch (e) { toast("⚠️ 규칙", e.message); }
+  prLoad(TK.proj);
+}
+async function prEditAll() {
+  try { const r = await api("/api/project-rules", {dir: TK.proj}); if (r.code === 0) PR.text = r.text; } catch (e) { /* 마지막으로 읽은 내용으로 연다 */ }
+  modal(`<div class="nr-modal"><div class="nr-tbar"><b>${esc(PR.file)}</b><span class="mut" style="margin-left:8px">${esc(tkName(TK.proj))}</span></div><textarea id="prAll" spellcheck="false">${esc(PR.text)}</textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button onclick="$('modal').style.display='none'">취소</button><button class="primary" onclick="prSaveAll(this)">저장</button></div></div>`);
+  document.querySelector("#modalBody > div:last-child").remove(); $("prAll").focus();
+}
+async function prSaveAll(btn) {
+  btn.disabled = true;
+  try { const r = await api("/api/project-rules-save", {dir: TK.proj, text: $("prAll").value}); if (r.code !== 0) { toast("⚠️ 저장", r.output); btn.disabled = false; return; }
+    $("modal").style.display = "none"; toast("저장했어요", r.file); prLoad(TK.proj); pjTeamRender(); }
+  catch (e) { toast("⚠️ 저장", e.message); btn.disabled = false; }
+}
+/* AI에게 규칙 후보를 받는다: 그 프로젝트에 태스크를 만들고, 답은 내 차례에 온다. 파일은 고치지 않게 한다 */
+async function prAiDraft(btn) {
+  btn.disabled = true;
+  try {
+    const r = await api("/api/ws/task", {dir: TK.proj, title: "팀 규칙 초안", agent: "claude", goal: `이 프로젝트의 코드와 ${PR.file || "AGENTS.md"}를 읽고, "## 팀 규칙"에 넣을 만한 규칙을 5개 이내로 제안해 주세요.\n- 형식: "- 규칙 (이유: 왜 필요한지, 근거가 된 파일:줄)"\n- 이미 있는 규칙과 겹치면 빼요\n- 파일은 고치지 말고 답변으로만 주세요`});
+    if (r.code !== 0) { toast("⚠️ AI로 초안", r.output); return; }
+    await wsRefresh(); toast("AI가 규칙 초안을 쓰는 중이에요", "끝나면 Overview의 내 차례에 와요");
+  } catch (e) { toast("⚠️ AI로 초안", e.message); } finally { btn.disabled = false; }
+}
+function prAddRow(open) {
+  $("prAddBox").innerHTML = open
+    ? `<form class="nr-add" onsubmit="event.preventDefault();prAdd(this.querySelector('button.primary'))" onkeydown="if(event.key==='Escape')prAddRow(false)"><input id="prRule" maxlength="300" placeholder="규칙" aria-label="규칙"><input id="prWhy" maxlength="300" placeholder="이유 (선택)" aria-label="이유"><button type="button" onclick="prAddRow(false)">취소</button><button class="primary">추가</button></form>`
+    : `<button class="nt-new nr-new" onclick="prAddRow(true);$('prRule').focus()">＋ 새 규칙</button>`;
 }
 async function prDraft(btn) {
   const dir = $("prDir").value; if (!dir) { toast("⚠️ 초안 생성", "프로젝트 폴더를 먼저 골라 주세요"); return; }
@@ -2002,13 +2555,13 @@ async function prDraftWrite(btn) {
   catch (e) { toast("⚠️ 초안 생성", e.message); btn.disabled = false; }
 }
 async function prAdd(btn) {
-  const dir = $("prDir").value, line = $("prRule").value.trim(); if (!dir || !line) { $("prAddMsg").textContent = !dir ? "프로젝트 폴더를 먼저 골라 주세요" : "규칙 한 줄을 적어 주세요"; return; }
-  const m = line.match(/^(.*?)\s*\(이유:\s*(.*)\)\s*$/);
+  const dir = $("prDir").value, line = $("prRule").value.trim(); if (!dir || !line) { $("prRule").focus(); return; }
+  const m = line.match(/^(.*?)\s*\(이유:\s*(.*)\)\s*$/), why = $("prWhy") ? $("prWhy").value.trim() : "";
   btn.disabled = true;
   try {
-    const r = await api("/api/project-rule", {dir, rule: m ? m[1] : line, why: m ? m[2] : ""});
-    if (r.code === 0) { $("prRule").value = ""; await prLoad(dir); }
-    $("prAddMsg").textContent = (r.output || "").split("\n")[0] + (r.code === 0 ? " · 커밋은 하지 않았어요" : "");
+    const r = await api("/api/project-rule", {dir, rule: m ? m[1] : line, why: why || (m ? m[2] : "")});
+    if (r.code === 0) { await prLoad(dir); toast("규칙을 넣었어요", (r.output || "").split("\n")[0]); }
+    else $("prAddMsg").textContent = (r.output || "").split("\n")[0];
   } catch (e) { $("prAddMsg").textContent = e.message; } finally { btn.disabled = false; }
 }
 
@@ -2203,6 +2756,7 @@ async function docFlush() {
 }
 window.addEventListener("beforeunload", e => { if (DOC.dirty || DOC.saving) { docSave(); e.preventDefault(); e.returnValue = ""; } });
 function docInit() {
+  if (DOC.rules) { clearTimeout(PR.timer); DOC.rules = false; const e = $("docEd"); if (e) e.remove(); if (DOC.dir && DOC.list.length) docRender(); }
   const sel = $("docDir"), cur = (typeof TK !== "undefined" && TK.proj) || DOC.dir || localStorage.getItem("docDir") || localStorage.getItem("prDir") || ((S && S.projects || [])[0] || {}).path || "";
   const list = (S && S.projects || []).map(p => p.path); if (cur && !list.includes(cur)) list.unshift(cur);
   sel.innerHTML = list.map(p => `<option value="${esc(p)}">${esc(((S && S.projects || []).find(x => x.path === p) || {}).name || p.split(/[\\/]/).pop())}</option>`).join("") || `<option value="">프로젝트 없음 · 폴더를 골라 주세요</option>`;
@@ -2267,7 +2821,7 @@ async function docStart(kind, ask, ref) {
   if (ask && ask.trim()) docGen(ask.trim(), ref);
 }
 function docSt(html) { const el = $("docSaveSt"); if (el) el.innerHTML = html; }
-function docTouch() { DOC.dirty = true; clearTimeout(DOC.timer); DOC.timer = setTimeout(docSave, 1000); docSt("편집 중…"); }
+function docTouch() { if (DOC.rules) { prTouch(); return; } DOC.dirty = true; clearTimeout(DOC.timer); DOC.timer = setTimeout(docSave, 1000); docSt("편집 중…"); }
 function docCollect() {
   const c = DOC.cur; if (!c || !$("docTitle")) return;
   c.fm.title = $("docTitle").value.trim();
@@ -3407,7 +3961,9 @@ function wsInboxRender() {
 const TK = {open: null, sig: "", bodySig: "", proj: localStorage.getItem("tkProj") || "", apOpen: new Set()};
 /* 폴더 경로 비교용: 드라이브 대소문자·슬래시 방향·끝 슬래시 차이를 없앤다 */
 const tkKey = d => String(d || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
-const tkName = d => String(d || "").split(/[\\/]/).filter(Boolean).pop() || "폴더 없음";
+/* 프로젝트 없이 만든 태스크가 일하는 폴더 (~/.kit/general) */
+const tkGeneral = d => /[\\/]\.kit[\\/]general[\\/]?$/.test(String(d || ""));
+const tkName = d => tkGeneral(d) ? "프로젝트 없음" : String(d || "").split(/[\\/]/).filter(Boolean).pop() || "폴더 없음";
 /* 태스크가 있는 프로젝트(최근 것 먼저) + 지금 고른 프로젝트 */
 function tkProjects() {
   const m = new Map();
@@ -3420,11 +3976,11 @@ function tkPinned() { try { return JSON.parse(localStorage.getItem("tkProjs") ||
 function tkNav() {
   const el = $("navProjects"); if (!el) return;
   const onTasks = $("p-tasks").classList.contains("on"), key = tkKey(TK.proj);
-  const sig = JSON.stringify([onTasks, key, tkProjects().map(p => [p.dir, p.tasks.map(s => tkCol(s))])]);
+  const sig = JSON.stringify([onTasks, key, tkProjects().map(p => [p.dir, p.tasks.map(s => tkCol(s))]), (S && S.projectIcons) || {}]);
   if (el.dataset.k === sig) return; el.dataset.k = sig;
   el.innerHTML = tkProjects().map(p => { const w = p.tasks.filter(s => ["ask", "review"].includes(tkCol(s))).length;
-    return `<a data-p="tasks" data-proj="${esc(p.dir)}" class="${onTasks && tkKey(p.dir) === key ? "on" : ""}" title="${esc(p.dir)}"><span class="lb">${esc(p.name)}</span><span class="nav-badge">${w || ""}</span></a>`; }).join("")
-    + `<a class="add" data-add-proj title="GitHub 주소로 프로젝트를 넣어요"><span class="lb">+ 프로젝트</span></a>`;
+    return `<a data-p="tasks" data-proj="${esc(p.dir)}" class="${onTasks && tkKey(p.dir) === key ? "on" : ""}" title="${esc(p.dir)}">${ovIcon(p.dir, "sm")}<span class="lb">${esc(tkGeneral(p.dir) ? "No project" : p.name)}</span><span class="nav-badge">${w || ""}</span></a>`; }).join("")
+    + `<a class="add" data-add-proj title="GitHub 주소로 프로젝트를 넣어요"><span class="lb">+ Project</span></a>`;
   const all = document.querySelector('#nav a[data-p="tasks"][data-proj=""]'); if (all) all.classList.toggle("on", onTasks && !key);
 }
 function tkSetProj(dir) { TK.proj = dir || ""; localStorage.setItem("tkProj", TK.proj); TK.open = null; TK.arch = false; tkRender(); tkNav(); }
@@ -3482,12 +4038,18 @@ function tkMeta(s) {
   if (c === "ask" && s.permWait) return `<div class="m q">🔐 ${esc(s.permWait.text)}</div>${s.archivedAt ? "" : tkPermAct(s, true)}`;
   if (c === "ask" && s.limit) return `<div class="m q">⏳ 사용량 한도로 멈췄어요${tkLimitWhen(s) ? " · " + esc(tkLimitWhen(s)) : ""}</div><div class="tk-act"><button class="primary" onclick="event.stopPropagation();wsAct(${jsq(s.config.id)}, 'resume-limit', {}, this)">이어 하기</button></div>`;
   if (c === "ask") { const k = tkAskKind(s), sumText = s.summary && s.summary.text ? s.summary.text.replace(/^요약 · /, "") : "";
-    return `<div class="m q">${k === "perm" ? "🔐" : k === "ask" ? "🙋" : "⏸"} ${esc(k === "gate" ? sumText || "결과를 확인하고 승인해 주세요" : s.askText)}</div>${s.archivedAt ? "" : tkAskAct(s)}`; }
+    return `<div class="m q">${k === "perm" ? "🔐" : k === "ask" ? "🙋" : "⏸"} ${esc(k === "gate" ? sumText || "결과를 확인하고 승인해 주세요" : s.askText)}</div>${s.archivedAt ? "" : k === "ask" ? tkReply(s, "직접 답하기") : tkAskAct(s)}`; }
   if (c === "review" || c === "done") { const f = tkFiles(sum).length;
-    return `<div class="m">${f ? `파일 ${f}개 변경` : "바꾼 파일 없음"}${sum.tests ? ` · 테스트 ${sum.testOk ? "통과로 보임" : "실패로 보임"}` : ""}</div>`; }
+    return `<div class="m">${f ? `파일 ${f}개 변경` : "바꾼 파일 없음"}${sum.tests ? ` · 테스트 ${sum.testOk ? "통과로 보임" : "실패로 보임"}` : ""}</div>${c === "review" && !s.archivedAt ? tkReply(s, "이어서 시키기", `<button onclick="wsAct(${jsq(s.config.id)}, 'reviewed', {}, this)">확인 완료</button>`) : ""}`; }
   if (s.status === "failed") return `<div class="m e">실패 · 열어서 다시 시작</div>`;
   if (s.status === "stopped") return `<div class="m">중단됨</div>`;
   return `<div class="m">${s.config.steps.length ? `단계 ${s.config.steps.length}개` : "시작 전"}</div>`;
+}
+/* 보드 카드에서 바로 답하기: 예상 답 버튼 + 입력칸 (Overview 내 차례와 같은 동작). 카드를 누른 것으로 치지 않게 막는다 */
+function tkReply(s, ph, extra) {
+  const id = s.config.id, q = jsq(id), rs = (s.summary || {}).replies || [];
+  return `<div class="tk-inline" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()">${rs.length ? `<div class="ov-chips">${rs.map(r => `<button onclick="ovQuick(${q}, ${jsq(r)}, this)">${esc(r)}</button>`).join("")}</div>` : ""}
+    <div class="ov-reply"><textarea data-id="${esc(id)}" rows="1" placeholder="${ph}" aria-label="${ph}" oninput="OV.draft[this.dataset.id]=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();ovSend(${q}, this)}"></textarea>${extra || ""}</div></div>`;
 }
 /* 카드 안에 승인 버튼이 들어가서 카드 자체는 button이 아니라 div(role=button)로 둔다 */
 const tkCard = s => `<div class="tk-card" id="tkc-${esc(s.config.id)}" role="button" tabindex="0" onclick="tkOpen(${jsq(s.config.id)})" onkeydown="if(event.target===this&&event.key==='Enter')tkOpen(${jsq(s.config.id)})"><span class="t">${esc(s.config.task)}</span><span class="who">${esc(wsAgent(s.config))} · ${esc(tkDir(s))}</span>${tkMeta(s)}${tkMore(s)}</div>`;
@@ -3552,6 +4114,7 @@ function tkGoCard(id) {
 }
 function tkRender() {
   const page = $("p-tasks"); if (!page || !page.classList.contains("on")) return;
+  const ae = document.activeElement; if (!TK.open && ae && ae.tagName === "TEXTAREA" && $("tkBoard").contains(ae)) return;   // 카드에서 답을 쓰는 중에는 다시 그리지 않는다
   if (TK.open && !wsFind(TK.open)) TK.open = null;
   histSync();
   if (!TK.open && TK.pv) { TK.pv = null; tkPvRender(); }
@@ -3561,18 +4124,19 @@ function tkRender() {
   const L = WS.list.filter(inProj), done = L.filter(s => tkCol(s) === "done"), A = WS.arch.filter(inProj);
   if (TK.arch) { tkArchView(A); return; }
   $("tkBoard").dataset.k = ""; if (key) tkSyncLoad();
-  $("tkBoard").innerHTML = `<div class="tk-ph"><h1 title="${esc(TK.proj)}">${key ? esc(tkName(TK.proj)) : "모든 태스크"}</h1><span class="st">진행 <b>${L.filter(s => s.status === "running").length}</b>/4 · 나를 기다림 <b>${L.filter(s => ["ask", "review"].includes(tkCol(s))).length}</b></span><span style="flex:1"></span>
-      ${tkSyncBtn()}${A.length ? `<button class="lnk" onclick="TK.arch=true;tkRender()" title="보관한 태스크를 찾아보고 꺼내요">보관함 ${A.length}</button>` : ""}<button class="lnk" onclick="go('workspace')">터미널로 보기</button><button onclick="wsIssues(this)" title="이 프로젝트의 GitHub에서 나한테 배정된 Issue로 만들어요">내 Issue</button><button class="primary" onclick="tkNew()">+ 새 태스크</button></div>
+  $("tkBoard").innerHTML = `<div class="tk-ph"><h1 title="${esc(TK.proj)}">${key ? esc(tkName(TK.proj)) : "All Tasks"}</h1><span class="st">진행 <b>${L.filter(s => s.status === "running").length}</b>/4 · 내 차례 <b>${L.filter(s => ["ask", "review"].includes(tkCol(s))).length}</b></span><span style="flex:1"></span>
+      ${tkSyncBtn()}${A.length ? `<button class="lnk" onclick="TK.arch=true;tkRender()" title="보관한 태스크를 찾아보고 꺼내요">보관함 ${A.length}</button>` : ""}<button class="primary" onclick="tkNew()">+ 새 태스크</button></div>
     <div class="tk-board">${TK_COLS.map(([k, l]) => { const C = L.filter(s => tkCol(s) === k);
       return `<div class="tk-col ${k}"><div class="bh"><b>${l}</b><span>${C.length}</span></div><div class="tk-cards">${C.map(tkCard).join("") || `<div class="tk-empty">없음</div>`}</div></div>`; }).join("")}</div>
     ${done.length ? `<details class="tk-done" ${TK.doneOpen ? "open" : ""} ontoggle="TK.doneOpen=this.open"><summary>완료 ${done.length}개</summary><div class="tk-cards">${done.map(tkCard).join("")}</div></details>` : ""}
-    ${L.length ? "" : `<div class="empty" style="margin-top:14px">${key ? esc(tkName(TK.proj)) + "에 " : ""}아직 태스크가 없어요. <b>+ 새 태스크</b>로 할 일을 적으면 AI가 바로 시작해요.</div>`}`;
+    ${L.length ? "" : `<div class="empty" style="margin-top:14px">${key ? esc(tkName(TK.proj)) + "에 " : ""}아직 태스크가 없어요.</div>`}`;
+  $("tkBoard").querySelectorAll("textarea[data-id]").forEach(t => { t.value = OV.draft[t.dataset.id] || ""; });
 }
 /* 보관함: 보드에서 숨긴 태스크. 매초 다시 그리므로 목록이 바뀔 때만 그려서 검색창 입력을 지킨다 */
 function tkArchView(A) {
   const b = $("tkBoard"), sig = JSON.stringify([TK.proj, A.map(s => [s.config.id, s.config.task, s.archivedAt])]);
   if (b.dataset.k !== sig) { b.dataset.k = sig;
-    b.innerHTML = `<div class="tk-ph"><button class="lnk" onclick="TK.arch=false;tkRender()">← ${TK.proj ? esc(tkName(TK.proj)) : "모든 태스크"}</button><h1>보관함</h1><span class="st">${A.length}개 · 열어서 꺼내면 이어서 해요</span></div>
+    b.innerHTML = `<div class="tk-ph"><button class="lnk" onclick="TK.arch=false;tkRender()">← ${TK.proj ? esc(tkName(TK.proj)) : "All Tasks"}</button><h1>보관함</h1><span class="st">${A.length}개 · 열어서 꺼내면 이어서 해요</span></div>
       ${A.length ? `<input id="tkArchQ" placeholder="제목으로 찾기" aria-label="보관한 태스크 찾기" value="${esc(TK.q || "")}" oninput="TK.q=this.value;tkArchList()" style="width:100%;box-sizing:border-box;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">` : ""}
       <div class="tk-cards" id="tkArchList"></div>`; }
   tkArchList();
@@ -3608,65 +4172,173 @@ async function tkPurge(id, btn) {
     TK.open = null; tkRender();
   } catch (e) { toast("⚠️ 지우기", e.message); } finally { btn.disabled = false; }
 }
-/* Overview: 지금 처리할 것(승인·질문·검토)을 그 자리에서, 그다음 진행 중·이어서 할 일·프로젝트. 빠른 입력으로 바로 맡긴다 */
+/* Overview: 나를 기다리는 태스크는 한 줄씩. 누르면 그 자리에서 펼쳐 답하고 정한다 (대화에 들어가지 않아도 되게). 진행 중은 위에 얇게 */
+const OV = {draft: {}, open: new Set(), exp: null, all: false};
 function hmTasks() {
-  const w = $("homeWait"), t = $("homeTasks"); if (!w || !$("p-home").classList.contains("on")) return;
+  const w = $("homeWait"); if (!w || !$("p-home").classList.contains("on")) return;
+  ovDirs(); ovProjects();
   const mine = WS.list.filter(s => ["ask", "review"].includes(tkCol(s))).sort((a, b) => (tkCol(a) === "ask" ? 0 : 1) - (tkCol(b) === "ask" ? 0 : 1));
   const run = WS.list.filter(s => tkCol(s) === "run" || (s.remote && s.remote.busy));
-  const sig = JSON.stringify([WS.loaded, Math.floor(Date.now() / 60000), TK.apOpen.size, (S && S.wraps) || [], WS.list.map(s => [s.config.id, s.status, s.reviewed, s.askText, s.config.task, s.permWait && s.permWait.req, s.limit, s.remote && s.remote.busy])]);
-  ovDirs();
+  $("ovWaitN").textContent = mine.length || ""; $("ovRunN").textContent = run.length || ""; $("ovRunH").hidden = !run.length;
+  const rsig = JSON.stringify([WS.loaded, Math.floor(Date.now() / 30000), run.map(s => [s.config.id, s.current, s.remote && s.remote.busy])]);
+  if ($("ovRun").dataset.k !== rsig) { $("ovRun").dataset.k = rsig;
+    $("ovRun").innerHTML = run.length ? `<div class="ov-run">${run.map(s => { const away = s.status !== "running" && s.remote && s.remote.busy;
+      return `<button class="ov-run-i" onclick="go('tasks');tkOpen(${jsq(s.config.id)})" title="대화 열기"><span class="dot-live"></span><span class="ov-ri"><b>${esc(s.config.task)}</b><span class="mut">${away ? `다른 PC(${esc(s.remote.device)})에서 실행 중` : esc(s.current || "작업 중") + (s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : "")}</span></span><span class="ov-p">${ovIcon(s.config.workingDirectory, "sm")}${esc(tkName(s.config.workingDirectory))}</span></button>`; }).join("")}</div>` : ""; }
+  if (w.contains(document.activeElement) && document.activeElement.tagName === "TEXTAREA") return;   // 답을 쓰는 중에는 다시 그리지 않는다
+  if (OV.exp && !mine.some(s => s.config.id === OV.exp)) OV.exp = null;
+  const sig = JSON.stringify([WS.loaded, OV.exp, OV.all, [...OV.open], TK.apOpen.size, WS.list.map(s => [s.config.id, s.status, s.reviewed, s.askText, s.config.task, s.permWait && s.permWait.req, s.limit, (s.summary || {}).answer])]);
   if (w.dataset.k === sig) return; w.dataset.k = sig;
-  $("ovWaitN").textContent = mine.length || ""; $("ovRunN").textContent = run.length || "";
-  const title = s => `<button class="ov-t" onclick="go('tasks');tkOpen(${jsq(s.config.id)})" title="대화 열기">${esc(s.config.task)}</button><span class="ov-p">${esc(tkName(s.config.workingDirectory))}</span>`;
-  w.innerHTML = !WS.loaded ? `<div class="empty">불러오는 중…</div>` : mine.length ? mine.map(s => { const c = tkCol(s), q = jsq(s.config.id);
-      const act = c === "review" ? `<div class="m">${esc(tkMeta(s).replace(/<[^>]+>/g, ""))}</div><div class="tk-act"><button onclick="go('tasks');tkOpen(${q})">결과 보기</button><button class="primary" onclick="wsAct(${q}, 'reviewed', {}, this)">확인 완료</button></div>` : tkMeta(s);
-      return `<div class="ov-item"><div class="ov-row"><span class="tk-pill ${c}">${TK_LABEL[c]}</span>${title(s)}</div>${act}</div>`; }).join("")
-    : `<div class="empty">지금 기다리는 태스크가 없어요 👍</div>`;
-  $("ovRun").innerHTML = !WS.loaded ? "" : run.length ? run.map(s => { const away = s.status !== "running" && s.remote && s.remote.busy;
-      return `<div class="ov-item"><div class="ov-row"><span class="dot-live"></span>${title(s)}</div><div class="m">${away ? `💻 ${esc(s.remote.device)}에서 실행 중` : esc(s.current || "작업 중") + (s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : "")}</div>${away ? "" : `<div class="bar2"><i></i></div>`}</div>`; }).join("")
-    : `<div class="empty">지금 AI가 하는 일이 없어요</div>`;
-  const wraps = (S && S.wraps) || [], todo = WS.list.filter(s => tkCol(s) === "todo" && !(s.remote && s.remote.busy)).slice(0, 4);
-  $("ovNext").innerHTML = (wraps.length || todo.length) ? `<div class="ov-next">${wraps.map(x => `<div class="ov-item"><div class="ov-row"><span class="ov-tag">📝 메모</span><b>${esc(x.project)}</b><span class="ov-p">${esc(x.date)}</span></div>
-        <ul class="ov-list">${x.next.map(l => `<li><span>${inline(l)}</span><button class="ghost" title="이 할 일로 새 태스크를 만들어요" onclick="ovFill(${jsq(l)}, ${jsq(x.project)})">맡기기</button></li>`).join("")}</ul></div>`).join("")}
-      ${todo.map(s => `<div class="ov-item"><div class="ov-row"><span class="ov-tag ${s.status === "failed" ? "e" : ""}">${s.status === "failed" ? "⚠ 실패" : s.status === "stopped" ? "■ 멈춤" : "시작 전"}</span>${title(s)}<button class="primary ov-go" onclick="tkStart(${jsq(s.config.id)}, this)">▶ ${s.status === "idle" || s.status === "ready" ? "시작" : "다시 시작"}</button></div></div>`).join("")}</div>`
-    : `<div class="empty">이어서 할 일이 없어요. 하루를 마칠 때 AI에게 "오늘 마무리해줘"라고 하면 내일 시작점이 여기에 보여요</div>`;
-  const projs = tkProjects().filter(p => p.tasks.length), n = (p, k) => p.tasks.filter(s => tkCol(s) === k).length;
-  t.innerHTML = `<div class="hm-projs">${projs.map(p => { const last = p.tasks[p.tasks.length - 1];
-      return `<button class="hm-proj" title="${esc(p.dir)}" onclick="go('tasks');tkSetProj(${jsq(p.dir)})"><b>${esc(p.name)}</b>
-        <span class="n"><span class="r">진행 <em>${n(p, "run")}</em></span><span class="a">대기 <em>${n(p, "ask")}</em></span><span class="v">검토 <em>${n(p, "review")}</em></span><span>완료 <em>${n(p, "done")}</em></span></span>
-        ${last ? `<span class="last">최근: ${esc(last.config.task)}</span>` : ""}</button>`; }).join("")}
-      <button class="hm-proj hm-add" onclick="go('tasks');tkAddProj()">+ 프로젝트 넣기<span class="last">GitHub 주소만 넣으면 돼요</span></button></div>`;
-  ovWeek();
+  const MAX = 6, shown = OV.all ? mine : mine.slice(0, MAX);
+  w.innerHTML = !WS.loaded ? `<div class="empty">불러오는 중…</div>` : mine.length ? `<div class="ov-wait">${shown.map(s => { const id = s.config.id, on = OV.exp === id;
+      return `<div class="ov-w ${on ? "on" : ""}"><button class="ov-wh" aria-expanded="${on}" onclick="OV.exp=${on ? "null" : jsq(id)};hmTasks()"><span class="tk-pill ${tkCol(s)}">${TK_LABEL[tkCol(s)]}</span><b>${esc(s.config.task)}</b><span class="ov-prev">${esc(ovPreview(s))}</span><span class="ov-p">${ovIcon(s.config.workingDirectory, "sm")}${esc(tkName(s.config.workingDirectory))}</span><span class="car">${on ? "▾" : "▸"}</span></button>
+        ${on ? `<div class="ov-wb">${ovWaitBody(s)}<div class="ov-open"><button class="linkish" onclick="go('tasks');tkOpen(${jsq(id)})">대화 전체 열기 →</button></div></div>` : ""}</div>`; }).join("")}
+      ${mine.length > MAX ? `<button class="ov-more" onclick="OV.all=!OV.all;hmTasks()">${OV.all ? "접기" : `${mine.length - MAX}개 더 보기`}</button>` : ""}</div>`
+    : `<div class="ov-empty">없음</div>`;
+  w.querySelectorAll("textarea[data-id]").forEach(t => { t.value = OV.draft[t.dataset.id] || ""; });
+  const f = w.querySelector(".ov-w.on textarea"); if (f && OV.focus) { OV.focus = false; f.focus(); }
 }
-/* 이번 주 숫자: 최근 7일 안에 끝낸 태스크, AI가 일한 시간, API 환산 비용 (각 태스크의 마지막 실행 요약 기준) */
-function ovWeek() {
-  const since = Date.now() - 7 * 86400000, all = WS.list.concat(WS.arch || []).filter(s => s.updated && new Date(s.updated).getTime() >= since && s.summary);
-  const done = all.filter(s => ["done", "review"].includes(tkCol(s)) || s.archivedAt).length;
-  const ms = all.reduce((a, s) => a + (Number(s.summary.ms) || 0), 0), cost = all.reduce((a, s) => a + (Number(s.summary.cost) || 0), 0);
-  $("ovWeek").innerHTML = WS.loaded ? `<div><b>${done}</b><span>이번 주 끝낸 태스크</span></div><div><b>${ms ? tkMin(ms) : "-"}</b><span>AI가 일한 시간</span></div><div><b>${cost ? "$" + cost.toFixed(2) : "-"}</b><span>API 환산 비용</span></div>` : "";
+/* 접힌 줄에 보일 한 줄: 질문·권한·한도·AI 답 첫 줄 */
+function ovPreview(s) {
+  if (s.permWait) return "🔐 " + s.permWait.text;
+  if (s.limit) return "⏳ 사용량 한도로 멈춤";
+  if (tkCol(s) === "ask") return s.askText || "단계 승인";
+  return String((s.summary || {}).answer || "").replace(/[#*`>]/g, "").split("\n").filter(Boolean)[0] || "결과 확인";
+}
+/* 종류마다 그 자리에서 할 수 있는 것. 보내기와 확인 완료는 한 줄 오른쪽에 나란히 */
+function ovWaitBody(s) {
+  const id = s.config.id, q = jsq(id), c = tkCol(s), sum = s.summary || {};
+  const reply = (ph, extra) => `<div class="ov-reply"><textarea data-id="${esc(id)}" rows="1" placeholder="${ph}" aria-label="${ph}" oninput="OV.draft[this.dataset.id]=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();ovSend(${q}, this)}"></textarea>${extra || ""}</div>`;
+  /* AI가 남긴 예상 답(KIT-ASK 의 고를 답, 끝낸 뒤 KIT-NEXT 의 이어서 시킬 말): 누르면 그대로 보낸다 */
+  const chips = (sum.replies || []).length ? `<div class="ov-chips">${sum.replies.map(r => `<button onclick="ovQuick(${q}, ${jsq(r)}, this)">${esc(r)}</button>`).join("")}</div>` : "";
+  if (c === "ask" && s.permWait) return `<div class="ov-q">🔐 ${esc(s.permWait.text)}</div>${tkPermAct(s, false)}`;
+  if (c === "ask" && s.limit) return `<div class="ov-q">⏳ 사용량 한도로 멈췄어요${tkLimitWhen(s) ? " · " + esc(tkLimitWhen(s)) : ""}</div><div class="tk-act"><button class="primary" onclick="wsAct(${q}, 'resume-limit', {}, this)">이어 하기</button></div>`;
+  if (c === "ask") { const k = tkAskKind(s);
+    if (k === "perm") return `<div class="ov-q">🔐 ${esc(s.askText)}</div>${tkAskAct(s)}`;
+    if (k === "ask") return `<div class="ov-q">${inline(s.askText || "")}</div>${chips}${reply("직접 답하기")}`;
+    const sumText = sum.text ? sum.text.replace(/^요약 · /, "") : "";
+    return `<div class="ov-q">⏸ ${esc(sumText || "이 단계 결과를 확인하고 승인해 주세요")}</div>${tkAskAct(s).replace(/tkOpen\(([^)]*)\)/, "OV.open.add($1);OV.focus=true;hmTasks()")}${OV.open.has(id) ? reply("고칠 점") : ""}`; }
+  const ans = String(sum.answer || "").trim(), long = ans.length > 400, open = OV.open.has(id), f = tkFiles(sum);
+  return `${ans ? `<div class="ov-ans">${mdToHtml(long && !open ? ans.slice(0, 400) + "…" : ans)}</div>` : ""}
+    <div class="ov-meta">${f.length ? `파일 ${f.length}개 변경` : "바꾼 파일 없음"}${sum.tests ? ` · 테스트 ${sum.testOk ? "통과" : "실패"}` : ""}${long ? ` · <button class="linkish" onclick="OV.open.${open ? "delete" : "add"}(${q});hmTasks()">${open ? "접기" : "전체 보기"}</button>` : ""}</div>
+    ${chips}${reply("이어서 시키기", `<button onclick="wsAct(${q}, 'reviewed', {}, this)">확인 완료</button>`)}`;
+}
+async function ovQuick(id, text, btn) {
+  btn.parentNode.querySelectorAll("button").forEach(b => b.disabled = true);
+  if (await wsAct(id, "send", {message: text})) { delete OV.draft[id]; OV.open.delete(id); toast("보냈어요", text); }
+  $("homeWait").dataset.k = ""; hmTasks(); tkRender();
+}
+async function ovSend(id, ta) {
+  const v = ta.value.trim(); if (!v) { ta.focus(); return; }
+  ta.disabled = true;
+  if (await wsAct(id, "send", {message: v})) { delete OV.draft[id]; OV.open.delete(id); ta.value = ""; toast("보냈어요", "AI가 이어서 일해요"); }
+  ta.disabled = false; $("homeWait").dataset.k = ""; ta.blur(); hmTasks(); tkRender();
 }
 /* 빠른 입력의 프로젝트 목록: 태스크가 있는 프로젝트 + 키트가 아는 프로젝트. 고른 값은 지킨다 */
 function ovDirs() {
   const sel = $("ovDir"); if (!sel) return;
-  const seen = new Set(), dirs = [TK.proj, localStorage.getItem("chatDir"), ...tkProjects().map(p => p.dir), ...((S && S.projects) || []).map(p => p.path)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));
-  const k = dirs.join("|"); if (sel.dataset.k === k) return; const cur = sel.value; sel.dataset.k = k;
-  sel.innerHTML = dirs.map(d => `<option value="${esc(d)}" title="${esc(d)}">${esc(tkName(d))}</option>`).join("") || `<option value="">프로젝트를 넣어 주세요</option>`;
-  if (cur && dirs.includes(cur)) sel.value = cur;
+  const dirs = pjDirs().filter(d => !tkGeneral(d));
+  const k = dirs.join("|") + JSON.stringify((S && S.projectIcons) || {}); if (sel.dataset.k === k) return; const cur = sel.dataset.k === undefined ? (localStorage.getItem("chatDir") || TK.proj || dirs[0] || "") : sel.value; sel.dataset.k = k;
+  sel.innerHTML = dirs.map(d => `<option value="${esc(d)}" title="${esc(d)}">${esc(tkName(d))}</option>`).join("") + `<option value="">프로젝트 없이</option>`;
+  sel.value = dirs.includes(cur) ? cur : cur === "" ? "" : dirs[0] || "";
+  ovDirBtn();
 }
-function ovFill(text, project) {
-  const sel = $("ovDir"), o = [...sel.options].find(x => tkName(x.value) === project); if (o) sel.value = o.value;
-  $("ovAsk").value = text; $("ovAsk").focus();
+function ovDirBtn() { const d = $("ovDir").value, b = $("ovDirBtn"); b.innerHTML = d ? `${ovIcon(d, "sm")}<span>${esc(tkName(d))}</span><i>▾</i>` : `<span class="mut">프로젝트 없이</span><i>▾</i>`; b.title = d; }
+function ovDirPick(btn) {
+  let p = $("ovDirPop"); if (p && !p.hidden) { p.hidden = true; return; }
+  if (!p) { p = document.createElement("div"); p.id = "ovDirPop"; p.className = "nt-pop ov-dirpop"; p.setAttribute("role", "listbox"); document.body.appendChild(p); }
+  const cur = $("ovDir").value, dirs = [...$("ovDir").options].map(o => o.value);
+  p.innerHTML = dirs.map(d => `<button role="option" aria-selected="${d === cur}" class="nt-opt${d === cur ? " on" : ""}" onclick="$('ovDir').value=${jsq(d)};localStorage.setItem('chatDir',${jsq(d)});ovDirBtn();$('ovDirPop').hidden=true;$('ovAsk').focus()">${d ? ovIcon(d, "sm") + `<span>${esc(tkName(d))}</span>` : `<span class="mut">프로젝트 없이</span>`}${d === cur ? `<span class="ck">✓</span>` : ""}</button>`).join("");
+  const r = btn.getBoundingClientRect(); p.hidden = false;
+  p.style.left = Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + "px"; p.style.top = (r.bottom + 6) + "px";
+  setTimeout(() => document.addEventListener("click", function off(e) { if (!p.contains(e.target) && e.target !== btn && !btn.contains(e.target)) { p.hidden = true; document.removeEventListener("click", off); } }), 0);
+}
+/* 프로젝트 아이콘: 프로필 아이콘(AVATARS)과 같은 납작한 그림. 고른 키는 내 PC(~/.kit/project-icons.json), 없으면 이름 첫 글자 */
+const PJ_ICONS = {
+  cart: ['#e6efff', '<path d="M6.5 7.5h14l-2 7.5H8.3z" fill="#8fb3ff"/><path d="M2.5 4.5H5l3.3 12.5h10.5" stroke="#3a6fd8" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19.5" r="1.7" fill="#3a6fd8"/><circle cx="17" cy="19.5" r="1.7" fill="#3a6fd8"/>'],
+  card: ['#fff1de', '<rect x="2.5" y="5.5" width="19" height="13" rx="2.5" fill="#ffb347"/><rect x="2.5" y="8.5" width="19" height="2.8" fill="#8a5a1c"/><rect x="5" y="14" width="6" height="2" rx="1" fill="#fff"/><circle cx="17.5" cy="15" r="1.4" fill="#ff6b6b"/>'],
+  box: ['#f7ecdf', '<path d="M12 3l8.5 4.5v9L12 21l-8.5-4.5v-9z" fill="#d9a066"/><path d="M12 3l8.5 4.5L12 12 3.5 7.5z" fill="#ecc08f"/><path d="M12 12v9" stroke="#b07d48" stroke-width="1.2"/><path d="M7.8 5.3l8.4 4.5" stroke="#fff" stroke-width="1.3" opacity=".8"/>'],
+  store: ['#ffe9e9', '<rect x="4" y="9.5" width="16" height="11" rx="1.5" fill="#ffe3c2"/><path d="M3 5.5a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 5.5V9a2.2 2.2 0 0 1-4.5 0 2.2 2.2 0 0 1-4.5 0 2.2 2.2 0 0 1-4.5 0A2.2 2.2 0 0 1 3 9z" fill="#ff6b6b"/><path d="M7.5 4v5M12 4v5M16.5 4v5" stroke="#fff" stroke-width="1.2" opacity=".7"/><rect x="10" y="14" width="4" height="6.5" rx="1" fill="#c98a4b"/>'],
+  phone: ['#e6f6ff', '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="#2b3550"/><rect x="8" y="5" width="8" height="12.5" rx="1" fill="#8fd3ff"/><circle cx="12" cy="19.3" r=".9" fill="#fff"/><circle cx="10.5" cy="9" r="1.3" fill="#fff" opacity=".8"/>'],
+  laptop: ['#eaf0fb', '<rect x="4" y="4.5" width="16" height="11" rx="1.5" fill="#5a6b8c"/><rect x="5.5" y="6" width="13" height="8" rx=".6" fill="#a8e0ff"/><path d="M2 17h20l-1.5 2.5h-17z" fill="#8a97b3"/><path d="M8 9.5l2 1.5-2 1.5M12 12.5h3" stroke="#2b3550" stroke-width="1.1" fill="none" stroke-linecap="round"/>'],
+  chart: ['#eef3ff', '<rect x="5" y="12" width="3.2" height="7" rx="1" fill="#5cc26b"/><rect x="10.4" y="7.5" width="3.2" height="11.5" rx="1" fill="#4d91ff"/><rect x="15.8" y="4.5" width="3.2" height="14.5" rx="1" fill="#f4a259"/><path d="M3.5 20.5h17" stroke="#8a97b3" stroke-width="1.4" stroke-linecap="round"/>'],
+  flask: ['#f3ebff', '<path d="M9.5 3h5v5.5l5 9.3a2 2 0 0 1-1.8 3H6.3a2 2 0 0 1-1.8-3l5-9.3z" fill="#fff" stroke="#9aa3d6" stroke-width="1.2"/><path d="M6.6 14.5h10.8l2 3.6a1.3 1.3 0 0 1-1.2 1.9H5.8a1.3 1.3 0 0 1-1.2-1.9z" fill="#b36bff"/><circle cx="10.5" cy="11.5" r="1" fill="#b36bff"/><circle cx="13.5" cy="9.5" r=".7" fill="#b36bff"/><path d="M8.8 3h6.4" stroke="#9aa3d6" stroke-width="1.6" stroke-linecap="round"/>'],
+  rocket: ['#fff0e6', '<path d="M12 2c3.6 2.6 5.1 6.6 4.5 11.5h-9C6.9 8.6 8.4 4.6 12 2z" fill="#eef1f8" stroke="#9aa3d6" stroke-width="1"/><circle cx="12" cy="8.5" r="2" fill="#4d91ff"/><path d="M7.6 11L4.5 15.5l3.4.3zM16.4 11l3.1 4.5-3.4.3z" fill="#ff6b6b"/><path d="M9.6 14.5h4.8L12 21z" fill="#ffb347"/>'],
+  gear: ['#eef0f5', '<circle cx="12" cy="12" r="7.6" fill="none" stroke="#8a97b3" stroke-width="3.4" stroke-dasharray="3 2.97"/><circle cx="12" cy="12" r="6" fill="#8a97b3"/><circle cx="12" cy="12" r="2.4" fill="#fff"/>'],
+  game: ['#efeaff', '<path d="M7 8h10a4.5 4.5 0 0 1 4.3 5.8l-1 3.2a2.3 2.3 0 0 1-3.9.9L14.5 16h-5l-1.9 1.9a2.3 2.3 0 0 1-3.9-.9l-1-3.2A4.5 4.5 0 0 1 7 8z" fill="#7c6cf0"/><path d="M7.5 10.5v4M5.5 12.5h4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><circle cx="15.5" cy="11.3" r="1.1" fill="#ffd166"/><circle cx="17.6" cy="13.4" r="1.1" fill="#ff6b6b"/>'],
+  book: ['#e6f0ff', '<path d="M3.5 5h7a2 2 0 0 1 1.5.7V20a2 2 0 0 0-1.5-.6h-7z" fill="#4d91ff"/><path d="M20.5 5h-7a2 2 0 0 0-1.5.7V20a2 2 0 0 1 1.5-.6h7z" fill="#7fb0ff"/><path d="M5.5 8.5h4M5.5 11h4M14.5 8.5h4M14.5 11h4" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".8"/>'],
+  globe: ['#e3f6fb', '<circle cx="12" cy="12" r="9" fill="#5ec2e8"/><path d="M7 6.5c2 .5 2.5 2 1.5 3.5s.5 3 2.5 3 2 2.5.5 4.5c-1 1.3-1 2.3-.7 3M15.5 4c-.5 1.5.5 2.5 2 2.8 1.5.3 2.3 1.6 2 3.2" stroke="#5cc26b" stroke-width="2.6" fill="none" stroke-linecap="round"/>'],
+  db: ['#e9efff', '<path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13" fill="#6f8fd6"/><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" fill="#a9c0f2"/><path d="M4.5 10c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8M4.5 14.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8" stroke="#a9c0f2" stroke-width="1.2" fill="none"/>'],
+  chat: ['#e2faf4', '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z" fill="#43c8aa"/><circle cx="8.5" cy="10" r="1.2" fill="#fff"/><circle cx="12" cy="10" r="1.2" fill="#fff"/><circle cx="15.5" cy="10" r="1.2" fill="#fff"/>'],
+  heart: ['#ffe8ee', '<path d="M12 20s-8-4.8-8-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 8 2.5C20 15.2 12 20 12 20z" fill="#ff6b8a"/><path d="M7 11h2.5l1.2-2 2 4.5 1.3-2.5H17" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'],
+  dumbbell: ['#e6f7ec', '<rect x="8" y="10.8" width="8" height="2.4" rx="1" fill="#8a97b3"/><rect x="3.5" y="7" width="3" height="10" rx="1.2" fill="#2fa86b"/><rect x="6" y="8.5" width="2.5" height="7" rx="1" fill="#5cc26b"/><rect x="17.5" y="7" width="3" height="10" rx="1.2" fill="#2fa86b"/><rect x="15.5" y="8.5" width="2.5" height="7" rx="1" fill="#5cc26b"/>'],
+  burger: ['#fff3e0', '<path d="M4 11a8 6 0 0 1 16 0z" fill="#f4a259"/><circle cx="9" cy="8.3" r=".6" fill="#fff"/><circle cx="13" cy="7.6" r=".6" fill="#fff"/><circle cx="15.5" cy="9" r=".6" fill="#fff"/><rect x="3.5" y="12" width="17" height="2" rx="1" fill="#5cc26b"/><rect x="4" y="14.5" width="16" height="2.2" rx="1" fill="#8a4b2a"/><path d="M4 17.5h16a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z" fill="#f4a259"/>'],
+  lock: ['#fff7d6', '<path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="#8a97b3" stroke-width="2.2" fill="none"/><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#f5c518"/><circle cx="12" cy="14.8" r="1.5" fill="#8a5a1c"/><rect x="11.3" y="15.5" width="1.4" height="2.8" rx=".7" fill="#8a5a1c"/>'],
+  plane: ['#e6f3ff', '<path d="M21 4.5L3.5 11l6 2.2L18 6.5l-6.8 8 1.8 6z" fill="#4d91ff"/><path d="M9.5 13.2L11.2 14.5 13 20.5z" fill="#2b5fbf"/>'],
+  music: ['#f6e9ff', '<path d="M9 17V5.5l10-2V15" stroke="#9b5de5" stroke-width="2" fill="none" stroke-linejoin="round"/><ellipse cx="6.8" cy="17.3" rx="2.8" ry="2.2" fill="#9b5de5"/><ellipse cx="16.8" cy="15.3" rx="2.8" ry="2.2" fill="#9b5de5"/>'],
+  leaf: ['#e6f7ea', '<path d="M19.5 4.5C10 4 4.5 9 5 17.5c8 .8 14.5-3.5 14.5-13z" fill="#5cc26b"/><path d="M5 19.5c3-5 6.5-8.5 11-11" stroke="#2d8a4a" stroke-width="1.4" fill="none" stroke-linecap="round"/>'],
+  cloud: ['#e9f4ff', '<path d="M7 18.5a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.6-1.3 4.6 4.6 0 0 1 .5 9.3z" fill="#8fc4ff"/><path d="M8 14.5a2.5 2.5 0 0 1 2.2-2.5" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/>']
+};
+/* 우리 캐릭터(프로필 아이콘)도 프로젝트 아이콘으로 */
+for (const [k, svg] of Object.entries(AVATARS)) PJ_ICONS["ch-" + k] = [{lego: "#fff6d6", brick: "#ffe6e6", cat: "#fff0e0", bear: "#f6ece3", robot: "#e8f0ff", ghost: "#f0f1ff", frog: "#e6f7ea", cactus: "#e6f5ec"}[k] || "#eef2fb", svg.replace(/^<svg[^>]*>|<\/svg>$/g, "")];
+function ovIcon(dir, size) {
+  const ic = ((S && S.projectIcons) || {})[dir] || "", n = tkName(dir);
+  if (tkGeneral(dir)) return `<span class="pj-ic ${size || ""} none">·</span>`;
+  if (PJ_ICONS[ic]) return `<span class="pj-ic ${size || ""}" style="background:${PJ_ICONS[ic][0]}"><svg viewBox="0 0 24 24">${PJ_ICONS[ic][1]}</svg></span>`;
+  let h = 0; for (const ch of n) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return ic ? `<span class="pj-ic ${size || ""}">${esc(ic)}</span>` : `<span class="pj-ic ${size || ""} t${h % 5}">${esc((n[0] || "?").toUpperCase())}</span>`;
+}
+function ovIconPick(dir, anchor) {
+  document.querySelectorAll(".ic-pop").forEach(x => x.remove());
+  const r = anchor.getBoundingClientRect(), pop = document.createElement("div"), q = jsq(dir), cur = ((S && S.projectIcons) || {})[dir] || "";
+  pop.className = "ic-pop"; pop.style.left = (r.left + window.scrollX) + "px"; pop.style.top = (r.bottom + window.scrollY + 6) + "px";
+  pop.innerHTML = `<div class="ic-grid">${Object.keys(PJ_ICONS).map(k => `<button class="${cur === k ? "on" : ""}" title="${k}" onclick="ovIconSet(${q}, ${jsq(k)})"><span class="pj-ic" style="background:${PJ_ICONS[k][0]}"><svg viewBox="0 0 24 24">${PJ_ICONS[k][1]}</svg></span></button>`).join("")}</div><button class="ic-none" onclick="ovIconSet(${q}, '')">첫 글자로</button>`;
+  document.body.appendChild(pop);
+  setTimeout(() => document.addEventListener("click", function off(e) { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener("click", off); } }), 0);
+}
+async function ovIconSet(dir, icon) {
+  document.querySelectorAll(".ic-pop").forEach(x => x.remove());
+  try { const r = await api("/api/project-icon", {dir, icon}); if (r.code !== 0) { toast("⚠️ 아이콘", r.output); return; } S.projectIcons = r.icons; $("homeTasks").dataset.k = ""; $("ovDir").dataset.k = ""; hmTasks(); if (typeof tkNav === "function") tkNav();
+    const pg = document.querySelector(".page.on"); if (pg && PJ_PAGES.includes(pg.id.slice(2))) pjShow(pg.id.slice(2)); }
+  catch (e) { toast("⚠️ 아이콘", e.message); }
+}
+/* 팀원 역할 (프로젝트 AGENTS.md 의 "## 팀원 역할") */
+const PJR = {};   // dir → {at, roles}
+async function pjRoles(dir, force) {
+  const c = PJR[tkKey(dir)];
+  if (!force && c && (c.busy || Date.now() - c.at < 60000)) return c.roles;
+  PJR[tkKey(dir)] = {at: Date.now(), roles: c ? c.roles : [], busy: true};
+  try { const r = await api("/api/project-rules", {dir}); PJR[tkKey(dir)] = {at: Date.now(), roles: r.code === 0 ? r.roles || [] : []}; }
+  catch (e) { PJR[tkKey(dir)] = {at: Date.now(), roles: c ? c.roles : []}; }
+  return PJR[tkKey(dir)].roles;
+}
+/* 프로젝트 카드: 아이콘·이름, 나를 기다리는 수와 진행 중, 팀원 얼굴. 누르면 그 프로젝트 화면 */
+function ovProjects() {
+  const t = $("homeTasks"); if (!t) return;
+  const dirs = pjDirs().filter(d => !tkGeneral(d)).slice(0, 8), tasks = tkProjects();
+  dirs.forEach(d => { const c = PJR[tkKey(d)]; if (!c || (!c.busy && Date.now() - c.at > 60000)) pjRoles(d).then(() => { t.dataset.k = ""; ovProjects(); }); });
+  const sig = JSON.stringify([dirs, (S && S.projectIcons) || {}, tasks.map(p => [p.dir, p.tasks.map(s => tkCol(s))]), dirs.map(d => (PJR[tkKey(d)] || {}).roles)]);
+  if (t.dataset.k === sig) return; t.dataset.k = sig;
+  if (!dirs.length) { t.innerHTML = `<div class="ov-projs"><button class="ov-proj add" onclick="go('tasks');tkAddProj()">+ 프로젝트 추가</button></div>`; return; }
+  t.innerHTML = `<div class="ov-projs">${dirs.map(d => {
+    const p = tasks.find(x => tkKey(x.dir) === tkKey(d)), ts = p ? p.tasks : [], n = k => ts.filter(s => tkCol(s) === k).length;
+    const roles = (PJR[tkKey(d)] || {}).roles || [], members = [...new Set([...docMembers(d), ...roles.map(r => r.name)])];
+    const roleOf = m => (roles.find(r => r.name === m) || {}).role || "", q = jsq(d), wait = n("ask") + n("review"), runN = n("run");
+    return `<div class="ov-proj" role="button" tabindex="0" title="${esc(d)}" onclick="pjPick(${q})" onkeydown="if(event.target===this&&event.key==='Enter')pjPick(${q})">
+      <button class="ov-ic-btn" title="아이콘 바꾸기" aria-label="${esc(tkName(d))} 아이콘 바꾸기" onclick="event.stopPropagation();ovIconPick(${q}, this)">${ovIcon(d)}</button>
+      <div class="ov-pbody"><b class="ov-pn">${esc(tkName(d))}</b>
+        <div class="ov-pst">${wait ? `<span class="st-wait">기다림 ${wait}</span>` : ""}${runN ? `<span class="st-run">진행 ${runN}</span>` : ""}${!wait && !runN ? `<span class="mut">태스크 ${ts.length}개</span>` : ""}</div></div>
+      <div class="ov-faces">${members.slice(0, 4).map(m => `<span title="${esc(m)}${roleOf(m) ? " · " + esc(roleOf(m)) : ""}">${docAv(m)}</span>`).join("")}${members.length > 4 ? `<span class="more">+${members.length - 4}</span>` : ""}</div>
+    </div>`; }).join("")}</div>`;
 }
 async function ovCreate(btn) {
   const goal = $("ovAsk").value.trim(), dir = $("ovDir").value; $("ovErr").textContent = "";
-  if (!goal) { $("ovErr").textContent = "할 일을 적어 주세요"; $("ovAsk").focus(); return; }
-  if (!dir) { $("ovErr").textContent = "프로젝트를 먼저 넣어 주세요"; return; }
+  if (!goal) { $("ovAsk").focus(); return; }
   btn.disabled = true;
   try {
     const r = await api("/api/ws/task", {dir, title: "", goal, agent: "claude"});
     if (r.code !== 0) { $("ovErr").textContent = r.output; return; }
-    localStorage.setItem("chatDir", dir); $("ovAsk").value = "";
-    await wsRefresh(); go("tasks"); tkOpen(r.session.config.id);
+    localStorage.setItem("chatDir", dir); $("ovAsk").value = ""; $("ovAsk").style.height = "";
+    await wsRefresh(); hmTasks(); toast("시작했어요", r.session.config.task);
   } catch (e) { $("ovErr").textContent = e.message; } finally { btn.disabled = false; }
 }
 /* 대화를 연다. 미리보기 설정(.claude/launch.json)이 있거나 서버가 떠 있으면 오른쪽 미리보기도 함께 연다 */
@@ -3781,7 +4453,7 @@ function tkThread(s) {
   const c = s.config, col = tkCol(s), q = jsq(c.id), arch = !!s.archivedAt;
   const rm = s.remote || {}, headSig = [c.id, c.task, s.status, col, s.wtBranch, s.archivedAt, rm.busy, rm.device, rm.from].join("|");
   if (!TK.titleEdit && $("tkHead").dataset.k !== headSig) { $("tkHead").dataset.k = headSig;
-    $("tkHead").innerHTML = `<button class="back" onclick="tkClose()">← ${TK.arch ? "보관함" : TK.proj ? esc(tkName(TK.proj)) : "모든 태스크"}</button>
+    $("tkHead").innerHTML = `<button class="back" onclick="tkClose()">← ${TK.arch ? "보관함" : TK.proj ? esc(tkName(TK.proj)) : "All Tasks"}</button>
       <div style="display:flex;align-items:center;gap:8px"><h2 id="tkTitle" class="tk-title" role="button" tabindex="0" title="눌러서 제목 고치기${c.titleAuto ? " · AI가 첫 답에서 제목을 정해요" : ""}" onclick="tkTitleEdit()" onkeydown="if(event.key==='Enter')tkTitleEdit()">${esc(c.task)}</h2>${arch ? `<span class="tk-pill">보관됨</span>` : `<span class="tk-pill ${col}">${TK_LABEL[col]}</span><button class="icon-btn" aria-label="설정" title="설정 (도구·권한·작업 방식)" onclick="wsOpen(${q})">⚙</button><button class="icon-btn" aria-label="미리보기" title="미리보기: 오른쪽에 개발 서버 화면을 띄워요 (.claude/launch.json)" onclick="TK.pv ? tkPvClose() : tkPvOpen(${q})">🖼</button>${s.status === "running" ? "" : `<button class="icon-btn" aria-label="보관" title="보관: 보드에서 숨기고 기록은 남겨요. 보관함에서 꺼낼 수 있어요" onclick="tkArchive(${q}, this)">📦</button><button class="icon-btn" aria-label="삭제" title="삭제: 대화 기록까지 지워요 (되돌릴 수 없어요)" onclick="tkPurge(${q}, this)">🗑</button>`}`}</div>
       <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><span class="tk-chip" title="${esc(c.workingDirectory)}">프로젝트 ${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}${rm.busy ? `<span class="tk-chip" title="다른 PC가 마지막으로 올린 상태예요">💻 ${esc(rm.device)}에서 실행 중</span>` : rm.from ? `<span class="tk-chip" title="다른 PC에서 만든 태스크예요">💻 ${esc(rm.from)}에서 만듦</span>` : ""}</div>`; }
   const log = WS.logs[c.id] || [], bodySig = [c.id, s.status, log.length, s.reviewed, s.askText, s.archivedAt, s.runStart ? Math.floor((Date.now() - s.runStart) / 60000) : ""].join("|");
@@ -3878,7 +4550,7 @@ function tkNew(dir, desc) {
   const fixed = dir || TK.proj || "", first = fixed || localStorage.getItem("chatDir") || "";
   const seen = new Set(), dirs = [first, ...tkProjects().map(p => p.dir), ...((S && S.projects) || []).map(p => p.path)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));
   $("modalBody").innerHTML = `<div class="tk-new"><div class="nt-row">담당 AI <select id="ntAgent" aria-label="담당 AI">${Object.keys(WS_AGENT).map(k => `<option value="${k}">${esc(aiConf(k).name ? aiConf(k).name + " · " + WS_AGENT[k] : WS_AGENT[k])}</option>`).join("")}</select>
-      ${fixed ? `<span style="margin-left:8px" title="${esc(fixed)}">📁 <b>${esc(tkName(fixed))}</b>에 만들어요</span><input type="hidden" id="ntDir" value="${esc(fixed)}">` : `<span style="margin-left:8px">프로젝트</span><select id="ntDir" aria-label="프로젝트 폴더">${dirs.map(d => `<option value="${esc(d)}">${esc(d.split(/[\\/]/).filter(Boolean).pop())}</option>`).join("") || `<option value="">폴더를 골라 주세요</option>`}</select><button class="ghost" style="padding:3px 8px" onclick="tkPickDir(this)">📁</button>`}</div>
+      ${fixed ? `<span style="margin-left:8px" title="${esc(fixed)}">📁 <b>${esc(tkName(fixed))}</b>에 만들어요</span><input type="hidden" id="ntDir" value="${esc(fixed)}">` : `<span style="margin-left:8px">프로젝트</span><select id="ntDir" aria-label="프로젝트 폴더">${dirs.filter(d => !tkGeneral(d)).map(d => `<option value="${esc(d)}">${esc(tkName(d))}</option>`).join("")}<option value="">프로젝트 없이</option></select><button class="ghost" style="padding:3px 8px" onclick="tkPickDir(this)">📁</button>`}</div>
     <textarea class="nt-desc only" id="ntDesc" placeholder="무엇을 할지 적어 주세요… (무엇을, 어떻게 되면 끝인지)" aria-label="할 일" maxlength="2000"></textarea>
     <div class="nt-hint" id="ntHint">⚡ 만들면 AI가 바로 시작하고 제목도 정해요. 제목은 태스크 화면 위에서 눌러 고칠 수 있어요.</div><div class="err" id="ntErr" style="color:var(--red);font-size:13px"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button onclick="$('modal').style.display='none'">취소</button><button class="primary" id="ntGo" onclick="tkCreate(this)">태스크 만들기 · Ctrl+Enter</button></div></div>`;
@@ -3893,7 +4565,6 @@ async function tkPickDir(btn) {
 async function tkCreate(btn) {
   const goal = $("ntDesc").value.trim(), dir = $("ntDir").value;
   if (!goal) { $("ntErr").textContent = "할 일을 적어 주세요"; return; }
-  if (!dir) { $("ntErr").textContent = "프로젝트 폴더를 골라 주세요"; return; }
   btn.disabled = true;
   try {
     const r = await api("/api/ws/task", {dir, title: "", goal, agent: $("ntAgent").value});
@@ -4664,7 +5335,13 @@ const tmTeams = () => (S && S.teams) || [];
 const tmCur = () => tmTeams().find(t => t.repo === TM.sel) || tmTeams()[0];
 const tmIsMe = m => m.me || (OB.gh && OB.gh.login && m.github && m.github.toLowerCase() === OB.gh.login.toLowerCase());
 const tmAdmin = t => !!t && t.members.some(m => tmIsMe(m) && m.admin);
-const tmAv = (name, i) => `<span class="tm-av t${i % 4}" title="${esc(name)}">${esc((name || "?")[0].toUpperCase())}</span>`;
+/* 팀원 얼굴: 나는 내 프로필(사진·아이콘), 다른 팀원은 이름마다 정해지는 캐릭터 아이콘 (프로필 아이콘과 같은 그림) */
+const tmAv = (name, i) => {
+  const me = S && S.user && String(name).toLowerCase() === String(S.user).toLowerCase(), keys = Object.keys(AVATARS);
+  let h = 0; for (const ch of String(name || "?")) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  const inner = me && S.photo ? `<img alt="" src="${esc(S.photo)}">` : me && AVATARS[S.icon] ? AVATARS[S.icon] : AVATARS[keys[h % keys.length]];
+  return `<span class="tm-av ch t${h % 4}" title="${esc(name)}">${inner}</span>`;
+};
 function teamManage() {
   const ts = tmTeams();
   if (!OB.gh) obGhLoad();

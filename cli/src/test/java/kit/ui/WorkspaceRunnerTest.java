@@ -253,6 +253,15 @@ class WorkspaceRunnerTest {
     }
 
     @Test
+    void 프로젝트를_고르지_않으면_일반_폴더에서_일한다() throws Exception {
+        w.generalDir = tmp.resolve("kit").resolve("general");
+        String id = ((WorkspaceRunner.Config) w.task("", "", "메일 초안 써줘", "claude").get("config")).id;
+        assertEquals("idle", await(id, "idle"));
+        assertEquals(w.generalDir.toString(), ((WorkspaceRunner.Config) w.poll(id, 0).get("config")).workingDirectory);
+        assertTrue(Files.isDirectory(w.generalDir));
+    }
+
+    @Test
     void 보관하면_기록과_대화를_남긴_채_실행을_막고_꺼내면_같은_대화로_잇는다() throws Exception {
         String id = ((WorkspaceRunner.Config) w.task(tmp.toString(), "질문", "", "claude").get("config")).id;
         assertEquals("idle", await(id, "idle"));
@@ -466,6 +475,17 @@ class WorkspaceRunnerTest {
         assertEquals("요약 · AI 로그: 바꾼 파일 없음 · 테스트 못 돌림(권한에 막힘)", m.get("text"));
         assertEquals(0, m.get("tests"));
         assertEquals(1, m.get("testBlocked"));
+    }
+
+    @Test
+    void 질문의_고를_답과_끝낸_뒤_이어서_할_말을_버튼으로_넘긴다() {
+        Map<String, Object> ask = FakeAgent.event("result", "고쳤어요.\nKIT-ASK: 재고 복구를 언제 할까요? | 결제 실패 즉시 | 5분마다 배치로");
+        assertEquals("재고 복구를 언제 할까요?", WorkspaceRunner.askOf(ask));
+        assertEquals(Arrays.asList("결제 실패 즉시", "5분마다 배치로"), WorkspaceRunner.repliesOf(ask));
+        Map<String, Object> done = FakeAgent.event("result", "고쳤어요.\nKIT-NEXT: 테스트도 추가해줘 | 커밋 메시지 써줘");
+        assertEquals(Arrays.asList("테스트도 추가해줘", "커밋 메시지 써줘"), WorkspaceRunner.repliesOf(done));
+        assertEquals("고쳤어요.", WorkspaceRunner.answerOf(done), "KIT-NEXT 줄은 답에서 뺀다");
+        assertTrue(WorkspaceRunner.repliesOf(FakeAgent.event("result", "KIT-ASK: 이대로 할까요?")).isEmpty());
     }
 
     @Test

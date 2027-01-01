@@ -79,12 +79,14 @@ public final class UiData {
         List<SessionLog.Session> sessions = sessions();
         m.put("activity", activity(sessions));
         m.put("notes", notes(sessions));
-        m.put("wraps", wraps(System.currentTimeMillis()));
+        m.put("projectIcons", ProjectIcons.read(env));
         m.put("recommendations", new Recommender(env).recommend(sessions, dismissed()));
         List<Map<String, Object>> projects = new Projects(env).list(sessions, 30);
         m.put("projects", projects);
-        m.put("metrics", new Metrics(env).read(projects, uiState().path("metricsProject").asText(null)));
+        List<Map<String, Object>> watch = SlowWatch.list(env, projects);
+        m.put("metrics", new Metrics(env).read(withWatchDirs(projects, watch), uiState().path("metricsProject").asText(null)));
         m.put("alerts", alerts(20));
+        m.put("slowWatch", watch);
         return m;
     }
 
@@ -633,48 +635,6 @@ public final class UiData {
         return out;
     }
 
-    /** 프로젝트마다 최근 7일 안의 마지막 하루 마무리 메모의 "내일 시작점" (~/.kit/notes/<프로젝트>/<날짜>.md). Overview의 "이어서 할 일" */
-    List<Map<String, Object>> wraps(long now) {
-        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
-        Path root = env.kitDir().resolve("notes");
-        if (!Files.isDirectory(root)) {
-            return out;
-        }
-        String since = new java.text.SimpleDateFormat("yyyy-MM-dd").format(new java.util.Date(now - 7 * 86400_000L));
-        try (java.nio.file.DirectoryStream<Path> ds = Files.newDirectoryStream(root)) {
-            for (Path dir : ds) {
-                String project = dir.getFileName().toString();
-                if (project.startsWith(".") || !Files.isDirectory(dir)) {
-                    continue;
-                }
-                Path last = null;
-                try (java.nio.file.DirectoryStream<Path> fs = Files.newDirectoryStream(dir, "????-??-??*.md")) {
-                    for (Path f : fs) {
-                        if (last == null || f.getFileName().toString().compareTo(last.getFileName().toString()) > 0) {
-                            last = f;
-                        }
-                    }
-                }
-                if (last == null || last.getFileName().toString().substring(0, 10).compareTo(since) < 0) {
-                    continue;
-                }
-                List<String> next = kit.command.NoteCommand.section(new String(Files.readAllBytes(last), StandardCharsets.UTF_8), "내일");
-                if (next.isEmpty()) {
-                    continue;
-                }
-                Map<String, Object> w = new LinkedHashMap<String, Object>();
-                w.put("project", project);
-                w.put("date", last.getFileName().toString().substring(0, 10));
-                w.put("next", next.subList(0, Math.min(3, next.size())));
-                out.add(w);
-            }
-        } catch (IOException | RuntimeException ignored) {
-            // 메모를 못 읽으면 보여 주지 않는다
-        }
-        out.sort((a, b) -> String.valueOf(b.get("date")).compareTo(String.valueOf(a.get("date"))));
-        return out.size() > 4 ? new ArrayList<Map<String, Object>>(out.subList(0, 4)) : out;
-    }
-
     /** 레포의 ai-corrections.json (사람이 등록) + 세션 기록에서 2번 이상 실패한 명령 (자동 발견) */
     private List<Map<String, Object>> notes(List<SessionLog.Session> sessions) throws IOException {
         List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
@@ -740,6 +700,27 @@ public final class UiData {
             n.put("text", e.getKey() + " — " + e.getValue() + "번 실패");
             n.put("reflected", false);
             out.add(n);
+        }
+        return out;
+    }
+
+    /** 지표는 최근 대화 프로젝트만이 아니라 모니터링 줄에 보이는 폴더(태스크 폴더 포함)에서도 고를 수 있게 */
+    private static List<Map<String, Object>> withWatchDirs(List<Map<String, Object>> projects, List<Map<String, Object>> watch) throws IOException {
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>(projects);
+        java.util.Set<String> seen = new java.util.HashSet<String>();
+        for (Map<String, Object> p : projects) {
+            seen.add(String.valueOf(p.get("path")));
+        }
+        for (Map<String, Object> w : watch) {
+            String dir = (String) w.get("dir");
+            if (!Boolean.TRUE.equals(w.get("prom")) || !seen.add(dir)) {
+                continue;
+            }
+            Map<String, Object> p = new LinkedHashMap<String, Object>();
+            p.put("name", java.nio.file.Paths.get(dir).getFileName().toString());
+            p.put("path", dir);
+            p.put("prometheus", kit.core.AlertWatch.projectEnv(java.nio.file.Paths.get(dir)).get("PROM_URL"));
+            out.add(p);
         }
         return out;
     }

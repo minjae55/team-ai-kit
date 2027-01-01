@@ -12,6 +12,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.SecureRandom;
@@ -152,8 +153,8 @@ public class WatchCommand extends Common implements Callable<Integer> {
                 po.project = dir;
                 po.script = script;
                 po.outDir = env.kitDir().resolve("watch").resolve(dir.getFileName().toString());
-                po.intervalSeconds = interval;
-                po.slowMs = slowMs;
+                po.intervalSeconds = projectInt(dir, "WATCH_INTERVAL", interval, 5, 3600);
+                po.slowMs = projectInt(dir, "WATCH_SLOW_MS", slowMs, 1, 600000);
                 po.hours = hours;
                 po.python = python(env);
                 kit.core.SlowQueryPoller poller = new kit.core.SlowQueryPoller(po, AlertWatch.projectEnv(dir), line -> {
@@ -289,6 +290,17 @@ public class WatchCommand extends Common implements Callable<Integer> {
         return e.containsKey("PROM_URL") || e.keySet().stream().anyMatch(k -> k.startsWith("INCIDENT_DB_"));
     }
 
+    /** 프로젝트 AGENTS.md 의 팀 목표값(WATCH_SLOW_MS·WATCH_INTERVAL)이 있으면 그 값, 없거나 범위 밖이면 기본값 */
+    public static int projectInt(Path dir, String key, int fallback, int min, int max) {
+        try {
+            String v = AlertWatch.projectEnv(dir).get(key);
+            int n = v == null ? fallback : Integer.parseInt(v.trim());
+            return n < min || n > max ? fallback : n;
+        } catch (IOException | NumberFormatException e) {
+            return fallback;
+        }
+    }
+
     private int startAuto(KitEnv env) throws Exception {
         Path dir = Paths.get(projectList != null && !projectList.isEmpty() ? projectList.get(0) : ".").toAbsolutePath().normalize();
         if (Files.exists(env.kitDir().resolve("watch-off")) || !watchable(dir)) {
@@ -304,7 +316,8 @@ public class WatchCommand extends Common implements Callable<Integer> {
         String javaExe = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
         List<String> args = new java.util.ArrayList<String>(java.util.Arrays.asList(javaExe, "-Xmx64m", "-jar", jar,
                 "--home", env.home().toString(), "--repo", env.repoUrl(), "watch", "--poll", "--no-webhook", "--project", dir.toString(),
-                "--interval", String.valueOf(interval), "--slow-ms", String.valueOf(slowMs), "--hours", String.valueOf(hours)));
+                "--interval", String.valueOf(projectInt(dir, "WATCH_INTERVAL", interval, 5, 3600)),
+                "--slow-ms", String.valueOf(projectInt(dir, "WATCH_SLOW_MS", slowMs, 1, 600000)), "--hours", String.valueOf(hours)));
         if (dryRun) {
             args.add("--dry-run");
         }
@@ -326,7 +339,8 @@ public class WatchCommand extends Common implements Callable<Integer> {
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(logFile.toFile()));
         pb.environment().put("PATH", AlertWatch.withToolPaths(pb.environment().get("PATH"), env.home()));
         pb.start().getOutputStream().close();
-        stdout.println("[팀 AI 키트] 느린 쿼리 자동 감시를 켰어요: " + dir.getFileName() + " (" + interval + "초마다, 평균 " + slowMs
+        stdout.println("[팀 AI 키트] 느린 쿼리 자동 감시를 켰어요: " + dir.getFileName() + " (" + projectInt(dir, "WATCH_INTERVAL", interval, 5, 3600)
+                + "초마다, 평균 " + projectInt(dir, "WATCH_SLOW_MS", slowMs, 1, 600000)
                 + "ms 이상이면 분석해 알림. 끄기: kit watch --stop)");
         return 0;
     }
@@ -359,6 +373,24 @@ public class WatchCommand extends Common implements Callable<Integer> {
             }
         }
         return n;
+    }
+
+    /** 그 프로젝트의 감시가 지금 돌고 있는지 (다른 프로세스가 잠금을 잡고 있으면 돌고 있는 것) */
+    public static boolean running(KitEnv env, Path project) {
+        if (!Files.isRegularFile(lockFile(env, project))) {
+            return false;
+        }
+        try {
+            java.nio.channels.FileLock l = lock(env, project);
+            if (l == null) {
+                return true;
+            }
+            l.release();
+            l.channel().close();
+        } catch (java.io.IOException e) {
+            return false;
+        }
+        return false;
     }
 
     static Path lockFile(KitEnv env, Path project) {
