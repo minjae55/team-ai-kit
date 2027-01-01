@@ -77,6 +77,8 @@ public final class WorkspaceRunner {
         public int issueNumber;
         public String issueUrl = "";
         public List<Step> steps = new ArrayList<Step>();
+        /** 제목을 사람이 안 적어 본문 첫 줄로 임시로 둔 상태. AI가 KIT-TITLE 로 정해 주거나 사람이 고치면 false */
+        public boolean titleAuto;
     }
 
     public static final class State {
@@ -122,6 +124,17 @@ public final class WorkspaceRunner {
         public String prUrl;
         /** 보관한 시각. 있으면 보드에서 숨기고 세션 개수 제한에서 뺀다 (기록·대화 id는 그대로 둔다) */
         public String archivedAt;
+        /** PC 간 동기화: 마지막으로 올리거나 받아 적용한 태스크 시각(ms) */
+        public long syncAt;
+        /** 다른 PC가 마지막으로 올린 상태 (내가 다시 올리면 지운다) */
+        public String remoteDevice;
+        public String remoteDeviceId;
+        public String remoteStatus;
+        public long remoteAt;
+        /** 다른 PC에서 만든 태스크면 그 PC 이름 */
+        public String fromDevice;
+        /** 다른 PC의 대화를 받아 와서, 다음 지시는 인계 글과 함께 새 대화로 시작한다 */
+        public boolean handoff;
         public List<Map<String, Object>> events = new ArrayList<Map<String, Object>>();
     }
 
@@ -162,6 +175,8 @@ public final class WorkspaceRunner {
     private volatile long conflictAt;
     GitHubWork github = new GitHubWork();
     long pollMillis = 300;
+    /** 내 다른 PC와 태스크 맞추기. 시험에서는 직접 넣는다 */
+    TaskSync sync;
 
     public WorkspaceRunner(KitEnv env) {
         this(new WorkspaceStore(env.kitDir().resolve("workspace")), chatAgent(env));
@@ -172,6 +187,8 @@ public final class WorkspaceRunner {
                 teamTemplateDirs.add(d);
             }
         }
+        sync = TaskSync.forEnv(env);
+        sync.start(this::syncPull);
         Thread t = new Thread(() -> {
             while (true) {
                 try {
@@ -281,6 +298,15 @@ public final class WorkspaceRunner {
         v.put("reviewed", s.state.reviewed);
         v.put("archivedAt", s.state.archivedAt);
         v.put("runStart", "running".equals(s.state.status) && s.runStartMs > 0 ? s.runStartMs : null);
+        if (s.state.remoteDevice != null || s.state.fromDevice != null) {
+            Map<String, Object> r = new LinkedHashMap<String, Object>();
+            r.put("device", s.state.remoteDevice);
+            r.put("status", s.state.remoteStatus);
+            r.put("at", s.state.remoteAt > 0 ? s.state.remoteAt : null);
+            r.put("busy", remoteBusy(s));
+            r.put("from", s.state.fromDevice);
+            v.put("remote", r);
+        }
         return v;
     }
 
@@ -351,6 +377,9 @@ public final class WorkspaceRunner {
             if (s.state.worktree != null && (!"worktree".equals(c.isolation) || !c.workingDirectory.equals(s.config.workingDirectory)
                     || !c.branch.equals(s.config.branch) || !c.baseBranch.equals(s.config.baseBranch))) {
                 throw new IllegalArgumentException("이 세션은 이미 worktree(" + s.state.wtBranch + ")에서 일하고 있어요. 작업 방식·폴더·브랜치를 바꾸려면 먼저 worktree를 정리하세요");
+            }
+            if (s.config.titleAuto && !c.task.equals(s.config.task)) {   // ⚙ 설정에서 제목을 고쳤다
+                c.titleAuto = false;
             }
             boolean planChanged = !plan(c).equals(plan(s.config));
             if (!c.agent.equals(s.config.agent) && s.state.sessionId != null) {   // 대화 기록은 도구마다 따로라 이어지지 않는다
@@ -479,6 +508,11 @@ public final class WorkspaceRunner {
             if (s.state.worktree != null) {
                 removeWorktree(s);
             }
+            if (sync != null) {   // 다른 PC에는 지웠다고 알린다 (그쪽 기록은 보관함으로)
+                TaskSync.Rec r = record(s);
+                r.deleted = true;
+                sync.offer(s.config.workingDirectory, r);
+            }
             sessions.remove(id);
             store.delete(id);
         }
@@ -495,6 +529,7 @@ public final class WorkspaceRunner {
             throw new IllegalArgumentException("업무 제목을 입력하세요");
         }
         c.goal = trim(in.goal, 2000, "작업 목표");
+        c.titleAuto = in.titleAuto;
         c.agent = in.agent == null ? "claude" : in.agent;
         if (!AgentEvents.TOOLS.contains(c.agent)) {
             throw new IllegalArgumentException("AI 도구는 claude, codex, gemini 중 하나예요");
@@ -773,6 +808,7 @@ public final class WorkspaceRunner {
             if ("running".equals(s.state.status)) {
                 throw new IllegalArgumentException("AI가 일하는 중이에요. 중단한 뒤 지시하세요");
             }
+            guardRemote(s);
             if (!imgs.isEmpty()) {
                 m = m + attachNote(saveImages(s.config.id, imgs));
             }
@@ -875,6 +911,13 @@ public final class WorkspaceRunner {
 
     /** 자유 지시를 같은 대화로 실행한다. 승인 대기(질문)에서 오면 끝난 뒤 대화 상태(idle)로 돌아간다 */
     private void chat(Session s, String m) {
+        String pre = "";
+        if (s.state.handoff) {   // 다른 PC에서 한 대화는 이 PC의 AI 대화에 없다: 요약해서 새 대화로
+            pre = cut(handoff(s, OTHER_PC_HEAD), Math.max(1000, HANDOFF_MAX - m.length())) + "\n\n## 이번 지시\n";
+            s.state.handoff = false;
+            s.state.sessionId = null;
+            s.state.toolSessions.clear();
+        }
         log(s, "me", m);
         if ("waiting".equals(s.state.status)) {
             s.state.resumeStatus = s.config.steps.isEmpty() || s.state.done >= s.config.steps.size() ? "idle" : "ready";
@@ -884,7 +927,7 @@ public final class WorkspaceRunner {
         s.state.askPerm = false;
         s.runKind = "chat";
         s.runStep = -1;
-        launch(s, m + "\n\n" + ASK_RULE);
+        launch(s, pre + m + "\n\n" + ASK_RULE);
     }
 
     static final String NEED_RULE = "명령은 괄호 ( )로 묶지 말고 하나씩 실행하세요(묶으면 허용된 명령이어도 권한 검사에 막혀요). "
@@ -901,11 +944,16 @@ public final class WorkspaceRunner {
 
     /** 태스크: 제목·설명만으로 세션을 만들고 바로 시작한다. 단계는 나누지 않고 AI가 한 대화로 끝까지 하고, 필요하면 묻는다 */
     public Map<String, Object> task(String dir, String title, String goal, String agentName) throws IOException {
+        String t = title == null ? "" : title.trim(), g = goal == null ? "" : goal.trim();
+        if (t.isEmpty() && g.isEmpty()) {
+            throw new IllegalArgumentException("할 일을 적어 주세요");
+        }
         Map<String, Object> v = create(dir);
         String id = ((Config) v.get("config")).id;
         Config c = new Config();
-        c.task = title;
-        c.goal = goal == null ? "" : goal;
+        c.task = t.isEmpty() ? draftTitle(g) : t;
+        c.titleAuto = t.isEmpty();
+        c.goal = g;
         c.agent = agentName == null || agentName.isEmpty() ? "claude" : agentName;
         c.workingDirectory = ((Config) v.get("config")).workingDirectory;
         c.permission = "test";
@@ -929,6 +977,7 @@ public final class WorkspaceRunner {
             if (s.state.archivedAt != null) {
                 throw new IllegalArgumentException("보관한 태스크예요. 보관함에서 꺼낸 뒤 시작하세요");
             }
+            guardRemote(s);
             try {
                 ensureSlot(s);
             } catch (IllegalArgumentException e) {
@@ -948,6 +997,50 @@ public final class WorkspaceRunner {
         }
     }
 
+    /** 본문만 적은 태스크의 임시 제목: 첫 줄에서 마크다운 기호를 빼고 40자까지 */
+    static String draftTitle(String goal) {
+        for (String l : (goal == null ? "" : goal).split("\\R")) {
+            String t = l.replaceAll("^\\s*(?:[#>*•-]+|\\d+[.)])\\s*", "").replaceAll("[`*_]", "").trim();
+            if (!t.isEmpty()) {
+                return t.length() > 40 ? t.substring(0, 39).trim() + "…" : t;
+            }
+        }
+        return "새 태스크";
+    }
+
+    static final String TITLE_RULE = "이 태스크에는 아직 제목이 없어요. 답 끝에 따로 한 줄로 `KIT-TITLE: 할 일의 핵심을 담은 제목`"
+            + "(25자 안팎, 명사형, 예: KIT-TITLE: 최신순 정렬 시간 누락 수정)을 쓰세요. 화면이 그 줄을 태스크 제목으로 써요.";
+
+    private static final Pattern TITLE_LINE = Pattern.compile("(?m)^\\s*`?KIT-TITLE:\\s*(.+?)`?\\s*$");
+
+    /** AI 답의 KIT-TITLE 제목 (마지막 것). 없으면 null */
+    static String titleOf(Map<String, Object> result) {
+        if (result == null || result.get("text") == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = TITLE_LINE.matcher(String.valueOf(result.get("text")));
+        String t = null;
+        while (m.find()) {
+            t = m.group(1).replaceAll("[`*_\"]", "").trim();
+        }
+        return t == null || t.isEmpty() ? null : (t.length() > 100 ? t.substring(0, 100).trim() : t);
+    }
+
+    /** 사람이 제목을 고친다. 고친 뒤에는 AI 제목으로 덮어쓰지 않는다 (실행 중에도 된다) */
+    public Map<String, Object> rename(String id, String title) {
+        Session s = get(id);
+        String t = trim(title, 100, "제목");
+        if (t.isEmpty()) {
+            throw new IllegalArgumentException("제목을 적어 주세요");
+        }
+        synchronized (s) {
+            s.config.task = t;
+            s.config.titleAuto = false;
+            persist(s);
+            return view(s);
+        }
+    }
+
     static String taskPrompt(Config c) {
         // 첫 줄이 AI 도구의 대화 제목이 된다
         StringBuilder p = new StringBuilder(c.task + "\n[팀 AI 키트 · 태스크]\n");
@@ -958,6 +1051,9 @@ public final class WorkspaceRunner {
             p.append("맡은 GitHub Issue: #").append(c.issueNumber).append(c.issueUrl.isEmpty() ? "" : " " + c.issueUrl).append('\n');
         }
         p.append("\n질문이면 평소 대화처럼 답만 하세요. 파일을 고쳤거나 명령을 돌렸으면 끝에 한 일과 결과(바꾼 파일, 확인한 것, 남은 문제)를 짧게 정리하세요. 커밋·푸시는 하지 마세요.\n").append(ASK_RULE);
+        if (c.titleAuto) {
+            p.append('\n').append(TITLE_RULE);
+        }
         return p.toString();
     }
 
@@ -1037,7 +1133,7 @@ public final class WorkspaceRunner {
         if (result == null || result.get("text") == null) {
             return "";
         }
-        String t = NEED_LINE.matcher(ASK_LINE.matcher(String.valueOf(result.get("text"))).replaceAll("")).replaceAll("");
+        String t = TITLE_LINE.matcher(NEED_LINE.matcher(ASK_LINE.matcher(String.valueOf(result.get("text"))).replaceAll("")).replaceAll("")).replaceAll("");
         return cut(t.trim(), 20000);
     }
 
@@ -1148,6 +1244,11 @@ public final class WorkspaceRunner {
     private void finishRun(Session s, boolean ok, Map<String, Object> result) {
         active.remove(s.config.id);   // 다음 단계로 바로 이어 가면 launch가 다시 넣는다
         conflictAt = 0;
+        String title = s.config.titleAuto ? titleOf(result) : null;
+        if (title != null) {
+            s.config.task = title;
+            s.config.titleAuto = false;
+        }
         if (s.stopRequested) {
             s.stopRequested = false;
             s.state.status = "chat".equals(s.runKind) ? orIdle(s.state.resumeStatus) : "stopped";
@@ -1573,7 +1674,14 @@ public final class WorkspaceRunner {
     static final int HANDOFF_MAX = 6000;   // ChatRunner는 지시 8000자까지. 규칙 문장이 붙을 자리를 남긴다
 
     /** 새 대화에 넘길 인계 글: 태스크, 최근 대화(사람 말·AI 답), 바꾼 파일, 끊기기 직전 AI가 하던 말 */
+    static final String LIMIT_HEAD = "[이어 하기] 앞 대화가 AI 사용량 한도로 끊겨서 새 대화로 이어 가요. 앞 대화 기록은 볼 수 없어요. ";
+    static final String OTHER_PC_HEAD = "[이어 하기] 이 태스크는 다른 PC에서 하던 일이에요. 그 PC의 대화 기록은 볼 수 없어요. ";
+
     static String handoff(Session s) {
+        return handoff(s, LIMIT_HEAD);
+    }
+
+    static String handoff(Session s, String head) {
         List<String> talk = new ArrayList<String>();
         java.util.LinkedHashSet<String> files = new java.util.LinkedHashSet<String>();
         List<String> lastTexts = new ArrayList<String>();
@@ -1587,6 +1695,9 @@ public final class WorkspaceRunner {
             } else if ("result".equals(k) && !text.isEmpty() && !ChatRunner.isLimit(text)) {
                 talk.add("AI: " + cut(text, 1200));
                 lastTexts.clear();
+            } else if ("summary".equals(k) && Boolean.TRUE.equals(e.get("remote")) && e.get("answer") != null) {   // 다른 PC에서 받아 온 답
+                talk.add("AI: " + cut(String.valueOf(e.get("answer")), 1200));
+                lastTexts.clear();
             } else if ("text".equals(k) && !text.isEmpty()) {
                 lastTexts.add(cut(text, 500));
             } else if ("summary".equals(k) && e.get("files") instanceof List) {
@@ -1595,7 +1706,7 @@ public final class WorkspaceRunner {
                 }
             }
         }
-        StringBuilder b = new StringBuilder("[이어 하기] 앞 대화가 AI 사용량 한도로 끊겨서 새 대화로 이어 가요. 앞 대화 기록은 볼 수 없어요. "
+        StringBuilder b = new StringBuilder(head
                 + "아래 인계와 작업 폴더의 지금 상태(git status, git diff)를 먼저 확인하고, 이미 한 일은 다시 하지 말고 멈춘 곳부터 끝까지 하세요.\n\n## 태스크\n")
                 .append(cut(s.config.task, 200));
         if (s.config.goal != null && !s.config.goal.trim().isEmpty()) {
@@ -2641,6 +2752,235 @@ public final class WorkspaceRunner {
         return l[l.length - 1].trim();
     }
 
+    // ---- 내 다른 PC와 맞추기 ----
+
+    static final long REMOTE_BUSY_MS = 6 * 3600_000L;
+
+    /** 다른 PC에서 지금 AI가 일하는 중인지 (그 PC가 올린 마지막 상태가 실행 중이고 6시간 안) */
+    private static boolean remoteBusy(Session s) {
+        return "running".equals(s.state.remoteStatus) && System.currentTimeMillis() - s.state.remoteAt < REMOTE_BUSY_MS;
+    }
+
+    private static void guardRemote(Session s) {
+        if (remoteBusy(s)) {
+            throw new IllegalArgumentException("💻 " + s.state.remoteDevice + "에서 AI가 이 태스크를 하는 중이에요. 그쪽이 끝나면 여기서 이어 할 수 있어요");
+        }
+    }
+
+    /** 브랜치에 올릴 내용: 설정 일부, 상태, 최근 대화. 로그·권한 규칙·경로·대화 id는 넣지 않는다 */
+    TaskSync.Rec record(Session s) {
+        TaskSync.Rec r = new TaskSync.Rec();
+        r.id = s.config.id;
+        r.task = s.config.task;
+        r.titleAuto = s.config.titleAuto;
+        r.goal = s.config.goal;
+        r.agent = s.config.agent;
+        r.model = s.config.model == null ? "" : s.config.model;
+        r.status = s.state.status;
+        r.archived = s.state.archivedAt != null;
+        List<Map<String, String>> talk = new ArrayList<Map<String, String>>();
+        for (Map<String, Object> e : s.state.events) {
+            String k = String.valueOf(e.get("kind"));
+            String t = null;
+            if ("me".equals(k) && e.get("text") != null) {
+                t = String.valueOf(e.get("text"));
+                int at = t.indexOf("\n\n" + ATTACH_HEAD);
+                t = at < 0 ? t : t.substring(0, at) + " (이미지 첨부)";
+            } else if ("summary".equals(k) && e.get("answer") != null && !String.valueOf(e.get("answer")).trim().isEmpty()) {
+                t = String.valueOf(e.get("answer"));
+                k = "ai";
+            }
+            if (t != null) {
+                Map<String, String> m = new LinkedHashMap<String, String>();
+                m.put("k", k);
+                m.put("t", cut(t.trim(), TaskSync.TALK_CHARS));
+                talk.add(m);
+            }
+        }
+        r.talk = new ArrayList<Map<String, String>>(talk.subList(Math.max(0, talk.size() - TaskSync.TALK_MAX), talk.size()));
+        return r;
+    }
+
+    /** 다른 PC가 올린 태스크를 받는다: 없으면 새로 만들고, 있으면 더 나중 것만 적용한다. 받은 것은 다시 올리지 않는다 */
+    void applyRemote(Path repo, TaskSync.Rec r) {
+        Session s = sessions.get(r.id);
+        if (s == null) {
+            if (r.deleted || r.archived || liveCount() >= MAX_SESSIONS) {
+                return;   // 지우거나 보관한 태스크는 새로 가져오지 않는다
+            }
+            Config c = new Config();
+            c.id = r.id;
+            c.task = cut(r.task == null || r.task.trim().isEmpty() ? draftTitle(r.goal) : r.task.trim(), 100);
+            c.titleAuto = r.titleAuto;
+            c.goal = cut(r.goal == null ? "" : r.goal, 2000);
+            c.agent = AgentEvents.TOOLS.contains(r.agent) ? r.agent : "claude";
+            c.model = r.model == null ? "" : r.model;
+            Path wd = r.sub == null || r.sub.isEmpty() || r.sub.contains("..") ? repo : repo.resolve(r.sub);
+            c.workingDirectory = (Files.isDirectory(wd) ? wd : repo).toString();
+            c.permission = "test";
+            c.approvalMode = "none";
+            State st = new State();
+            st.fromDevice = r.device;
+            s = new Session(c, st);
+            log(s, "sync", "💻 " + r.device + "에서 만든 태스크를 받아 왔어요." + (r.talk.isEmpty() ? ""
+                    : " 그 PC의 AI 대화는 넘어오지 않아서, 여기서 지시하면 아래 대화를 요약해 새 대화로 이어 가요."));
+            synchronized (s) {
+                remember(s, r);
+                appendTalk(s, r.talk);
+                if (sessions.putIfAbsent(r.id, s) != null) {
+                    return;   // 그사이 다른 쪽이 만들었다
+                }
+                saveQuiet(s);
+            }
+            return;
+        }
+        synchronized (s) {
+            if (r.at <= s.state.syncAt) {
+                return;   // 이미 적용했거나 여기서 더 나중에 바꿨다
+            }
+            remember(s, r);
+            boolean running = "running".equals(s.state.status);
+            if (!running) {
+                if (!s.config.task.equals(r.task) && r.task != null && !r.task.trim().isEmpty()) {
+                    s.config.task = cut(r.task.trim(), 100);
+                }
+                s.config.titleAuto = r.titleAuto;
+                s.config.goal = cut(r.goal == null ? "" : r.goal, 2000);
+                if (AgentEvents.TOOLS.contains(r.agent) && !r.agent.equals(s.config.agent)) {
+                    s.config.agent = r.agent;
+                    s.state.sessionId = null;
+                }
+                s.config.model = r.model == null ? "" : r.model;
+                if ((r.archived || r.deleted) && s.state.archivedAt == null) {
+                    s.state.retryAt = null;
+                    s.state.archivedAt = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss").format(new Date());
+                    log(s, "sync", r.deleted ? "💻 " + r.device + "에서 지운 태스크예요. 여기 기록은 보관함에 남겨 뒀어요."
+                            : "💻 " + r.device + "에서 보관했어요.");
+                } else if (!r.archived && !r.deleted && s.state.archivedAt != null && liveCount() < MAX_SESSIONS) {
+                    s.state.archivedAt = null;
+                    log(s, "sync", "💻 " + r.device + "에서 보관함에서 꺼냈어요.");
+                }
+            }
+            List<Map<String, String>> fresh = newTalk(s, r.talk);
+            if (!fresh.isEmpty()) {
+                log(s, "sync", "💻 " + r.device + "에서 이어 한 대화예요. 여기서 지시하면 요약해서 새 대화로 이어 가요.");
+                appendTalk(s, fresh);
+            }
+            saveQuiet(s);
+        }
+    }
+
+    private static void remember(Session s, TaskSync.Rec r) {
+        s.state.syncAt = r.at;
+        s.state.remoteAt = r.at;
+        s.state.remoteDevice = r.device;
+        s.state.remoteDeviceId = r.deviceId;
+        s.state.remoteStatus = r.status;
+    }
+
+    /** 받은 대화 중 여기 기록에 아직 없는 것 (뒤쪽에서 겹치는 부분을 뺀다) */
+    private List<Map<String, String>> newTalk(Session s, List<Map<String, String>> talk) {
+        if (talk == null || talk.isEmpty()) {
+            return new ArrayList<Map<String, String>>();
+        }
+        List<Map<String, String>> mine = record(s).talk;
+        int best = 0;
+        for (int n = Math.min(mine.size(), talk.size()); n > 0; n--) {   // 내 끝 n개 = 받은 것 앞 n개
+            if (mine.subList(mine.size() - n, mine.size()).equals(talk.subList(0, n))) {
+                best = n;
+                break;
+            }
+        }
+        if (best == 0) {
+            for (int i = talk.size() - 1; i >= 0; i--) {   // 받은 것 안에 내 마지막 말이 있으면 그 뒤만
+                if (!mine.isEmpty() && talk.get(i).equals(mine.get(mine.size() - 1))) {
+                    return new ArrayList<Map<String, String>>(talk.subList(i + 1, talk.size()));
+                }
+            }
+        }
+        return new ArrayList<Map<String, String>>(talk.subList(best, talk.size()));
+    }
+
+    private void appendTalk(Session s, List<Map<String, String>> talk) {
+        if (talk == null || talk.isEmpty()) {
+            return;
+        }
+        for (Map<String, String> m : talk) {
+            Map<String, Object> e = new LinkedHashMap<String, Object>();
+            if ("ai".equals(m.get("k"))) {
+                e.put("kind", "summary");
+                e.put("answer", m.get("t"));
+                e.put("remote", true);
+            } else {
+                e.put("kind", "me");
+                e.put("text", m.get("t"));
+            }
+            add(s, e);
+        }
+        s.state.handoff = true;
+        if (s.state.summary == null) {   // 보드에서 "시작 전"이 아니라 한 일이 있는 태스크로
+            Map<String, Object> sum = new LinkedHashMap<String, Object>();
+            sum.put("text", "다른 PC에서 한 작업");
+            sum.put("remote", true);
+            s.state.summary = sum;
+        }
+    }
+
+    /** 받은 것을 저장만 하고 다시 올리지 않는다 */
+    private void saveQuiet(Session s) {
+        try {
+            store.save(s.config, s.state);
+        } catch (IOException ignored) {
+            // 다음 저장 때 다시
+        }
+        if (sync != null) {
+            sync.applied(s.config.workingDirectory, record(s));
+        }
+    }
+
+    /** 화면: 이 폴더의 동기화 상태 */
+    public Map<String, Object> syncStatus(String dir) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("on", sync != null && dir != null && sync.enabledRoot(dir) != null);
+        m.put("device", sync == null ? null : sync.deviceName);
+        m.put("error", sync == null ? null : sync.lastError);
+        m.put("lastPull", sync == null || sync.lastPull == 0 ? null : sync.lastPull);
+        if (sync != null) {
+            sync.pokeNow();
+        }
+        return m;
+    }
+
+    /** 다른 PC가 올린 것을 받고, 브랜치에 없거나 여기가 더 나중인 태스크는 올릴 줄에 넣는다 */
+    void syncPull() {
+        if (sync == null) {
+            return;
+        }
+        sync.pull(this::applyRemote);
+        for (Session s : new ArrayList<Session>(sessions.values())) {
+            synchronized (s) {
+                if (!"running".equals(s.state.status) && sync.reconcile(s.config.workingDirectory, record(s), s.state.syncAt)) {
+                    persist(s);
+                }
+            }
+        }
+    }
+
+    /** 동기화를 켠 뒤: 이 저장소의 태스크를 모두 올릴 줄에 넣고 바로 받는다 */
+    void syncTurnedOn() {
+        if (sync == null) {
+            return;
+        }
+        sync.forgetRepos();
+        sync.resetDigests();
+        for (Session s : sessions.values()) {
+            synchronized (s) {
+                persist(s);
+            }
+        }
+        sync.pokeNow();
+    }
+
     // ---- 도움 ----
 
     private Session get(String id) {
@@ -2674,6 +3014,13 @@ public final class WorkspaceRunner {
 
     private void persist(Session s) {
         s.state.updated = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX").format(new Date());
+        if (sync != null) {
+            Long at = sync.offer(s.config.workingDirectory, record(s));
+            if (at != null) {   // 내가 올린 게 가장 최근 상태
+                s.state.syncAt = at;
+                s.state.remoteStatus = null;
+            }
+        }
         try {
             store.save(s.config, s.state);
         } catch (IOException ignored) {

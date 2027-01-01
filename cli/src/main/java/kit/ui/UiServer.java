@@ -984,6 +984,43 @@ public final class UiServer {
     }
 
     /** 워크스페이스 세션 API. 결과는 {code, output?, session?|sessions?} (code 2: 사람 확인이 필요한 시작) */
+    /** 태스크 동기화 켜기·끄기 (share.json 의 tasks). 공개 저장소는 켜지 않고, 공개 여부를 모르면 한 번 묻는다 */
+    private Map<String, Object> taskSync(WorkspaceRunner w, String dir, boolean on, boolean confirm) throws java.io.IOException {
+        Map<String, Object> res = new LinkedHashMap<String, Object>();
+        Path root = dir == null || dir.trim().isEmpty() ? null : TaskSync.gitRoot(dir.trim());
+        if (root == null) {
+            throw new IllegalArgumentException("git 저장소 폴더에서만 동기화할 수 있어요");
+        }
+        java.util.List<String> kinds = new java.util.ArrayList<String>(kit.command.ShareCommand.kinds(env, root));
+        if (on) {
+            String vis = TaskSync.visibility(root);
+            if ("none".equals(vis)) {
+                throw new IllegalArgumentException("원격 저장소(origin)가 없어서 동기화할 곳이 없어요");
+            }
+            if ("public".equals(vis)) {
+                throw new IllegalArgumentException("공개 저장소라 켤 수 없어요. 태스크 본문과 대화가 누구에게나 보여요");
+            }
+            if ("unknown".equals(vis) && !confirm) {
+                res.put("confirm", "저장소가 공개인지 확인하지 못했어요. 비공개 저장소가 맞으면 켜 주세요. 태스크 제목·본문·최근 대화가 이 저장소의 kit-team 브랜치에 올라가고, 저장소를 볼 수 있는 팀원도 볼 수 있어요");
+                return res;
+            }
+            if (!kinds.contains(TaskSync.KIND)) {
+                kinds.add(TaskSync.KIND);
+            }
+        } else {
+            kinds.remove(TaskSync.KIND);
+        }
+        kit.command.ShareCommand.set(env, root, kinds);
+        if (on) {
+            w.syncTurnedOn();
+        } else if (w.sync != null) {
+            w.sync.forgetRepos();
+        }
+        res.putAll(w.syncStatus(dir));
+        res.put("output", on ? "켰어요. 다른 PC에서도 이 저장소의 동기화를 켜면 같은 태스크가 보여요" : "껐어요. 이미 올라간 태스크는 kit-team 브랜치에 남아 있어요");
+        return res;
+    }
+
     private Map<String, Object> workspaceApi(String action, Map<String, String> form) {
         Map<String, Object> res = new LinkedHashMap<String, Object>();
         if (workspace == null) {
@@ -1008,6 +1045,15 @@ public final class UiServer {
                     break;
                 case "task-start":
                     res.put("session", w.startTask(id));
+                    break;
+                case "rename":
+                    res.put("session", w.rename(id, form.get("title")));
+                    break;
+                case "sync-status":
+                    res.putAll(w.syncStatus(form.get("dir")));
+                    break;
+                case "sync":
+                    res.putAll(taskSync(w, form.get("dir"), "1".equals(form.get("on")), "1".equals(form.get("confirm"))));
                     break;
                 case "reviewed":
                     res.put("session", w.reviewed(id));

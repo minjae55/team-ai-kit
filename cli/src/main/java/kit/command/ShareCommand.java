@@ -28,13 +28,13 @@ import java.util.concurrent.Callable;
 @Command(name = "share", description = "팀 공유 켜기·끄기: 이 프로젝트의 주간 숫자(stats)와 스크럼 한 줄(scrum)을 kit-team 브랜치로 팀원과 나눈다")
 public class ShareCommand extends Common implements Callable<Integer> {
 
-    static final List<String> KINDS = Arrays.asList("stats", "scrum");
+    static final List<String> KINDS = Arrays.asList("stats", "scrum", "tasks");
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @Parameters(index = "0", arity = "0..1", description = "on, off, status (기본 status)")
     String action = "status";
 
-    @Option(names = "--what", description = "켤 것: stats,scrum (기본 둘 다)")
+    @Option(names = "--what", description = "켤 것: stats,scrum,tasks (기본 stats,scrum)")
     String what = "stats,scrum";
 
     @Option(names = "--project", description = "프로젝트 폴더 (기본: 지금 폴더)")
@@ -52,10 +52,14 @@ public class ShareCommand extends Common implements Callable<Integer> {
             List<String> kinds = new ArrayList<String>();
             for (String k : what.split(",")) {
                 if (!KINDS.contains(k.trim())) {
-                    stdout.println("알 수 없는 항목: " + k.trim() + " (stats, scrum)");
+                    stdout.println("알 수 없는 항목: " + k.trim() + " (stats, scrum, tasks)");
                     return 1;
                 }
                 kinds.add(k.trim());
+            }
+            if (kinds.contains(kit.ui.TaskSync.KIND) && "public".equals(kit.ui.TaskSync.visibility(dir))) {
+                stdout.println("공개 저장소라 태스크 동기화(tasks)는 켤 수 없어요: 태스크 본문과 대화가 누구에게나 보여요");
+                return 1;
             }
             set(env, dir, kinds);
             stdout.println("켰어요 (" + dir.getFileName() + "): " + String.join(", ", kinds) + " · 이름: " + member(env, dir));
@@ -65,6 +69,9 @@ public class ShareCommand extends Common implements Callable<Integer> {
             }
             if (kinds.contains("scrum")) {
                 stdout.println("  scrum: 하루 마무리 메모에서 \"응\"이라고 한 것의 한 줄 요약만");
+            }
+            if (kinds.contains(kit.ui.TaskSync.KIND)) {
+                stdout.println("  tasks: 키트 화면 태스크의 제목·본문·상태와 최근 대화 몇 개. 내 다른 PC에서 같은 저장소를 켜면 보여요 (팀원도 브랜치에서 볼 수 있어요)");
             }
             stdout.println("  끄기: kit share off");
             return 0;
@@ -88,7 +95,7 @@ public class ShareCommand extends Common implements Callable<Integer> {
     }
 
     /** 같은 폴더를 같은 문자열로: 심볼릭 링크(macOS /var → /private/var)와 Windows 짧은 이름(RUNNER~1)을 실제 경로로 푼다 */
-    static String real(Path dir) {
+    public static String real(Path dir) {
         Path p = dir.toAbsolutePath().normalize();
         try {
             p = p.toRealPath();
@@ -99,7 +106,7 @@ public class ShareCommand extends Common implements Callable<Integer> {
     }
 
     /** 이 프로젝트에서 켠 항목 */
-    static List<String> kinds(KitEnv env, Path dir) {
+    public static List<String> kinds(KitEnv env, Path dir) {
         List<String> out = new ArrayList<String>();
         try {
             Path f = file(env);
@@ -119,7 +126,7 @@ public class ShareCommand extends Common implements Callable<Integer> {
         return kinds(env, dir).contains(kind);
     }
 
-    static void set(KitEnv env, Path dir, List<String> kinds) throws IOException {
+    public static void set(KitEnv env, Path dir, List<String> kinds) throws IOException {
         Path f = file(env);
         ObjectNode root;
         try {

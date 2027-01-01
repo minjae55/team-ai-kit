@@ -80,6 +80,10 @@ class WorkspaceRunnerTest {
                 ev.add(event("error", "멈췄어요"));
             } else if ("hang".equals(r[0])) {
                 done = false;
+            } else if (r[0].startsWith("title:")) {   // AI가 답 끝에 태스크 제목을 남긴 경우
+                Map<String, Object> res = event("result", "고쳤어요.\nKIT-TITLE: " + r[0].substring(6));
+                res.put("ok", true);
+                ev.add(res);
             } else if (r[0].startsWith("ask:")) {   // AI가 답 끝에 질문을 남긴 경우
                 Map<String, Object> res = event("result", "두 가지 방법이 있어요.\nKIT-ASK: " + r[0].substring(4));
                 res.put("ok", true);
