@@ -130,6 +130,9 @@ public class UiCommand extends Common implements Callable<Integer> {
 
     private void open(String url) {
         String os = System.getProperty("os.name", "").toLowerCase();
+        if (!"0".equals(System.getenv("KIT_UI_APP")) && openAppWindow(os, url)) {
+            return;
+        }
         if (os.contains("win")) {
             // Windows: Java 내장 기능으로 기본 브라우저를 열고, 안 되면 start 명령으로
             try {
@@ -155,5 +158,62 @@ public class UiCommand extends Common implements Callable<Integer> {
         } catch (Exception e) {
             stdout.println("브라우저를 열지 못했습니다. 위 주소를 직접 여세요");
         }
+    }
+    /**
+     * 크롬 계열 브라우저의 앱 모드(--app)로 주소창·탭 없는 창을 띄워 프로그램처럼 보이게 한다.
+     * 그런 브라우저가 없으면 false → 기본 브라우저 탭으로 연다. 끄려면 KIT_UI_APP=0
+     */
+    static boolean openAppWindow(String os, String url) {
+        java.util.List<String> cmd = appWindowCommand(os, url, System.getProperty("user.home"));
+        if (cmd == null) {
+            return false;
+        }
+        try {
+            new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(new java.io.File(os.contains("win") ? "NUL" : "/dev/null")).start();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    static java.util.List<String> appWindowCommand(String os, String url, String home) {
+        String[] flags = {"--app=" + url, "--window-size=1280,860"};
+        if (os.contains("mac")) {
+            // 이미 켜진 브라우저에도 인자를 넘기려면 -n (새 실행이 기존 브라우저에 창을 맡기고 바로 끝남)
+            for (String name : new String[]{"Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium", "Whale"}) {
+                for (String dir : new String[]{"/Applications", home + "/Applications"}) {
+                    if (new java.io.File(dir, name + ".app").isDirectory()) {
+                        java.util.List<String> c = new java.util.ArrayList<String>(java.util.Arrays.asList("open", "-na", dir + "/" + name + ".app", "--args"));
+                        c.addAll(java.util.Arrays.asList(flags));
+                        return c;
+                    }
+                }
+            }
+            return null;
+        }
+        java.util.List<java.io.File> candidates = new java.util.ArrayList<java.io.File>();
+        if (os.contains("win")) {
+            for (String root : new String[]{System.getenv("ProgramFiles(x86)"), System.getenv("ProgramFiles"), System.getenv("LOCALAPPDATA")}) {
+                if (root != null) {
+                    candidates.add(new java.io.File(root, "Microsoft\\Edge\\Application\\msedge.exe"));
+                    candidates.add(new java.io.File(root, "Google\\Chrome\\Application\\chrome.exe"));
+                }
+            }
+        } else {
+            for (String dir : kit.core.WindowsShortcut.pathEnv().split(java.io.File.pathSeparator)) {
+                for (String n : new String[]{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge"}) {
+                    candidates.add(new java.io.File(dir, n));
+                }
+            }
+        }
+        for (java.io.File f : candidates) {
+            if (f.isFile() && f.canExecute()) {
+                java.util.List<String> c = new java.util.ArrayList<String>();
+                c.add(f.getAbsolutePath());
+                c.addAll(java.util.Arrays.asList(flags));
+                return c;
+            }
+        }
+        return null;
     }
 }

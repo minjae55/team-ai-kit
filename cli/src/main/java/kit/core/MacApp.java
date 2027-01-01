@@ -12,6 +12,7 @@ import java.nio.file.Path;
 public final class MacApp {
     public static final String NAME = "팀 AI 키트.app";
     static final String EXEC = "kit-ui";
+    static final String ICON = "AppIcon.icns";
 
     private MacApp() {}
 
@@ -36,14 +37,20 @@ public final class MacApp {
         Path app = path(env);
         Path exec = app.resolve("Contents").resolve("MacOS").resolve(EXEC);
         Path plist = app.resolve("Contents").resolve("Info.plist");
+        Path icon = app.resolve("Contents").resolve("Resources").resolve(ICON);
         String script = script(kit);
         try {
             boolean existed = Files.exists(exec);
+            boolean iconChanged = AppIcon.writeIfChanged(icon, AppIcon.icns());
+            boolean plistChanged = AppIcon.writeIfChanged(plist, PLIST.getBytes(StandardCharsets.UTF_8));
+            if (iconChanged || plistChanged) {
+                // Finder·Dock은 앱 폴더의 수정 시각이 바뀌어야 아이콘을 다시 읽는다
+                Files.setLastModifiedTime(app, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
+            }
             if (existed && script.equals(new String(Files.readAllBytes(exec), StandardCharsets.UTF_8))) {
                 return false;
             }
             Files.createDirectories(exec.getParent());
-            Files.write(plist, PLIST.getBytes(StandardCharsets.UTF_8));
             Files.write(exec, script.getBytes(StandardCharsets.UTF_8));
             if (!exec.toFile().setExecutable(true, false)) {
                 lastError = "실행 권한을 주지 못했습니다: " + exec;
@@ -95,6 +102,7 @@ public final class MacApp {
             + "  <key>CFBundleDisplayName</key><string>팀 AI 키트</string>\n"
             + "  <key>CFBundleIdentifier</key><string>io.github.team-ai-kit.ui</string>\n"
             + "  <key>CFBundleExecutable</key><string>" + EXEC + "</string>\n"
+            + "  <key>CFBundleIconFile</key><string>AppIcon</string>\n"
             + "  <key>CFBundlePackageType</key><string>APPL</string>\n"
             + "  <key>CFBundleShortVersionString</key><string>1.0</string>\n"
             + "  <key>LSUIElement</key><true/>\n"

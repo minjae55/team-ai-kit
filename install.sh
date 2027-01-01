@@ -2,7 +2,7 @@
 # team-ai-kit 처음 설치:
 #   git clone https://github.com/minjae55/team-ai-kit.git ~/.kit/repo && ~/.kit/repo/install.sh
 # 하는 일: kit 실행 파일 준비 → PATH 등록(물어봄) → kit install → 자동 업데이트·사용 기록 켜기(물어봄) → 점검
-# 화면(kit ui)은 자동으로 열지 않는다. 필요하면 kit ui (KIT_OPEN_UI=1 이면 설치 끝에 연다). 그다음부터는 아무 폴더에서 kit ui / kit sync
+# 설치 끝에 키트 화면(kit ui)을 뒤에서 띄운다. 열지 않으려면 KIT_OPEN_UI=0 (CI·화면 없는 서버는 알아서 건너뜀). 그다음부터는 '팀 AI 키트' 앱이나 kit ui
 # AI가 대신 설치하면 KIT_NONINTERACTIVE=1: 질문 없이 PATH·자동 업데이트를 건너뛴다 (AI는 채팅에서 동의를 받고 따로 켠다)
 set -euo pipefail
 
@@ -105,8 +105,18 @@ KIT_HOME_DIR="$kit_home" "$bin/kit" doctor | sed 's/^/  /' || true
 
 say ""
 say "설치 끝. 새 Claude 세션부터 팀 스킬이 적용됩니다."
-if [ "${KIT_OPEN_UI:-}" = "1" ]; then
-  # 원할 때만 설치 끝에 화면을 연다. 뒤에서 띄우므로 이 창(또는 AI 도구)이 끝나도 화면은 켜져 있다
-  say "kit 화면을 엽니다 (다시 열려면 kit ui)"
-  KIT_HOME_DIR="$kit_home" "$bin/kit" ui --background || say "  화면을 열지 못했습니다. 나중에 kit ui 로 여세요"
+# 화면을 띄울 수 없는 곳(CI, 디스플레이 없는 Linux 서버)과 끄라고 한 경우는 건너뛴다. KIT_NO_UI=1 은 예전 이름
+open_ui=1
+if [ "${KIT_OPEN_UI:-}" = "0" ] || [ "${KIT_NO_UI:-}" = "1" ] || [ -n "${CI:-}" ]; then open_ui=0; fi
+if [ "$(uname -s 2>/dev/null)" = "Linux" ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then open_ui=0; fi
+[ "${KIT_OPEN_UI:-}" = "1" ] && open_ui=1
+if [ "$open_ui" = 1 ]; then
+  # 뒤에서 띄우므로 이 창(또는 AI 도구)이 끝나도 화면은 켜져 있다
+  say "kit 화면을 엽니다"
+  KIT_HOME_DIR="$kit_home" "$bin/kit" ui --background | sed 's/^/  /' || say "  화면을 열지 못했습니다. 나중에 kit ui 로 여세요"
 fi
+case "$(uname -s 2>/dev/null)" in
+  Darwin) say "다음부터는 Spotlight(⌘+Space)나 Launchpad에서 '팀 AI 키트'를 눌러 화면을 여세요" ;;
+  MINGW*|MSYS*|CYGWIN*) say "다음부터는 시작 메뉴에서 '팀 AI 키트'를 눌러 화면을 여세요" ;;
+  *) say "다음부터는 kit ui 로 화면을 여세요" ;;
+esac

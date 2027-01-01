@@ -114,6 +114,17 @@ public final class UiServer {
                 send(ex, 200, "text/html; charset=utf-8", page().replace("__KIT_TOKEN__", token));
                 return;
             }
+            if (("/favicon.svg".equals(path) || "/icon.png".equals(path)) && "GET".equals(ex.getRequestMethod())) {
+                // 앱 아이콘(큐브). 앱 창·작업 표시줄에 보이는 그림이라 토큰 없이 준다
+                boolean svg = path.endsWith(".svg");
+                byte[] b = svg ? kit.core.AppIcon.svg().getBytes(StandardCharsets.UTF_8) : iconPng();
+                ex.getResponseHeaders().set("Content-Type", svg ? "image/svg+xml" : "image/png");
+                ex.getResponseHeaders().set("Cache-Control", "max-age=86400");
+                ex.sendResponseHeaders(200, b.length);
+                ex.getResponseBody().write(b);
+                ex.close();
+                return;
+            }
             if (path.matches("/assets/[a-z-]+\\.png") && "GET".equals(ex.getRequestMethod())) {
                 // 화면 그림(고양이·강아지). 비밀이 아니라서 토큰 없이 주되, jar 안 ui/assets 폴더의 그림만
                 try (InputStream in = UiServer.class.getResourceAsStream("/ui" + path)) {
@@ -1168,5 +1179,14 @@ public final class UiServer {
             buf.write(b, 0, n);
         }
         return buf.toByteArray();
+    }
+
+    private static byte[] iconPngCache;
+
+    private static synchronized byte[] iconPng() {
+        if (iconPngCache == null) {
+            iconPngCache = kit.core.AppIcon.png(256, 0.0, 0.18);
+        }
+        return iconPngCache;
     }
 }

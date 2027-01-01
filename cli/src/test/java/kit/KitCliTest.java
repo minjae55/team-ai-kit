@@ -301,6 +301,9 @@ class KitCliTest {
         assertTrue(script.contains(home.resolve(".kit/bin/kit") + "' ui --background"), script);
         assertTrue(new String(Files.readAllBytes(app.resolve("Contents/Info.plist")), StandardCharsets.UTF_8)
                 .contains("<string>kit-ui</string>"));
+        assertTrue(Files.size(app.resolve("Contents/Resources/AppIcon.icns")) > 1000, "큐브 아이콘을 넣음");
+        assertTrue(new String(Files.readAllBytes(app.resolve("Contents/Info.plist")), StandardCharsets.UTF_8)
+                .contains("<key>CFBundleIconFile</key><string>AppIcon</string>"));
         assertFalse(kit.core.MacApp.ensure(env), "이미 있으면 다시 만들지 않음");
 
         captured.reset();

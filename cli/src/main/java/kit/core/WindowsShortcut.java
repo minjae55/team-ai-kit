@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class WindowsShortcut {
     public static final String NAME = "팀 AI 키트.lnk";
+    static final String ICON = "kit.ico";
 
     private WindowsShortcut() {}
 
@@ -37,11 +38,25 @@ public final class WindowsShortcut {
         lastError = null;
         Path lnk = path();
         Path cmd = env.kitDir().resolve("bin").resolve("kit.cmd");
-        if (!isWindows() || lnk == null || Files.exists(lnk) || !Files.exists(cmd)) {
+        if (!isWindows() || lnk == null || !Files.exists(cmd)) {
             return false;
+        }
+        Path icon = cmd.getParent().resolve(ICON);
+        boolean existed = Files.exists(lnk);
+        try {
+            // 아이콘이 새로 생기거나 바뀌면 이미 있는 바로가기도 다시 만든다 (아이콘 없이 만든 옛 바로가기 포함)
+            if (!AppIcon.writeIfChanged(icon, AppIcon.ico()) && existed) {
+                return false;
+            }
+        } catch (java.io.IOException e) {
+            lastError = "아이콘을 쓰지 못했습니다: " + e;
+            if (existed) {
+                return false;
+            }
         }
         String ps = "$s = (New-Object -ComObject WScript.Shell).CreateShortcut('" + q(lnk) + "'); "
                 + "$s.TargetPath = '" + q(cmd) + "'; $s.Arguments = 'ui'; "
+                + (Files.exists(icon) ? "$s.IconLocation = '" + q(icon) + ",0'; " : "")
                 + "$s.WorkingDirectory = '" + q(cmd.getParent()) + "'; $s.Description = '팀 AI 키트 화면'; $s.Save()";
         try {
             Process p = new ProcessBuilder(powershell(), "-NoProfile", "-NonInteractive", "-Command", ps)
@@ -49,7 +64,8 @@ public final class WindowsShortcut {
             String out = new String(readAll(p.getInputStream()), java.nio.charset.Charset.defaultCharset()).trim();
             boolean done = p.waitFor(30, TimeUnit.SECONDS);
             if (done && p.exitValue() == 0 && Files.exists(lnk)) {
-                return true;
+                lastError = null;
+                return !existed;
             }
             lastError = !done ? "PowerShell 응답 없음 (30초)" : out.isEmpty() ? "종료 코드 " + p.exitValue() : out;
             return false;

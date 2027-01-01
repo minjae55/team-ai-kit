@@ -3,7 +3,7 @@
 # 회사·팀 키트 저장소에서 받으려면: $env:KIT_REPO = "<저장소 주소>"; irm .../get.ps1 | iex
 #   (비공개 저장소는 git 로그인이 필요하다. Git for Windows의 Git Credential Manager가 브라우저 로그인 창을 띄운다)
 # 키트 레포를 %USERPROFILE%\.kit\repo 에 git으로 받고(이미 있으면 최신으로), Git Bash로 install.sh 를 실행한다.
-# 키트 화면(kit ui)은 자동으로 열지 않는다. 설치 끝에 열려면: $env:KIT_OPEN_UI = "1"; irm .../get.ps1 | iex
+# 설치 끝에 키트 화면(kit ui)을 연다. 열지 않으려면: $env:KIT_OPEN_UI = "0"; irm .../get.ps1 | iex
 # AI가 대신 설치하면 $env:KIT_NONINTERACTIVE = "1": 질문 없이 설치한다 (install.sh 도 이 값을 물려받아 PATH·자동 업데이트를 건너뜀)
 $ErrorActionPreference = 'Stop'
 function Fail($msg) { Write-Host "[오류] $msg" -ForegroundColor Red; exit 1 }
