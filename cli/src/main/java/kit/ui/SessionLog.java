@@ -8,10 +8,15 @@ import com.fasterxml.jackson.databind.module.SimpleModule;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryStream;
+import java.nio.file.FileVisitOption;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -82,22 +87,33 @@ public final class SessionLog {
         int before = CHANGES.get();
         long since = System.currentTimeMillis() - days * 86400000L;
         Set<Path> seen = new HashSet<Path>();
-        List<Path> inRange = new ArrayList<Path>();
-        try (DirectoryStream<Path> projects = Files.newDirectoryStream(projectsDir)) {
-            for (Path project : projects) {
-                if (!Files.isDirectory(project) || project.getFileName().toString().contains("kit-eval-")) {
-                    continue;  // 스킬 eval이 돌린 세션은 내 활동이 아니다
-                }
-                try (DirectoryStream<Path> files = Files.newDirectoryStream(project, "*.jsonl")) {
-                    for (Path f : files) {
-                        seen.add(f);   // 기간 밖의 기록도 지우지는 않는다: 더 긴 기간을 보는 명령(kit 사용 효과)이 다시 쓴다
-                        if (Files.getLastModifiedTime(f).toMillis() >= since) {
-                            inRange.add(f);
-                        }
-                    }
-                }
+        Map<Path, BasicFileAttributes> inRange = new LinkedHashMap<Path, BasicFileAttributes>();
+        // walkFileTree 는 폴더 목록에 함께 온 시각·크기를 넘겨 준다 (Windows에서 파일마다 다시 묻지 않음)
+        Files.walkFileTree(projectsDir, EnumSet.noneOf(FileVisitOption.class), 2, new SimpleFileVisitor<Path>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                // 스킬 eval이 돌린 세션은 내 활동이 아니다
+                return dir.getFileName() != null && dir.getFileName().toString().contains("kit-eval-")
+                        ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
             }
-        }
+
+            @Override
+            public FileVisitResult visitFile(Path f, BasicFileAttributes attrs) {
+                if (!attrs.isRegularFile() || projectsDir.equals(f.getParent()) || !f.getFileName().toString().endsWith(".jsonl")) {
+                    return FileVisitResult.CONTINUE;
+                }
+                seen.add(f);   // 기간 밖의 기록도 지우지는 않는다: 더 긴 기간을 보는 명령(kit 사용 효과)이 다시 쓴다
+                if (attrs.lastModifiedTime().toMillis() >= since) {
+                    inRange.put(f, attrs);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path f, IOException e) {
+                return FileVisitResult.CONTINUE;
+            }
+        });
         for (Session s : cachedAll(inRange)) {
             if (s.start != null && s.prompts > 0 && !byKit(s.firstPrompt)) {
                 out.add(s);
@@ -179,14 +195,14 @@ public final class SessionLog {
     /** 화면 새로고침마다 수백 MB 기록을 다시 읽지 않게, 수정 시각·크기가 그대로인 파일은 지난번 요약을 쓴다 */
     private static final Map<Path, Object[]> CACHE = new ConcurrentHashMap<Path, Object[]>();
 
-    static Session cached(Path f) throws IOException {
-        long mtime = Files.getLastModifiedTime(f).toMillis();
-        long size = Files.size(f);
+    /** 수정 시각·크기가 지난번과 같으면 그 요약. 아니면 null */
+    private static Session hit(Path f, long mtime, long size) {
         Object[] c = CACHE.get(f);
         // 대화가 이어지면 파일이 길어지므로 크기도 같이 본다
-        if (c != null && (Long) c[0] == mtime && (Long) c[1] == size) {
-            return (Session) c[2];
-        }
+        return c != null && (Long) c[0] == mtime && (Long) c[1] == size ? (Session) c[2] : null;
+    }
+
+    private static Session read(Path f, long mtime, long size) throws IOException {
         Session s = parse(f);
         CACHE.put(f, new Object[] {mtime, size, s});
         CHANGES.incrementAndGet();
@@ -194,15 +210,34 @@ public final class SessionLog {
     }
 
     /** 처음 열 때는 기록 수백 개를 읽어야 해서, 캐시에 없는 파일은 여러 코어로 나눠 읽는다. 순서는 files 그대로 */
-    static List<Session> cachedAll(List<Path> files) throws IOException {
-        int threads = Math.min(8, Runtime.getRuntime().availableProcessors());
-        if (files.size() < 4 || threads < 2) {
-            List<Session> out = new ArrayList<Session>();
-            for (Path f : files) {
-                out.add(cached(f));
+    static List<Session> cachedAll(Map<Path, BasicFileAttributes> files) throws IOException {
+        Map<Path, Session> done = new HashMap<Path, Session>();
+        List<Path> misses = new ArrayList<Path>();
+        for (Map.Entry<Path, BasicFileAttributes> e : files.entrySet()) {
+            Session s = hit(e.getKey(), e.getValue().lastModifiedTime().toMillis(), e.getValue().size());
+            if (s != null) {
+                done.put(e.getKey(), s);
+            } else {
+                misses.add(e.getKey());
             }
-            return out;
         }
+        int threads = Math.min(8, Runtime.getRuntime().availableProcessors());
+        if (misses.size() < 4 || threads < 2) {
+            for (Path f : misses) {
+                BasicFileAttributes a = files.get(f);
+                done.put(f, read(f, a.lastModifiedTime().toMillis(), a.size()));
+            }
+        } else {
+            readParallel(misses, files, threads, done);
+        }
+        List<Session> out = new ArrayList<Session>();
+        for (Path f : files.keySet()) {
+            out.add(done.get(f));
+        }
+        return out;
+    }
+
+    private static void readParallel(List<Path> misses, Map<Path, BasicFileAttributes> attrs, int threads, Map<Path, Session> done) throws IOException {
         ExecutorService pool = Executors.newFixedThreadPool(threads, r -> {
             Thread t = new Thread(r, "kit-session-log");
             t.setDaemon(true);
@@ -210,25 +245,15 @@ public final class SessionLog {
         });
         try {
             // 가장 큰 파일이 마지막에 혼자 남지 않게 큰 것부터 맡긴다
-            List<Path> bySize = new ArrayList<Path>(files);
-            Map<Path, Long> sizes = new HashMap<Path, Long>();
-            for (Path f : files) {
-                sizes.put(f, Files.size(f));
+            misses.sort((a, b) -> Long.compare(attrs.get(b).size(), attrs.get(a).size()));
+            Map<Path, Future<Session>> jobs = new LinkedHashMap<Path, Future<Session>>();
+            for (Path f : misses) {
+                BasicFileAttributes a = attrs.get(f);
+                jobs.put(f, pool.submit(() -> read(f, a.lastModifiedTime().toMillis(), a.size())));
             }
-            bySize.sort((a, b) -> Long.compare(sizes.get(b), sizes.get(a)));
-            Map<Path, Future<Session>> started = new HashMap<Path, Future<Session>>();
-            for (Path f : bySize) {
-                started.put(f, pool.submit(() -> cached(f)));
+            for (Map.Entry<Path, Future<Session>> j : jobs.entrySet()) {
+                done.put(j.getKey(), j.getValue().get());
             }
-            List<Future<Session>> jobs = new ArrayList<Future<Session>>();
-            for (Path f : files) {
-                jobs.add(started.get(f));
-            }
-            List<Session> out = new ArrayList<Session>();
-            for (Future<Session> j : jobs) {
-                out.add(j.get());
-            }
-            return out;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("대화 기록 읽기가 중단됨", e);

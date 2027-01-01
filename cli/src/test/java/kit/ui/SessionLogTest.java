@@ -86,6 +86,20 @@ class SessionLogTest {
         }
     }
 
+    @Test
+    void 스킬_eval_기록과_프로젝트_폴더_밖_파일은_세지_않는다(@TempDir Path tmp) throws Exception {
+        Path projects = tmp.resolve("projects");
+        byte[] one = (prompt("요청", "2026-12-30T01:00:00Z") + "\n").getBytes(StandardCharsets.UTF_8);
+        Files.write(Files.createDirectories(projects.resolve("C--work-app")).resolve("aaaaaaaa-1.jsonl"), one);
+        Files.write(Files.createDirectories(projects.resolve("C--tmp-kit-eval-abc")).resolve("bbbbbbbb-1.jsonl"), one);
+        Files.write(projects.resolve("cccccccc-1.jsonl"), one);
+        Files.write(projects.resolve("C--work-app").resolve("notes.txt"), one);
+        Files.write(Files.createDirectories(projects.resolve("C--work-app").resolve("sub")).resolve("dddddddd-1.jsonl"), one);
+        java.util.List<SessionLog.Session> got = SessionLog.recent(projects, 14);
+        assertEquals(1, got.size());
+        assertEquals("aaaaaaaa", got.get(0).id);
+    }
+
     private static String prompt(String text, String at) {
         return "{\"type\":\"user\",\"timestamp\":\"" + at + "\",\"cwd\":\"C:/p\",\"message\":{\"role\":\"user\",\"content\":\"" + text + "\"}}";
     }
