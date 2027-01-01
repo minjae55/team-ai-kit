@@ -79,6 +79,7 @@ public final class UiData {
         List<SessionLog.Session> sessions = sessions();
         m.put("activity", activity(sessions));
         m.put("notes", notes(sessions));
+        m.put("wraps", wraps(System.currentTimeMillis()));
         m.put("recommendations", new Recommender(env).recommend(sessions, dismissed()));
         List<Map<String, Object>> projects = new Projects(env).list(sessions, 30);
         m.put("projects", projects);
@@ -630,6 +631,48 @@ public final class UiData {
             }
         }
         return out;
+    }
+
+    /** 프로젝트마다 최근 7일 안의 마지막 하루 마무리 메모의 "내일 시작점" (~/.kit/notes/<프로젝트>/<날짜>.md). Overview의 "이어서 할 일" */
+    List<Map<String, Object>> wraps(long now) {
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        Path root = env.kitDir().resolve("notes");
+        if (!Files.isDirectory(root)) {
+            return out;
+        }
+        String since = new java.text.SimpleDateFormat("yyyy-MM-dd").format(new java.util.Date(now - 7 * 86400_000L));
+        try (java.nio.file.DirectoryStream<Path> ds = Files.newDirectoryStream(root)) {
+            for (Path dir : ds) {
+                String project = dir.getFileName().toString();
+                if (project.startsWith(".") || !Files.isDirectory(dir)) {
+                    continue;
+                }
+                Path last = null;
+                try (java.nio.file.DirectoryStream<Path> fs = Files.newDirectoryStream(dir, "????-??-??*.md")) {
+                    for (Path f : fs) {
+                        if (last == null || f.getFileName().toString().compareTo(last.getFileName().toString()) > 0) {
+                            last = f;
+                        }
+                    }
+                }
+                if (last == null || last.getFileName().toString().substring(0, 10).compareTo(since) < 0) {
+                    continue;
+                }
+                List<String> next = kit.command.NoteCommand.section(new String(Files.readAllBytes(last), StandardCharsets.UTF_8), "내일");
+                if (next.isEmpty()) {
+                    continue;
+                }
+                Map<String, Object> w = new LinkedHashMap<String, Object>();
+                w.put("project", project);
+                w.put("date", last.getFileName().toString().substring(0, 10));
+                w.put("next", next.subList(0, Math.min(3, next.size())));
+                out.add(w);
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // 메모를 못 읽으면 보여 주지 않는다
+        }
+        out.sort((a, b) -> String.valueOf(b.get("date")).compareTo(String.valueOf(a.get("date"))));
+        return out.size() > 4 ? new ArrayList<Map<String, Object>>(out.subList(0, 4)) : out;
     }
 
     /** 레포의 ai-corrections.json (사람이 등록) + 세션 기록에서 2번 이상 실패한 명령 (자동 발견) */

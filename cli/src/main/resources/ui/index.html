@@ -701,6 +701,9 @@ code{background:#eef0f4;border-radius:4px}
 .topbar{height:61px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 28px;gap:13px;position:sticky;top:0;z-index:6}
 .topbar .mark{display:grid;place-items:center;background:#26354e;color:#fff;border-radius:8px;width:30px;height:30px;font-family:monospace;font-weight:700}
 .topbar .brand{font-size:18px;font-weight:760;letter-spacing:-.5px}
+.topbar .home-link{display:flex;align-items:center;gap:13px;color:inherit;text-decoration:none;border-radius:10px;padding:2px 4px;margin:-2px -4px}
+.topbar .home-link:hover .brand{color:#324ca5}
+.topbar .home-link:focus-visible{outline:2px solid #324ca5;outline-offset:2px}
 .topbar .sub{color:var(--mut);font-size:12px}
 .topbar .grow{flex:1}
 .search{width:260px;height:36px;padding:0 12px;gap:8px;border:1px solid var(--line);border-radius:7px;background:#f6f7fa;box-shadow:none;color:var(--mut)}
@@ -823,10 +826,67 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 .ob-foot{display:flex;gap:8px;justify-content:space-between;margin-top:18px}
 .ob-note{margin-top:18px;color:var(--mut);font-size:12px;text-align:center}
 @media(max-width:800px){.ob-cards{grid-template-columns:1fr}}
+/* Overview: 지금 처리할 것 중심 */
+.ov-head{display:flex;align-items:flex-end;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+.ov-head h1{font-size:25px;letter-spacing:-.8px;margin:0 0 4px;font-weight:760}.ov-head p{margin:0;font-size:13px;color:var(--mut)}
+.ov-week{margin-left:auto;display:flex;gap:8px}
+.ov-week>div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:104px}
+.ov-week b{display:block;font-size:18px;font-weight:760;letter-spacing:-.4px}.ov-week span{font-size:11px;color:var(--mut)}
+.ov-quick{padding:12px 14px!important}
+.ov-quick textarea{width:100%;box-sizing:border-box;border:0;outline:none;resize:vertical;font:inherit;font-size:15px;min-height:46px;padding:4px 2px;background:transparent}
+.ov-quick-bar{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line2);padding-top:10px;margin-top:6px}
+.ov-quick-bar select{max-width:220px}.ov-quick-bar .err{color:var(--red);font-size:12px}
+.ov-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin:14px 0;align-items:start}
+#p-home>.panel{margin-bottom:14px}
+.ov-go{padding:4px 10px;font-size:12.5px;white-space:nowrap}
+.ov-next{align-items:start}
+.ov-grid>.panel{margin:0}
+.ov-n{display:inline-block;min-width:18px;font-size:12px;font-weight:700;color:#fff;background:#c2410c;border-radius:9px;padding:0 6px;text-align:center;vertical-align:2px}
+.ov-n:empty{display:none}#ovRunN{background:var(--blue)}
+.ov-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.ov-item:last-child{margin-bottom:0}
+.ov-row{display:flex;align-items:center;gap:8px;min-width:0}
+.ov-t{border:0;background:none;padding:0;font:inherit;font-weight:650;color:var(--ink);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.ov-t:hover{color:var(--blue);text-decoration:underline}
+.ov-p{font-size:12px;color:var(--mut);white-space:nowrap}
+.ov-item .m{font-size:13px;color:var(--sub);margin-top:6px}.ov-item .m.q{color:var(--ink)}
+.ov-item .bar2{height:4px;background:var(--line2);border-radius:3px;overflow:hidden;margin-top:8px}.ov-item .bar2 i{display:block;height:100%;width:35%;background:var(--blue);border-radius:3px;animation:tkslide 1.6s ease-in-out infinite}
+.dot-live{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.ov-next{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}.ov-next .ov-item{margin:0}
+.ov-tag{font-size:11px;font-weight:650;border-radius:6px;padding:1px 7px;background:var(--soft);color:var(--sub);white-space:nowrap}.ov-tag.e{background:#fdecec;color:var(--red)}
+.ov-list{list-style:none;margin:8px 0 0;padding:0}.ov-list li{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;border-top:1px dashed var(--line2)}
+.ov-list li span{flex:1;min-width:0}.ov-list li button{padding:2px 8px;font-size:12px}
+@media (max-width:900px){.ov-grid{grid-template-columns:1fr}.ov-week{margin-left:0}}
+/* Skills: 목적별 한 줄 목록 + 오른쪽 자세히 */
+.sk-bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.sk-bar input{flex:1;min-width:220px;max-width:420px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
+.sk-seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.sk-seg button{border:0;border-radius:0;background:none;padding:7px 12px;font-size:13px;color:var(--sub)}
+.sk-seg button+button{border-left:1px solid var(--line)}.sk-seg button.on{background:var(--ink);color:#fff}
+.sk-group{margin-bottom:16px}.sk-group h3{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 6px 2px}.sk-group h3 span{color:var(--mut);font-weight:500}
+.sk-list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sk-row{display:grid;grid-template-columns:36px minmax(180px,1.1fr) minmax(200px,1.4fr) 56px 46px;align-items:center;gap:12px;padding:10px 14px;cursor:pointer}
+.sk-row+.sk-row{border-top:1px solid var(--line2)}.sk-row:hover{background:var(--soft)}.sk-row.sel{background:#eef3ff;box-shadow:inset 3px 0 0 var(--blue)}
+.sk-row.off{opacity:.6}.sk-row .tico{width:34px;height:34px;margin:0}
+.sk-main{min-width:0;display:flex;flex-direction:column}.sk-main b{font-size:14px}.sk-when{font-size:12.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sk-ex{display:flex;align-items:center;gap:6px;min-width:0}.sk-say{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;background:var(--soft);border-radius:8px;padding:4px 8px}
+.sk-ex .ghost{white-space:nowrap;font-size:12.5px}
+.sk-use{font-size:12px;color:var(--sub);text-align:right;white-space:nowrap}.sk-use b{font-size:14px;color:var(--ink)}
+.sk-recs{margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.sk-recs summary{cursor:pointer}
+.sk-drawer{position:fixed;top:61px;right:0;bottom:0;width:min(460px,92vw);background:#fff;border-left:1px solid var(--line);box-shadow:-12px 0 30px rgba(20,30,60,.08);padding:18px 20px;overflow:auto;z-index:5}
+.sk-dh{display:flex;align-items:center;gap:12px}.sk-dh b{font-size:18px}.sk-dh .tico{margin:0}
+.sk-desc{font-size:13.5px;color:var(--sub);line-height:1.6;margin:10px 0}
+.sk-chips{display:flex;gap:6px;flex-wrap:wrap}
+.sk-drawer h4{font-size:13px;margin:18px 0 8px}
+.sk-exrow{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin-bottom:6px;font-size:13px}.sk-exrow span{flex:1}
+.sk-body{margin-top:14px;border-top:1px solid var(--line2);padding-top:10px}.sk-body summary{cursor:pointer;font-size:13px;color:var(--blue);font-weight:650}
+.sk-foot{display:flex;align-items:center;gap:8px;margin-top:16px;border-top:1px solid var(--line2);padding-top:12px}
+@media (max-width:900px){.sk-row{grid-template-columns:34px 1fr 46px}.sk-ex,.sk-use{display:none}}
 </style>
 </head>
 <body>
-<header class="topbar"><span class="mark">&gt;_</span><span class="brand">Team AI Kit</span><span class="sub" id="topSub">개인 / Overview</span><span class="grow"></span>
+<header class="topbar"><a class="home-link" href="#" onclick="event.preventDefault();go('home')" title="Overview로 가기" aria-label="Team AI Kit · Overview로 가기"><span class="mark">&gt;_</span><span class="brand">Team AI Kit</span></a><span class="sub" id="topSub">개인 / Overview</span><span class="grow"></span>
   <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="스킬, 기능 검색…" autocomplete="off"></label>
   <select id="ctxSel" class="ctx" aria-label="팀과 개인 모드 전환" onchange="ctxSet(this.value)"></select>
   <button class="bell" title="알림" onclick="openNoti()"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" id="bellBadge">1</span></button>
@@ -859,11 +919,22 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 
   <main class="main">
     <section class="page on" id="p-home">
-      <div class="hero home"><h1>Overview</h1><p id="hello">안녕하세요 👋</p></div>
+      <div class="ov-head"><div><h1>Overview</h1><p id="hello">안녕하세요 👋</p></div><div class="ov-week" id="ovWeek"></div></div>
       <div id="banner"></div>
-      <section class="panel"><div class="heading"><h2>🙋 나를 기다리는 태스크</h2><button class="ghost" onclick="go('tasks')">태스크 보드 →</button></div>
-        <div id="homeWait"></div></section>
-      <section class="panel"><div class="heading"><h2>프로젝트별 태스크</h2><button class="primary" onclick="go('tasks');tkNew()">+ 새 태스크</button></div>
+      <div id="alertsWrap"></div>
+      <section class="panel ov-quick" aria-label="새 태스크 빠르게 맡기기">
+        <textarea id="ovAsk" rows="2" maxlength="2000" placeholder="무엇을 할까요? 할 일만 적으면 AI가 바로 시작하고 제목도 정해요 (Ctrl+Enter)" aria-label="할 일" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();ovCreate($('ovGo'))}"></textarea>
+        <div class="ov-quick-bar"><span class="mut">📁</span><select id="ovDir" aria-label="프로젝트"></select><button class="ghost" onclick="go('tasks');tkAddProj()" title="GitHub 주소로 프로젝트 넣기">+ 프로젝트</button><span class="err" id="ovErr"></span><span style="flex:1"></span><button class="primary" id="ovGo" onclick="ovCreate(this)">AI에게 맡기기</button></div>
+      </section>
+      <div class="ov-grid">
+        <section class="panel"><div class="heading"><h2>🙋 나를 기다림 <span class="ov-n" id="ovWaitN"></span></h2><button class="ghost" onclick="go('tasks')">태스크 보드 →</button></div>
+          <div id="homeWait"></div></section>
+        <section class="panel"><div class="heading"><h2>▶ 진행 중 <span class="ov-n" id="ovRunN"></span></h2></div>
+          <div id="ovRun"></div></section>
+      </div>
+      <section class="panel"><div class="heading"><h2>↪ 이어서 할 일</h2><span class="mut">하루 마무리 메모의 내일 시작점 · 시작 전·멈춘 태스크</span></div>
+        <div id="ovNext"></div></section>
+      <section class="panel"><div class="heading"><h2>프로젝트</h2></div>
         <div id="homeTasks"></div></section>
       <div id="homeLegacy" hidden><!-- 예전 홈의 바로 요청·빠른 실행: 태스크로 옮겼고, 다른 코드가 쓰는 요소라 남겨 둔다 -->
       <section class="panel ask"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>AI에게 요청</h2><button class="ghost" id="chatNew" onclick="newChat()" style="display:none">새 대화</button></div>
@@ -881,6 +952,7 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
       <section class="panel quick"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>빠른 실행</h2><button class="ghost" onclick="go('library')">전체 보기 →</button></div>
         <div class="quick-grid" id="tiles"></div></section>
       </div>
+      <div hidden><!-- 예전 홈 카드(최근 활동·프로젝트 현황·소식·추천): 다른 화면이 쓰는 함수가 그리는 자리라 숨겨 둔다 -->
       <div class="grid">
         <section class="panel"><div class="heading"><h2><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>최근 활동</h2><button class="ghost" onclick="go('activity')">전체 보기 →</button></div>
           <div class="list narrow" id="recent"></div></section>
@@ -890,7 +962,7 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
           <div id="homeNews"></div></section>
         <section class="panel recommend" id="homeRecs"></section>
       </div>
-      <div id="alertsWrap"></div>
+      </div>
       <div class="foot">AI Kit · 팀의 반복 업무를 더 간편하게</div>
     </section>
 
@@ -905,10 +977,13 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
     </section>
 
     <section class="page" id="p-library">
-      <div class="hero"><h1>Skills</h1><p>팀이 검증해서 배포한 스킬이에요. 카드를 누르면 설명이 펼쳐지고, 끄면 내 AI에서만 빠져요.</p></div>
-      <div class="grid-cards" id="skills"></div>
-      <div class="h2"><b>✨ 스킬로 만들면 좋을 반복 작업</b><span class="mut">최근 14일 기록 · AI 호출 없이 분석</span></div>
-      <div id="recs"></div>
+      <div class="ov-head"><div><h1>Skills</h1><p>AI 도구에서 아래처럼 말하면 맞는 스킬이 알아서 실행돼요. <b>▶ 맡기기</b>를 누르면 바로 태스크로 시작해요.</p></div></div>
+      <div class="sk-bar"><input id="skQ" type="search" placeholder="스킬 찾기 (이름·하는 일)" aria-label="스킬 찾기" oninput="renderLibrary()">
+        <div class="sk-seg" role="group" aria-label="보기"><button data-f="all" class="on" onclick="skFilter(this)">전체</button><button data-f="used" onclick="skFilter(this)">자주 씀</button><button data-f="new" onclick="skFilter(this)">안 써 봄</button><button data-f="off" onclick="skFilter(this)">꺼짐</button></div></div>
+      <div id="skills"></div>
+      <details class="sk-recs" id="skRecsBox"><summary><b>✨ 스킬로 만들면 좋을 반복 작업</b> <span class="mut" id="skRecsN"></span><span class="mut"> · 최근 14일 기록 · AI 호출 없이 분석</span></summary>
+        <div id="recs" style="margin-top:10px"></div></details>
+      <aside class="sk-drawer" id="skDrawer" hidden aria-label="스킬 자세히"></aside>
     </section>
 
 
@@ -1390,6 +1465,7 @@ function go(p) {
   if (p === "project") p = localStorage.getItem("pjTab") || "docs";
   if (p !== "docs" && typeof DOC !== "undefined" && DOC.dirty) docSave();
   document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-" + p));
+  if (p !== "library" && $("skDrawer")) $("skDrawer").hidden = true;
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", (a.dataset.p === "project" ? PJ_PAGES.includes(p) : a.dataset.p === p) && (a.dataset.proj === undefined || p !== "tasks" || tkKey(a.dataset.proj) === tkKey(TK.proj))));
   window.scrollTo(0, 0);
   topSub();
@@ -1608,32 +1684,68 @@ function usageLine(k) {
 function verified(k) {
   return k.verifiedTotal ? `<span class="chip ${k.verifiedPassed === k.verifiedTotal ? "green" : "amber"}">검증 ${k.verifiedPassed}/${k.verifiedTotal}</span>` : `<span class="chip">검증 기록 없음</span>`;
 }
+/* Skills: 목적별로 묶은 한 줄 목록. 줄마다 "이렇게 말하면 돼요" 대표 예시와 ▶ 맡기기. 누르면 오른쪽에 자세히 */
+const SK_GROUPS = [
+  ["분석·문제 해결", ["incident-analysis", "debugging", "code-review"]],
+  ["만들기·고치기", ["feature-implementation", "test-code-generator", "db-migration", "safe-refactor", "k6-scenario-generator", "observability-setup"]],
+  ["기록·문서", ["commit-pr-writer", "daily-wrap", "troubleshoot-log", "perf-report", "release-note", "doc-writing"]],
+  ["구조·키트", ["project-map", "kit-assistant"]]];
+const SK = {f: "all", open: null};
+/* description에서 뽑은 따옴표 문구 중 형식 설명("문제 → 원인", "한 일 / 남은 일", "확인 필요")은 요청 예시가 아니라서 뺀다 */
+const skExamples = k => (k.examples || []).filter(e => !/→|\s\/\s|필요$/.test(e));
+function skFilter(btn) { SK.f = btn.dataset.f; btn.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === btn)); renderLibrary(); }
+function skRow(k) {
+  const ex = skExamples(k)[0], n = jsq(k.name);
+  return `<div class="sk-row ${k.enabled ? "" : "off"} ${SK.open === k.name ? "sel" : ""}" role="button" tabindex="0" onclick="skOpen(${n})" onkeydown="if(event.target===this&&event.key==='Enter')skOpen(${n})">
+    <div class="tico ${tone(k.name)}">${svg(iconFor(k.name))}</div>
+    <div class="sk-main"><b>${esc(k.displayName || k.name)}</b><span class="sk-when">${esc(k.tagline || k.summary)}</span></div>
+    <div class="sk-ex">${ex ? `<span class="sk-say" title="${esc(ex)}">“${esc(ex)}”</span><button class="ghost" title="이 요청으로 새 태스크를 만들어요" onclick="event.stopPropagation();fillAsk(${jsq(ex)})">▶ 맡기기</button>` : `<span class="mut">예시 없음</span>`}</div>
+    <div class="sk-use" title="최근 30일 사용 횟수">${k.usage === "off" ? "-" : k.used30 ? `<b>${k.used30}</b>회` : `<span class="mut">안 씀</span>`}</div>
+    <div class="sw ${k.enabled ? "on" : ""}" role="switch" aria-checked="${k.enabled}" aria-label="${esc(k.displayName || k.name)} 켜기" title="${k.enabled ? "켜짐 · 끄면 내 AI에서만 빠져요" : "꺼짐"}" onclick="event.stopPropagation();act(${jsq(k.name + (k.enabled ? ' 끄기' : ' 켜기'))}, '/api/skill', {name:${n}, on:${!k.enabled}})"></div>
+  </div>`;
+}
 function renderLibrary() {
-  const order = {unused: 0, used: 1, short: 2, off: 3};
-  const ks = S.skills.filter(k => match(k.name, k.displayName, k.description, k.summary))
-    .sort((a, b) => (order[a.usage] - order[b.usage]) || (b.used30 - a.used30));
-  $("skills").innerHTML = ks.map(k => `
-    <div class="card item" onclick="toggle(this,event)">
-      <div style="display:flex;align-items:center;gap:12px"><div class="tico ${tone(k.name)}" style="margin:0">${svg(iconFor(k.name))}</div>
-        <div style="flex:1;min-width:0"><b style="font-size:16px">${esc(k.displayName || k.name)}</b> <span class="mut" style="font-size:11px">${esc(k.name)}</span> ${k.source === "team" ? `<span class="chip blue">팀 공통</span>` : `<span class="chip">기본</span>`}<div class="one">${esc(k.summary)}</div></div>
-        <div class="sw ${k.enabled ? "on" : ""}" role="switch" aria-checked="${k.enabled}" aria-label="${esc(k.name)} 켜기" onclick="act(${jsq(k.name + (k.enabled ? ' 끄기' : ' 켜기'))}, '/api/skill', {name:${jsq(k.name)}, on:${!k.enabled}})"></div></div>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:10px">${verified(k)}<span style="flex:1"></span><span class="chev">▶</span></div>
-      <div class="more">${esc(k.description)}
-        <div style="margin-top:8px">${usageLine(k)}</div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="mut">내 평가 👍 ${k.myUp} · 👎 ${k.myDown}</span><button class="ghost" onclick="openSkill(${jsq(k.name)})">자세히 보기 →</button></div>
-      </div>
-    </div>`).join("") + personalSkillCards() || `<div class="empty">검색 결과가 없어요</div>`;
+  const q = ($("skQ") && $("skQ").value.trim().toLowerCase()) || "";
+  const hit = k => match(k.name, k.displayName, k.description, k.summary) && (!q || [k.name, k.displayName, k.summary, k.tagline, k.description].join(" ").toLowerCase().includes(q))
+    && (SK.f === "all" || (SK.f === "used" && k.used30 > 0) || (SK.f === "new" && k.enabled && !k.used30) || (SK.f === "off" && !k.enabled));
+  const ks = S.skills.filter(hit), used = new Set();
+  const groups = SK_GROUPS.map(([g, names]) => [g, names.map(n => ks.find(k => k.name === n)).filter(Boolean)]);
+  groups.forEach(([, l]) => l.forEach(k => used.add(k.name)));
+  groups.push(["그 밖의 스킬", ks.filter(k => !used.has(k.name))]);
+  const ps = SK.f === "all" || SK.f === "used" ? (S.personalSkills || []).filter(k => match(k.name, k.description) && (!q || (k.name + " " + k.description).toLowerCase().includes(q))) : [];
+  const html = groups.filter(([, l]) => l.length).map(([g, l]) => `<section class="sk-group"><h3>${esc(g)} <span>${l.length}</span></h3><div class="sk-list">${l.map(skRow).join("")}</div></section>`).join("")
+    + (ps.length ? `<section class="sk-group"><h3>내 개인 스킬 <span>${ps.length}</span></h3><div class="sk-list">${personalSkillCards(ps)}</div></section>` : "");
+  $("skills").innerHTML = html || `<div class="empty">맞는 스킬이 없어요</div>`;
   const rs = S.recommendations.filter(r => match(r.title, r.description));
+  $("skRecsN").textContent = rs.length ? rs.length + "개" : "";
   $("recs").innerHTML = rs.length ? `<div class="grid-cards">${rs.map(recCard).join("")}</div>` : `<div class="empty">지금은 추천할 반복 작업이 없어요</div>`;
+  if (SK.open) skDrawer();
+}
+function skOpen(name) { SK.open = SK.open === name ? null : name; renderLibrary(); if (!SK.open) $("skDrawer").hidden = true; }
+function skClose() { SK.open = null; $("skDrawer").hidden = true; renderLibrary(); }
+/* 오른쪽 자세히: 예시 요청(바로 맡기기·복사), 직접 부르는 법, 사용·시험 기록, 절차 전문은 접어서 */
+function skDrawer() {
+  const k = S.skills.find(x => x.name === SK.open), d = $("skDrawer"); if (!k) { d.hidden = true; return; }
+  const ex = skExamples(k), n = jsq(k.name);
+  const test = k.verifiedTotal ? `<span class="chip ${k.verifiedPassed === k.verifiedTotal ? "green" : "amber"}" title="팀이 실제 장애·작업 기록으로 만든 시험 ${k.verifiedTotal}개 중 ${k.verifiedPassed}개 통과${k.verifiedDate ? " · " + esc(k.verifiedDate) : ""}">✓ 시험 ${k.verifiedPassed}/${k.verifiedTotal} 통과</span>` : `<span class="chip">시험 기록 없음</span>`;
+  d.hidden = false;
+  d.innerHTML = `<div class="sk-dh"><div class="tico ${tone(k.name)}">${svg(iconFor(k.name))}</div><div style="flex:1;min-width:0"><b>${esc(k.displayName || k.name)}</b><div class="mut">${esc(k.name)} · ${k.source === "team" ? "팀 공통" : "기본"}</div></div><button class="icon-btn" aria-label="닫기" onclick="skClose()">✕</button></div>
+    <p class="sk-desc">${esc(k.summary)}</p>
+    <div class="sk-chips">${test}<span class="chip">${k.usage === "off" ? "사용 기록 꺼짐" : `최근 30일 ${k.used30}회`}</span>${k.enabled ? "" : `<span class="chip amber">꺼짐</span>`}</div>
+    <h4>이렇게 말하면 돼요</h4>
+    ${ex.length ? ex.map(e => `<div class="sk-exrow"><span>“${esc(e)}”</span><button onclick="navigator.clipboard.writeText(${jsq(e)});this.textContent='복사됨'">복사</button><button class="primary" onclick="fillAsk(${jsq(e)})">▶ 맡기기</button></div>`).join("") : `<div class="mut">예시가 없어요</div>`}
+    <div class="mut" style="margin-top:6px">직접 부르기: Claude Code <code>/${esc(k.name)}</code> · Codex <code>$${esc(k.name)}</code></div>
+    <h4>언제 쓰나</h4><p class="sk-desc">${esc(k.description)}</p>
+    <details class="sk-body"><summary>스킬 절차 전문 보기</summary>${mdToHtml(k.body || "")}</details>
+    <div class="sk-foot"><span class="mut">내 평가 👍 ${k.myUp} · 👎 ${k.myDown}</span><span style="flex:1"></span><button onclick="act(${jsq(k.name + (k.enabled ? ' 끄기' : ' 켜기'))}, '/api/skill', {name:${n}, on:${!k.enabled}})">${k.enabled ? "이 스킬 끄기" : "이 스킬 켜기"}</button></div>`;
 }
 
 /* 키트가 깔지 않은 내 스킬: 보여 주기만 한다 (켜기·끄기·동기화 대상 아님) */
-function personalSkillCards() {
-  const ps = (S.personalSkills || []).filter(k => match(k.name, k.description));
-  return ps.map(k => `<div class="card item" onclick="toggle(this,event)">
-      <div style="display:flex;align-items:center;gap:12px"><div class="tico" style="margin:0">${svg('<circle cx="12" cy="7" r="4"/><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>')}</div>
-        <div style="flex:1;min-width:0"><b style="font-size:16px">${esc(k.name)}</b> <span class="chip green">개인</span><div class="one">${esc(k.description)}</div></div></div>
-      <div class="more">${esc(k.tools.join(" · "))}에 직접 둔 스킬이에요. 키트는 건드리지 않고, 팀에 공유되지 않아요.</div></div>`).join("");
+function personalSkillCards(ps) {
+  return ps.map(k => `<div class="sk-row" title="${esc(k.tools.join(" · "))}에 직접 둔 스킬이에요. 키트는 건드리지 않고, 팀에 공유되지 않아요">
+      <div class="tico">${svg('<circle cx="12" cy="7" r="4"/><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>')}</div>
+      <div class="sk-main"><b>${esc(k.name)}</b><span class="sk-when">${esc(k.description)}</span></div>
+      <div class="sk-ex"><span class="mut">${esc(k.tools.join(" · "))}</span></div><div class="sk-use"></div><div></div></div>`).join("");
 }
 
 function renderAgents() {
@@ -3496,21 +3608,66 @@ async function tkPurge(id, btn) {
     TK.open = null; tkRender();
   } catch (e) { toast("⚠️ 지우기", e.message); } finally { btn.disabled = false; }
 }
-/* 홈: 나를 기다리는 것(질문·검토)을 먼저, 그 아래 프로젝트마다 몇 개가 어떤 상태인지 */
+/* Overview: 지금 처리할 것(승인·질문·검토)을 그 자리에서, 그다음 진행 중·이어서 할 일·프로젝트. 빠른 입력으로 바로 맡긴다 */
 function hmTasks() {
   const w = $("homeWait"), t = $("homeTasks"); if (!w || !$("p-home").classList.contains("on")) return;
   const mine = WS.list.filter(s => ["ask", "review"].includes(tkCol(s))).sort((a, b) => (tkCol(a) === "ask" ? 0 : 1) - (tkCol(b) === "ask" ? 0 : 1));
-  const sig = JSON.stringify([WS.loaded, WS.list.map(s => [s.config.id, s.status, s.reviewed, s.askText, s.config.task])]);
+  const run = WS.list.filter(s => tkCol(s) === "run" || (s.remote && s.remote.busy));
+  const sig = JSON.stringify([WS.loaded, Math.floor(Date.now() / 60000), TK.apOpen.size, (S && S.wraps) || [], WS.list.map(s => [s.config.id, s.status, s.reviewed, s.askText, s.config.task, s.permWait && s.permWait.req, s.limit, s.remote && s.remote.busy])]);
+  ovDirs();
   if (w.dataset.k === sig) return; w.dataset.k = sig;
-  w.innerHTML = !WS.loaded ? `<div class="empty">불러오는 중…</div>` : mine.length ? `<div class="hm-wait">${mine.map(s => { const c = tkCol(s);
-      return `<button onclick="go('tasks');tkOpen(${jsq(s.config.id)})"><span class="tk-pill ${c}">${TK_LABEL[c]}</span><span><b>${esc(s.config.task)}</b><span class="q">${c === "ask" ? "🙋 " + esc(s.askText || "승인해 주세요") : "결과를 확인해 주세요"}</span></span><span class="p">${esc(tkName(s.config.workingDirectory))}</span></button>`; }).join("")}</div>`
+  $("ovWaitN").textContent = mine.length || ""; $("ovRunN").textContent = run.length || "";
+  const title = s => `<button class="ov-t" onclick="go('tasks');tkOpen(${jsq(s.config.id)})" title="대화 열기">${esc(s.config.task)}</button><span class="ov-p">${esc(tkName(s.config.workingDirectory))}</span>`;
+  w.innerHTML = !WS.loaded ? `<div class="empty">불러오는 중…</div>` : mine.length ? mine.map(s => { const c = tkCol(s), q = jsq(s.config.id);
+      const act = c === "review" ? `<div class="m">${esc(tkMeta(s).replace(/<[^>]+>/g, ""))}</div><div class="tk-act"><button onclick="go('tasks');tkOpen(${q})">결과 보기</button><button class="primary" onclick="wsAct(${q}, 'reviewed', {}, this)">확인 완료</button></div>` : tkMeta(s);
+      return `<div class="ov-item"><div class="ov-row"><span class="tk-pill ${c}">${TK_LABEL[c]}</span>${title(s)}</div>${act}</div>`; }).join("")
     : `<div class="empty">지금 기다리는 태스크가 없어요 👍</div>`;
+  $("ovRun").innerHTML = !WS.loaded ? "" : run.length ? run.map(s => { const away = s.status !== "running" && s.remote && s.remote.busy;
+      return `<div class="ov-item"><div class="ov-row"><span class="dot-live"></span>${title(s)}</div><div class="m">${away ? `💻 ${esc(s.remote.device)}에서 실행 중` : esc(s.current || "작업 중") + (s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : "")}</div>${away ? "" : `<div class="bar2"><i></i></div>`}</div>`; }).join("")
+    : `<div class="empty">지금 AI가 하는 일이 없어요</div>`;
+  const wraps = (S && S.wraps) || [], todo = WS.list.filter(s => tkCol(s) === "todo" && !(s.remote && s.remote.busy)).slice(0, 4);
+  $("ovNext").innerHTML = (wraps.length || todo.length) ? `<div class="ov-next">${wraps.map(x => `<div class="ov-item"><div class="ov-row"><span class="ov-tag">📝 메모</span><b>${esc(x.project)}</b><span class="ov-p">${esc(x.date)}</span></div>
+        <ul class="ov-list">${x.next.map(l => `<li><span>${inline(l)}</span><button class="ghost" title="이 할 일로 새 태스크를 만들어요" onclick="ovFill(${jsq(l)}, ${jsq(x.project)})">맡기기</button></li>`).join("")}</ul></div>`).join("")}
+      ${todo.map(s => `<div class="ov-item"><div class="ov-row"><span class="ov-tag ${s.status === "failed" ? "e" : ""}">${s.status === "failed" ? "⚠ 실패" : s.status === "stopped" ? "■ 멈춤" : "시작 전"}</span>${title(s)}<button class="primary ov-go" onclick="tkStart(${jsq(s.config.id)}, this)">▶ ${s.status === "idle" || s.status === "ready" ? "시작" : "다시 시작"}</button></div></div>`).join("")}</div>`
+    : `<div class="empty">이어서 할 일이 없어요. 하루를 마칠 때 AI에게 "오늘 마무리해줘"라고 하면 내일 시작점이 여기에 보여요</div>`;
   const projs = tkProjects().filter(p => p.tasks.length), n = (p, k) => p.tasks.filter(s => tkCol(s) === k).length;
   t.innerHTML = `<div class="hm-projs">${projs.map(p => { const last = p.tasks[p.tasks.length - 1];
       return `<button class="hm-proj" title="${esc(p.dir)}" onclick="go('tasks');tkSetProj(${jsq(p.dir)})"><b>${esc(p.name)}</b>
         <span class="n"><span class="r">진행 <em>${n(p, "run")}</em></span><span class="a">대기 <em>${n(p, "ask")}</em></span><span class="v">검토 <em>${n(p, "review")}</em></span><span>완료 <em>${n(p, "done")}</em></span></span>
         ${last ? `<span class="last">최근: ${esc(last.config.task)}</span>` : ""}</button>`; }).join("")}
-      <button class="hm-proj hm-add" onclick="go('tasks');tkNew()">+ 새 태스크</button></div>`;
+      <button class="hm-proj hm-add" onclick="go('tasks');tkAddProj()">+ 프로젝트 넣기<span class="last">GitHub 주소만 넣으면 돼요</span></button></div>`;
+  ovWeek();
+}
+/* 이번 주 숫자: 최근 7일 안에 끝낸 태스크, AI가 일한 시간, API 환산 비용 (각 태스크의 마지막 실행 요약 기준) */
+function ovWeek() {
+  const since = Date.now() - 7 * 86400000, all = WS.list.concat(WS.arch || []).filter(s => s.updated && new Date(s.updated).getTime() >= since && s.summary);
+  const done = all.filter(s => ["done", "review"].includes(tkCol(s)) || s.archivedAt).length;
+  const ms = all.reduce((a, s) => a + (Number(s.summary.ms) || 0), 0), cost = all.reduce((a, s) => a + (Number(s.summary.cost) || 0), 0);
+  $("ovWeek").innerHTML = WS.loaded ? `<div><b>${done}</b><span>이번 주 끝낸 태스크</span></div><div><b>${ms ? tkMin(ms) : "-"}</b><span>AI가 일한 시간</span></div><div><b>${cost ? "$" + cost.toFixed(2) : "-"}</b><span>API 환산 비용</span></div>` : "";
+}
+/* 빠른 입력의 프로젝트 목록: 태스크가 있는 프로젝트 + 키트가 아는 프로젝트. 고른 값은 지킨다 */
+function ovDirs() {
+  const sel = $("ovDir"); if (!sel) return;
+  const seen = new Set(), dirs = [TK.proj, localStorage.getItem("chatDir"), ...tkProjects().map(p => p.dir), ...((S && S.projects) || []).map(p => p.path)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));
+  const k = dirs.join("|"); if (sel.dataset.k === k) return; const cur = sel.value; sel.dataset.k = k;
+  sel.innerHTML = dirs.map(d => `<option value="${esc(d)}" title="${esc(d)}">${esc(tkName(d))}</option>`).join("") || `<option value="">프로젝트를 넣어 주세요</option>`;
+  if (cur && dirs.includes(cur)) sel.value = cur;
+}
+function ovFill(text, project) {
+  const sel = $("ovDir"), o = [...sel.options].find(x => tkName(x.value) === project); if (o) sel.value = o.value;
+  $("ovAsk").value = text; $("ovAsk").focus();
+}
+async function ovCreate(btn) {
+  const goal = $("ovAsk").value.trim(), dir = $("ovDir").value; $("ovErr").textContent = "";
+  if (!goal) { $("ovErr").textContent = "할 일을 적어 주세요"; $("ovAsk").focus(); return; }
+  if (!dir) { $("ovErr").textContent = "프로젝트를 먼저 넣어 주세요"; return; }
+  btn.disabled = true;
+  try {
+    const r = await api("/api/ws/task", {dir, title: "", goal, agent: "claude"});
+    if (r.code !== 0) { $("ovErr").textContent = r.output; return; }
+    localStorage.setItem("chatDir", dir); $("ovAsk").value = "";
+    await wsRefresh(); go("tasks"); tkOpen(r.session.config.id);
+  } catch (e) { $("ovErr").textContent = e.message; } finally { btn.disabled = false; }
 }
 /* 대화를 연다. 미리보기 설정(.claude/launch.json)이 있거나 서버가 떠 있으면 오른쪽 미리보기도 함께 연다 */
 function tkOpen(id, pv) {
@@ -3854,6 +4011,7 @@ async function wsSend(id) {
 }
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && TK.menu) { tkMenu(null); return; }
+  if (e.key === "Escape" && SK.open && !$("skDrawer").hidden && $("modal").style.display !== "flex") { skClose(); return; }
   if (e.key === "Escape" && !$("apOverlay").hidden) { apClose(); return; }
   if (e.key === "Escape" && !$("wsOverlay").hidden) { wsClose(); return; }
   if (e.key === "Escape" && WS.max && $("wsTplOverlay").hidden) { wsMax(WS.max); return; }

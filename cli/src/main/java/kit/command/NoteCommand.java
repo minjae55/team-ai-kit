@@ -308,7 +308,7 @@ public class NoteCommand extends Common implements Callable<Integer> {
     }
 
     /** 제목에 word 가 든 절의 목록 줄 (최대 3개, 앞의 기호·번호는 뗌) */
-    static List<String> section(String md, String word) {
+    public static List<String> section(String md, String word) {
         List<String> out = new ArrayList<String>();
         boolean in = false;
         for (String line : md.split("\n")) {
