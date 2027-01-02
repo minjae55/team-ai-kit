@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 배포 준비: kit을 빌드해 dist/kit.jar 에 넣는다. 팀원은 이 jar를 git으로 받아서 빌드 없이(Java만으로) 쓴다.
 #   tools/release.sh 0.7.0
-# 하는 일: CHANGELOG에 v0.7.0 절이 있는지 확인 → 원격 main 최신·직전 태그 포함·커밋 안 한 수정·태그 중복 확인 → cli/build.gradle 버전 변경 → 테스트·빌드 → dist/kit.jar 교체 → 검사 → 업그레이드 시험
+# 하는 일: CHANGELOG에 v0.7.0 절이 있는지 확인 → 원격 main 최신·직전 태그 포함·커밋 안 한 수정·태그 중복 확인 → cli/build.gradle 버전 변경 → 테스트·빌드 → dist/kit.jar 교체 → 검사 → 업그레이드 시험 → 화면 점검
 # 커밋·태그·푸시는 하지 않는다. 마지막에 다음 명령을 보여 준다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -60,28 +60,37 @@ if [ -n "$crlf" ]; then
   exit 1
 fi
 
-echo "1/5 버전 $ver 로 변경 (cli/build.gradle)"
+echo "1/6 버전 $ver 로 변경 (cli/build.gradle)"
 sed -i.bak -E "s/^version = '.*'/version = '$ver'/" cli/build.gradle && rm -f cli/build.gradle.bak
 
-echo "2/5 테스트·빌드"
+echo "2/6 테스트·빌드"
 rm -f cli/build/libs/kit-*-all.jar
 (cd cli && sh gradlew --quiet test fatJar)
 
-echo "3/5 dist/kit.jar 교체"
+echo "3/6 dist/kit.jar 교체"
 mkdir -p dist
 cp "cli/build/libs/kit-$ver-all.jar" dist/kit.jar
 (cd dist && { command -v sha256sum >/dev/null && sha256sum kit.jar || shasum -a 256 kit.jar; } > kit.jar.sha256)   # 팀원 PC가 받은 jar를 이 지문과 비교한다
 "${py[@]}" tools/check_dist.py
 
-echo "4/5 스킬·eval·보안 검사"
+echo "4/6 스킬·eval·보안 검사"
 "${py[@]}" tools/check_security.py | tail -1
 "${py[@]}" tools/validate_skills.py | tail -1
 "${py[@]}" tools/eval/test_grader.py | tail -1
 "${py[@]}" tools/check_docs.py >/dev/null || { "${py[@]}" tools/check_docs.py; exit 1; }   # README 숫자가 실제와 같은지
 
-echo "5/5 업그레이드 시험 (직전 태그 → 지금 커밋한 소스, 쓰던 흔적 유지·되돌리기)"
+echo "5/6 업그레이드 시험 (직전 태그 → 지금 커밋한 소스, 쓰던 흔적 유지·되돌리기)"
 # 태그를 올리면 6시간 안에 모르는 사용자까지 받으므로, 올리기 전에 막는다. 소스 변경은 커밋해 둔 것만 시험한다
 bash tools/ci/upgrade.sh | tail -1
+
+echo "6/6 화면 점검 (고정 시안 데이터로 주요 칸이 빠지지 않았는지, tools/ci/ui_check.mjs)"
+# 조건에 따라 칸이 통째로 숨는 일(DB 없음·Docker 꺼짐·다른 PC 태스크 등)을 배포 전에 잡는다. Chrome·Node가 없으면 건너뛴다
+if command -v node >/dev/null; then
+  set +e; node tools/ci/ui_check.mjs dist/kit.jar; rc=$?; set -e
+  [ $rc -eq 1 ] && { echo "화면 점검이 실패해 배포를 멈춥니다" >&2; exit 1; }
+else
+  echo "화면 점검 건너뜀: node 없음"
+fi
 
 echo
 echo "준비 끝. 확인 후:"
