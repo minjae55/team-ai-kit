@@ -1503,6 +1503,24 @@ class KitCliTest {
     }
 
     @Test
+    void 가짜_홈에_설치하고_지워도_실제_시작_메뉴_바로가기는_그대로다() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(kit.core.WindowsShortcut.isWindows(), "Windows에서만");
+        kit.core.WindowsShortcutTestHook.path(null);   // 시험용 경로 없이: 가짜 홈 검사만으로 막혀야 한다
+        Path real = kit.core.WindowsShortcut.path();
+        org.junit.jupiter.api.Assumptions.assumeTrue(real != null, "APPDATA 없음");
+        boolean realExisted = Files.exists(real);
+        long realModified = realExisted ? Files.getLastModifiedTime(real).toMillis() : -1;
+
+        assertEquals(0, kit("install"));
+        assertEquals(0, kit("uninstall", "--purge"));
+        assertFalse(output().contains("시작 메뉴 바로가기 삭제"), output());
+        assertEquals(realExisted, Files.exists(real), "실제 시작 메뉴 바로가기는 그대로");
+        if (realExisted) {
+            assertEquals(realModified, Files.getLastModifiedTime(real).toMillis());
+        }
+    }
+
+    @Test
     void 오류_아카이브_저장_목록_빈값_거부() throws Exception {
         kit.core.KitEnv env = new kit.core.KitEnv(tmp.resolve("arc-home"), "unused");
         kit.core.ErrorArchive arc = new kit.core.ErrorArchive(env);

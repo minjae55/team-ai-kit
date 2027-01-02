@@ -346,7 +346,7 @@ public class UninstallCommand extends Common implements Callable<Integer> {
     }
 
     private void removeShortcuts(boolean dry) throws java.io.IOException {
-        java.nio.file.Path removed = kit.core.WindowsShortcut.remove(dry);
+        java.nio.file.Path removed = kit.core.WindowsShortcut.remove(env(), dry);
         if (removed != null) {
             stdout.println("  시작 메뉴 바로가기 삭제 " + removed);
         }

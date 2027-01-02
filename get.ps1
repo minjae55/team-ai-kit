@@ -56,7 +56,8 @@ if (Test-Path (Join-Path $dir '.git')) {
 
 Write-Host "Git Bash로 설치를 진행합니다: $bash"
 $openUi = if ($env:KIT_OPEN_UI) { "KIT_OPEN_UI=$($env:KIT_OPEN_UI) " } else { "" }
-& $bash -lc ($openUi + 'bash "$HOME/.kit/repo/install.sh"')
+# HOME이 Cygwin 폴더 등으로 잡혀 있어도 위에서 받은 Windows 사용자 폴더의 키트를 설치한다 (이 실행에서만, 환경 변수는 그대로)
+& $bash -lc ($openUi + 'export HOME="$(cygpath -u "$USERPROFILE")"; bash "$HOME/.kit/repo/install.sh"')
 $code = $LASTEXITCODE
 if ($code -eq 0) {
     $kitBin = Join-Path $env:USERPROFILE '.kit\bin'
