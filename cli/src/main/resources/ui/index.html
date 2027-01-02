@@ -313,9 +313,10 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .tk-done{margin-top:14px}.tk-done summary{cursor:pointer;color:var(--mut);font-size:13px;margin-bottom:8px}.tk-done .tk-cards{flex-direction:row;flex-wrap:wrap}.tk-done .tk-card{width:230px}
 #p-tasks.on.thread{display:flex;flex-direction:column;height:calc(100vh - 61px - 51px)}
 .tk-th{flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:11px;overflow:hidden}
-.tk-th-h{padding:12px 22px 10px;border-bottom:1px solid var(--line2)}
+.tk-th-h{padding:14px max(22px,calc((100% - 820px)/2)) 12px;border-bottom:1px solid var(--line2)}
+.tk-top{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .tk-th-h .back{border:0;background:none;color:var(--blue);padding:0;font-size:13px}
-.tk-th-h h2{margin:2px 0 8px;font-size:18px;letter-spacing:-.3px;flex:1;overflow-wrap:anywhere}
+.tk-th-h h2{margin:0 0 10px;font-size:22px;letter-spacing:-.4px;overflow-wrap:anywhere}
 .tk-chips{display:flex;gap:6px;flex-wrap:wrap}
 .tk-chip{border:1px solid var(--line);border-radius:14px;padding:1px 9px;font-size:12px;color:var(--sub)}
 .tk-pill{font-size:12px;font-weight:650;border-radius:10px;padding:1px 9px;background:var(--line2);color:var(--sub);white-space:nowrap}
@@ -640,6 +641,36 @@ h2.tk-title:hover{background:var(--soft, #f1f3f6)}
 .overlay .tabs{overflow-x:auto}
 /* 태스크 미리보기: 대화 오른쪽 칸. Claude Code처럼 .claude/launch.json의 개발 서버를 띄워 바로 보여 준다 */
 #p-tasks.on.thread.pv{flex-direction:row;gap:12px}
+#p-tasks.pv-max .tk-th{display:none}#p-tasks.pv-max .tk-pv{flex:1 1 100%}
+.pv-chip{background:none;cursor:pointer;font:inherit;font-size:12px}.pv-chip:hover{border-color:var(--blue);color:var(--blue)}
+/* 문서형 대화: AI는 왼쪽 문서처럼, 내 말은 오른쪽 말풍선 + 내 아이콘. 둘 다 시간 */
+.tk-msg .who{font-size:12px;color:var(--mut);margin-bottom:4px}.tk-msg .who b{color:var(--sub);font-weight:600}
+.tk-msg.mine .who{text-align:right}
+.tk-msg:not(.mine) .tk-md{font-size:14.5px;line-height:1.7}
+.tk-md .mdx b,.tk-md .mdx strong{font-weight:700;color:var(--ink)}
+.tk-md .mdx h1,.tk-md .mdx h2,.tk-md .mdx h3{font-size:15px!important;margin:14px 0 6px!important}
+.tk-md .mdx li{margin:2px 0}.tk-md .mdx table{border-collapse:collapse;margin:6px 0 10px;font-size:13px}.tk-md .mdx td,.tk-md .mdx th{border:1px solid var(--line);padding:4px 8px}
+.tk-ans-more{margin:2px 0 10px}.tk-ans-more summary{list-style:none;cursor:pointer;display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--sub)}.tk-ans-more summary::-webkit-details-marker{display:none}
+.tk-ans-more summary .s{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tk-ans-more summary .m{flex:none;font-size:12px;color:var(--blue-ink)}.tk-ans-more[open] summary .m{display:none}.tk-ans-more[open] summary{margin-bottom:4px}
+.tk-perm summary{list-style:none;cursor:pointer}.tk-perm summary::-webkit-details-marker{display:none}.tk-perm code{display:block;text-align:left;margin:4px auto 0;max-width:680px}
+.tk-md .mdx pre{background:#f6f8fc;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font-size:12.5px;overflow:auto}
+/* 입력: 테두리 상자 안에 입력칸, 아래 줄에 권한·모델. 보내기는 Enter */
+.tk-cmp{display:block!important}
+.tk-cmp>textarea,.tk-cmp .tk-bar{max-width:820px}
+.tk-cmp textarea{display:block;width:100%;border:1px solid var(--line)!important;border-bottom:0!important;border-radius:12px 12px 0 0!important;padding:12px 14px 6px!important;height:62px;outline:none;box-shadow:none}
+.tk-bar{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:4px 8px 6px}
+.tk-cmp:focus-within textarea,.tk-cmp:focus-within .tk-bar{border-color:#b9c7f5!important}
+.tbtn,.tbtn-sel{border:0!important;background:none;color:var(--sub);font:inherit;font-size:12.5px;padding:5px 8px!important;border-radius:6px!important;cursor:pointer;max-width:none!important;margin:0!important;height:auto!important;width:auto!important;box-shadow:none!important}
+.tbtn-sel{appearance:none;-webkit-appearance:none}.tbtn:hover,.tbtn-sel:hover,.tbtn[aria-expanded="true"]{background:var(--soft)}
+.tk-hint{margin-left:auto;font-size:11.5px;color:var(--mut);white-space:nowrap}#p-tasks.pv .tk-hint{display:none}
+.pm-wrap{position:relative}
+.pm-menu{position:absolute;left:0;bottom:calc(100% + 6px);width:280px;max-height:min(70vh,520px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(16,29,89,.14);padding:6px;z-index:30}
+.pm-menu .hd{font-size:11.5px;color:var(--mut);padding:5px 10px 4px}
+.pm-menu hr{border:0;border-top:1px solid var(--line2);margin:5px 4px}.tbtn .c{color:var(--mut);margin-left:4px;font-size:10px}
+.pm-menu .it{flex-direction:column;gap:0!important}.pm-menu .it.on b{color:var(--blue-ink)}
+.pm-menu .it{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font:inherit;color:var(--ink);cursor:pointer}
+.pm-menu .it:hover,.pm-menu .it.on{background:var(--soft)}.pm-menu .it b{display:block;font-size:13.5px}.pm-menu .it small{display:block;color:var(--mut);font-size:12px;line-height:1.4}
+.pm-menu .ck{width:14px;flex:none;color:var(--blue);font-weight:700}
 #p-tasks.pv .tk-th{flex:1 1 40%;min-width:340px}
 .tk-pv{flex:1 1 60%;min-width:0;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:11px;overflow:hidden}
 .tk-pv[hidden]{display:none}
@@ -655,7 +686,7 @@ h2.tk-title:hover{background:var(--soft, #f1f3f6)}
 /* Claude Code처럼 입력칸은 넓게, 권한·모델·보내기는 그 아래 한 줄에 */
 .tk-cmp{flex-wrap:wrap;justify-content:flex-end}
 .tk-cmp textarea{flex:1 1 100%;max-width:none}
-.tk-cmp .perm-pick{max-width:190px;margin-right:auto}
+
 .tk-box.perm{background:#fff7e6;border:1px solid #f0d9b0}
 .tk-box.perm code{display:block;margin-top:4px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid #f0e2c6;border-radius:6px;padding:5px 8px}
 .tk-box.limit{background:#eef2fb;border:1px solid #c9d5f1;color:var(--blue-ink)}
@@ -926,7 +957,11 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 .ov-w+.ov-w{border-top:1px solid var(--line2)}
 .ov-w,.ov-row{position:relative}.ov-row{display:flex;min-width:0}.ov-row .ov-run-i{flex:1;padding-right:40px}.ov-w .ov-wh{padding-right:44px}
 .ov-more-b{position:absolute;right:8px;top:7px;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;opacity:0}
-.ov-w:hover .ov-more-b,.ov-row:hover .ov-more-b,.ov-more-b:focus-visible,.ov-more-b[aria-expanded="true"]{opacity:1}.ov-more-b:hover{background:var(--line2);color:var(--ink)}
+.ap-card{padding:6px 16px}.ap-row{display:flex;align-items:center;gap:16px;padding:10px 0}.ap-row+.ap-row{border-top:1px solid var(--line2)}.ap-row>b{width:110px;font-size:14px}
+.seg{display:inline-flex;background:var(--line2);border-radius:8px;padding:2px;gap:2px;flex-wrap:wrap}.seg button{border:0;background:none;padding:6px 12px;border-radius:6px;font:inherit;font-size:13px;color:var(--mut);cursor:pointer}.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tk-hb{padding:5px 11px;font-size:13px}.tk-hb.del:hover{color:var(--red);border-color:var(--red)}
+.ov-proj{position:relative;padding-right:40px}.ov-proj .ov-more-b{top:50%;margin-top:-14px}
+.ov-w:hover .ov-more-b,.ov-row:hover .ov-more-b,.ov-proj:hover .ov-more-b,.ov-more-b:focus-visible,.ov-more-b[aria-expanded="true"]{opacity:1}.ov-more-b:hover{background:var(--line2);color:var(--ink)}
 .ov-menu{top:36px;right:8px;z-index:20}
 .pj-ic.xs{width:16px;height:16px;border-radius:4px;font-size:9px;margin-right:5px;vertical-align:-3px;display:inline-flex}.pj-ic.xs svg{width:11px;height:11px}
 .ov-wh{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;background:none;padding:11px 14px;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
@@ -1191,7 +1226,7 @@ div.nr-rule{display:flex;gap:10px;padding:3px 6px}
       <div id="tkThread" class="tk-th" hidden>
         <div class="tk-th-h" id="tkHead"></div>
         <div class="tk-th-b" id="tkBody"></div>
-        <form class="tk-cmp" onsubmit="event.preventDefault();tkSend()"><div class="tk-att" id="tkAtt"></div><textarea id="tkInput" aria-label="태스크에 남길 말" onpaste="tkPaste(event)" ondragover="event.preventDefault()" ondrop="tkDrop(event)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();tkSend()}"></textarea><select id="tkPerm" class="model-pick perm-pick" aria-label="권한" title="권한: 허용 목록 밖의 작업을 할 때 어떻게 할지" onchange="tkSetPerm(TK.open, this)"></select><select id="tkModel" class="model-pick" aria-label="모델" title="AI 모델 (다음 실행부터)" onchange="wsSetModel(TK.open, this)"></select><button class="primary" id="tkSendBtn">보내기</button></form>
+        <form class="tk-cmp" onsubmit="event.preventDefault();tkSend()"><div class="tk-att" id="tkAtt"></div><textarea id="tkInput" aria-label="태스크에 남길 말" onpaste="tkPaste(event)" ondragover="event.preventDefault()" ondrop="tkDrop(event)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();tkSend()}"></textarea><div class="tk-bar"><div class="pm-wrap"><button type="button" class="tbtn" id="tkPermBtn" aria-haspopup="menu" aria-expanded="false" onclick="event.stopPropagation();pmToggle()"></button><div class="pm-menu" id="tkPermMenu" role="menu" hidden></div></div><select id="tkPerm" hidden aria-hidden="true" onchange="tkSetPerm(TK.open, this)"></select><select id="tkModel" hidden aria-hidden="true" onchange="wsSetModel(TK.open, this)"></select><span class="tk-hint">Enter 보내기 · Shift+Enter 줄바꿈</span></div></form>
       </div>
       <aside id="tkPv" class="tk-pv" hidden aria-label="미리보기"></aside>
     </section>
@@ -1212,6 +1247,8 @@ div.nr-rule{display:flex;gap:10px;padding:3px 6px}
       <div class="hero"><h1>Settings</h1></div>
       <div class="h2" style="margin-top:0"><b>AI 도구 연결</b></div>
       <div class="grid-cards" id="agents"></div>
+      <div class="h2"><b>기본 권한</b><span class="mut">새 태스크</span></div>
+      <div class="card ap-card" id="agentPerms"></div>
       <div class="h2" id="setRules"><b>AI 규칙</b><span class="mut">모든 프로젝트</span></div>
       <section class="nr-page gr-box"><div class="gr-tabs" id="grTabs"></div><div id="grBody"><div class="empty">불러오는 중…</div></div></section>
       <div class="h2"><b>웹 AI · 자동 분석</b></div>
@@ -2321,7 +2358,18 @@ function renderActivity() {
         <div class="mut" style="margin-top:6px">${how}${n.project ? " · " + esc(n.project) : ""}</div></div></div>`; }).join("") || `<div class="empty">아직 남긴 오류가 없어요. 대화 중 AI가 틀렸을 때 바로잡으면 AI가 기록할지 물어봐요</div>`;
 }
 
+function renderAgentPerms() {
+  const el = $("agentPerms"); if (!el) return; const cur = (S && S.agentPerms) || {};
+  el.innerHTML = Object.entries(WS_AGENT).map(([a, name]) => `<div class="ap-row"><b>${esc(name)}</b><div class="seg" role="radiogroup" aria-label="${esc(name)} 기본 권한">${Object.entries(WS_PERM).map(([v, t]) =>
+    `<button role="radio" aria-checked="${cur[a] === v}" class="${cur[a] === v ? "on" : ""}" title="${esc(WS_PERM_DESC[v])}" onclick="agentPermSet(${jsq(a)}, ${jsq(v)}, this)">${esc(t)}</button>`).join("")}</div></div>`).join("");
+}
+async function agentPermSet(agent, mode, btn) {
+  if (mode === "all" && !await kitConfirm(`${WS_AGENT[agent]} 새 태스크를 모두 허용으로 시작할까요?\nAI가 묻지 않고 파일 수정·명령 실행을 다 해요. 비밀값 읽기·푸시·rm 삭제는 그래도 막아요.`)) return;
+  const r = await api("/api/agent-perm", {agent, mode}); if (r.code !== 0) { toast("⚠️ 기본 권한", r.output); return; }
+  S.agentPerms = Object.assign({}, S.agentPerms, {[agent]: mode}); renderAgentPerms();
+}
 function renderSettings() {
+  renderAgentPerms();
   $("health").innerHTML = S.health.map(h => {
     const icon = {ok: "✅", warn: "⚠️", error: "❌", info: "·"}[h.level] || "·";
     const btn = h.installTool ? ` <button style="padding:3px 10px" onclick="act(${jsq(h.installTool + ' 설치')}, '/api/install', {tool:${jsq(h.installTool)}}, this)">설치</button>` : "";
@@ -3764,7 +3812,7 @@ const WS = { sel: new Set(), prev: {}, list: [], arch: [], logs: {}, next: {}, s
 const WS_STATUS = {idle: "대화", ready: "실행 대기", running: "실행 중", waiting: "승인 대기", failed: "실패", stopped: "중단", complete: "완료"};
 const WS_MODES = {custom: "지정된 Step 완료 후 승인", all: "모든 Step 완료 후 승인", end: "최종 Step 완료 후 승인", none: "승인 없이 자동 진행"};
 /* Claude Code의 권한 모드처럼: 허용 목록 밖의 작업은 실행 중에 바로 묻는다 ("모두 허용"이면 묻지 않음. 비밀값·푸시·삭제는 늘 막음) */
-const WS_PERM = {read: "매번 묻기", edit: "편집 자동 허용", test: "편집·테스트 자동 허용", all: "모두 허용"};
+const WS_PERM = {read: "매번 묻기", edit: "편집 허용", test: "편집·테스트 허용", all: "모두 허용"};
 const WS_PERM_DESC = {read: "읽기는 바로, 파일 수정·명령은 할 때마다 물어봐요", edit: "파일 수정은 바로, 명령은 물어봐요", test: "파일 수정·빌드·테스트는 바로, 그 밖의 명령은 물어봐요", all: "묻지 않고 다 해요 (비밀값 읽기·푸시·삭제만 막아요)"};
 const wsGate = (c, i) => c.approvalMode === "all" || (c.approvalMode === "end" && i === c.steps.length - 1) || (c.approvalMode === "custom" && !!c.steps[i].requiresApproval);
 const wsBase = p => String(p || "").split(/[\\/]/).filter(Boolean).pop() || "";
@@ -4006,8 +4054,11 @@ function tkProjects() {
   for (const s of WS.list) { const k = tkKey(s.config.workingDirectory); if (!k) continue;
     const p = m.get(k) || {dir: s.config.workingDirectory, name: tkName(s.config.workingDirectory), tasks: []}; p.tasks.push(s); m.set(k, p); }
   for (const d of WS.arch.map(s => s.config.workingDirectory).filter(Boolean).concat(tkPinned()).concat(TK.proj ? [TK.proj] : [])) if (!m.has(tkKey(d))) m.set(tkKey(d), {dir: d, name: tkName(d), tasks: []});
-  return [...m.values()];
+  const hid = new Set(tkHidden().map(tkKey));
+  return [...m.values()].filter(p => !hid.has(tkKey(p.dir)));
 }
+/* 목록에서 뺀 프로젝트: 폴더·태스크 기록은 그대로 두고 화면 목록에만 안 보인다. 다시 넣으면 풀린다 */
+function tkHidden() { try { return JSON.parse(localStorage.getItem("tkHidden") || "[]"); } catch (e) { return []; } }
 function tkPinned() { try { return JSON.parse(localStorage.getItem("tkProjs") || "[]"); } catch (e) { return []; } }
 function tkNav() {
   const el = $("navProjects"); if (!el) return;
@@ -4021,6 +4072,7 @@ function tkNav() {
 }
 function tkSetProj(dir) { TK.proj = dir || ""; lsSet("tkProj", TK.proj); TK.open = null; TK.arch = false; tkRender(); tkNav(); }
 function tkPinProj(path) {
+  const h = tkHidden(); if (h.some(d => tkKey(d) === tkKey(path))) lsSet("tkHidden", JSON.stringify(h.filter(d => tkKey(d) !== tkKey(path))));
   const l = tkPinned(); if (!l.some(d => tkKey(d) === tkKey(path))) lsSet("tkProjs", JSON.stringify(l.concat([path])));
   $("modal").style.display = "none"; apClose(); go("tasks"); tkSetProj(path);
 }
@@ -4071,10 +4123,10 @@ function tkMeta(s) {
   if (s.remote && s.remote.busy && s.status !== "running") return `<div class="m">💻 ${esc(s.remote.device)}에서 실행 중</div>`;
   const c = tkCol(s), sum = s.summary || {};
   if (c === "run") return `<div class="m">${esc(s.current || "작업 중")}${s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : ""}</div><div class="bar2"><i></i></div>`;
-  if (c === "ask" && s.permWait) return `<div class="m q">🔐 ${esc(s.permWait.text)}</div>${s.archivedAt ? "" : tkPermAct(s, true)}`;
+  if (c === "ask" && s.permWait) return `<div class="m q">${esc(s.permWait.text)}</div>${s.archivedAt ? "" : tkPermAct(s, true)}`;
   if (c === "ask" && s.limit) return `<div class="m q">⏳ 사용량 한도로 멈췄어요${tkLimitWhen(s) ? " · " + esc(tkLimitWhen(s)) : ""}</div><div class="tk-act"><button class="primary" onclick="event.stopPropagation();wsAct(${jsq(s.config.id)}, 'resume-limit', {}, this)">이어 하기</button></div>`;
   if (c === "ask") { const k = tkAskKind(s), sumText = s.summary && s.summary.text ? s.summary.text.replace(/^요약 · /, "") : "";
-    return `<div class="m q">${k === "perm" ? "🔐" : k === "ask" ? "🙋" : "⏸"} ${esc(k === "gate" ? sumText || "결과를 확인하고 승인해 주세요" : s.askText)}</div>${s.archivedAt ? "" : k === "ask" ? tkReply(s, "직접 답하기") : tkAskAct(s)}`; }
+    return `<div class="m q">${esc(k === "gate" ? sumText || "결과를 확인하고 승인해 주세요" : s.askText)}</div>${s.archivedAt ? "" : k === "ask" ? tkReply(s, "직접 답하기") : tkAskAct(s)}`; }
   if (c === "review" || c === "done") { const f = tkFiles(sum).length;
     return `<div class="m">${f ? `파일 ${f}개 변경` : "바꾼 파일 없음"}${sum.tests ? ` · 테스트 ${sum.testOk ? "통과로 보임" : "실패로 보임"}` : ""}</div>${c === "review" && !s.archivedAt ? tkReply(s, "이어서 시키기", `<button onclick="wsAct(${jsq(s.config.id)}, 'reviewed', {}, this)">확인 완료</button>`) : ""}`; }
   if (s.status === "failed") return `<div class="m e">실패 · 열어서 다시 시작</div>`;
@@ -4110,12 +4162,31 @@ async function tkSetPerm(id, sel) {
   const s = wsFind(id); if (!s) return;
   const v = sel.value; if (v === s.config.permission) return;
   if (v === "all" && !await kitConfirm("모두 허용: AI가 묻지 않고 파일 수정·명령 실행을 다 해요.\n비밀값 읽기·푸시·rm 삭제는 그래도 막아요. 바꿀까요?")) { sel.value = s.config.permission; return; }
-  if (await wsAct(id, "perm-mode", {mode: v}, sel)) toast("🔐 권한", WS_PERM[v] + " · " + WS_PERM_DESC[v]);
+  if (await wsAct(id, "perm-mode", {mode: v}, sel)) toast("권한", WS_PERM[v] + " · " + WS_PERM_DESC[v]);
   const n = wsFind(id); if (n) sel.value = n.config.permission;
 }
+/* 권한 고르기: OS 기본 메뉴 대신 설명이 붙은 메뉴. 값은 숨긴 select(tkPerm)로 넘겨 tkSetPerm 을 그대로 쓴다 */
+/* 모델·권한을 글자 한 줄 버튼 하나로. 누르면 한 메뉴 안에 둘 다 (값은 숨긴 select 로 넘겨 기존 저장 함수를 쓴다) */
+function pmLabel() {
+  const b = $("tkPermBtn"), ms = $("tkModel"), p = $("tkPerm"); if (!b) return;
+  const mo = ms && ms.selectedOptions[0], mt = mo ? mo.textContent.replace(/\s*\(.*\)\s*$/, "") : "";
+  b.innerHTML = `${esc(mt ? mt + " · " : "")}${esc(WS_PERM[p.value] || p.value || "")}<span class="c">▾</span>`;
+}
+function pmToggle(open) {
+  const m = $("tkPermMenu"), b = $("tkPermBtn"), on = open === undefined ? m.hidden : open, cur = $("tkPerm").value, ms = $("tkModel");
+  m.hidden = !on; b.setAttribute("aria-expanded", on);
+  if (!on) return;
+  const item = (v, t, sub, onv, fn) => `<button type="button" role="menuitemradio" aria-checked="${onv}" class="it ${onv ? "on" : ""}" onclick="${fn}(${jsq(v)})"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
+  const models = [...(ms ? ms.options : [])].map(o => item(o.value, o.textContent, "", o.selected, "pmModel")).join("");
+  m.innerHTML = (models ? `<div class="hd">모델</div>${models}<hr>` : "") + `<div class="hd">권한</div>` + Object.entries(WS_PERM).map(([v, t]) => item(v, t, WS_PERM_DESC[v], v === cur, "pmPick")).join("");
+}
+function pmPick(v) { pmToggle(false); const sel = $("tkPerm"); sel.value = v; tkSetPerm(TK.open, sel).then(pmLabel); }
+function pmModel(v) { pmToggle(false); const sel = $("tkModel"); sel.value = v; wsSetModel(TK.open, sel).then(pmLabel); }
+document.addEventListener("click", e => { const m = $("tkPermMenu"); if (m && !m.hidden && !e.target.closest(".pm-wrap")) pmToggle(false); });
 function permFill(sel, c) {
-  const k = c.permission; if (!sel || sel.dataset.k === k) return;
-  sel.dataset.k = k; sel.innerHTML = Object.entries(WS_PERM).map(([v, t]) => `<option value="${v}" title="${esc(WS_PERM_DESC[v])}" ${v === c.permission ? "selected" : ""}>🔐 ${t}</option>`).join("");
+  const k = c.permission; if (!sel || sel.dataset.k === k) { if (sel === $("tkPerm")) pmLabel(); return; }
+  sel.dataset.k = k; sel.innerHTML = Object.entries(WS_PERM).map(([v, t]) => `<option value="${v}" title="${esc(WS_PERM_DESC[v])}" ${v === c.permission ? "selected" : ""}>${t}</option>`).join("");
+  if (sel === $("tkPerm")) pmLabel();
 }
 /* 승인 대기 종류: 권한 질문(perm) · AI 질문(ask) · 단계 승인(gate) */
 const tkAskKind = s => s.askText ? (s.askPerm ? "perm" : "ask") : "gate";
@@ -4209,15 +4280,30 @@ async function tkPurge(id, btn) {
   } catch (e) { toast("⚠️ 지우기", e.message); } finally { btn.disabled = false; }
 }
 /* Overview: 나를 기다리는 태스크는 한 줄씩. 누르면 그 자리에서 펼쳐 답하고 정한다 (대화에 들어가지 않아도 되게). 진행 중은 위에 얇게 */
-const OV = {draft: {}, open: new Set(), exp: null, all: false, menu: null};
+const OV = {draft: {}, open: new Set(), exp: null, all: false, menu: null, pmenu: null};
 /* 내 차례·진행 중 줄의 ⋯: 대화를 열지 않고 중단·보관·삭제 */
 function ovMore(s) {
   const id = s.config.id, q = jsq(id), on = OV.menu === id, run = s.status === "running";
   return `<button class="ov-more-b" aria-label="${esc(s.config.task)} 더 보기" aria-haspopup="menu" aria-expanded="${on}" onclick="event.stopPropagation();OV.menu=OV.menu===${q}?null:${q};ovRedraw()">⋯</button>`
     + (on ? `<div class="tk-menu ov-menu" role="menu" onclick="event.stopPropagation()">${run ? `<button role="menuitem" onclick="ovDo(${q}, 'stop', this)">■ 중단</button>` : ""}<button role="menuitem" onclick="ovDo(${q}, 'archive', this)">📦 보관</button><button role="menuitem" class="del" onclick="ovDo(${q}, 'delete', this)">🗑 삭제…</button></div>` : "");
 }
+function ovProjRedraw() { const t = $("homeTasks"); if (t) t.dataset.k = ""; ovProjects(); }
+/* 프로젝트를 목록에서 뺀다. 폴더는 지우지 않고, 그 프로젝트의 태스크는 보관한다 (보관함에서 되살릴 수 있음) */
+async function pjRemove(dir) {
+  OV.pmenu = null; ovProjRedraw();
+  const ts = WS.list.filter(s => tkKey(s.config.workingDirectory) === tkKey(dir)), run = ts.filter(s => s.status === "running");
+  const msg = `${tkName(dir)}을(를) 프로젝트 목록에서 뺄까요?\n폴더와 파일은 그대로 둬요.${ts.length ? ` 태스크 ${ts.length}개는 보관해요${run.length ? `(진행 중 ${run.length}개는 멈춘 뒤)` : ""}. 보관함에서 되살릴 수 있어요.` : ""}`;
+  if (!await kitConfirm(msg)) return;
+  for (const s of run) { try { await wsAct(s.config.id, "stop", {}); } catch (e) { /* 이미 멈춤 */ } }
+  for (const s of ts) { try { await tkArchive(s.config.id, null, false); } catch (e) { toast("⚠️ 보관 실패", s.config.task); } }
+  const h = tkHidden(); if (!h.some(d => tkKey(d) === tkKey(dir))) lsSet("tkHidden", JSON.stringify(h.concat([dir])));
+  lsSet("tkProjs", JSON.stringify(tkPinned().filter(d => tkKey(d) !== tkKey(dir))));
+  if (tkKey(TK.proj) === tkKey(dir)) { TK.proj = ""; lsSet("tkProj", ""); }
+  if (tkKey(MON.dir) === tkKey(dir)) { MON.dir = ""; lsSet("monDir", ""); }
+  toast("프로젝트를 뺐어요", tkName(dir)); await load(); ovProjRedraw(); tkNav(); renderAlerts();
+}
 function ovRedraw() { $("homeWait").dataset.k = ""; $("ovRun").dataset.k = ""; hmTasks(); }
-document.addEventListener("click", e => { if (OV.menu && !e.target.closest(".ov-menu,.ov-more-b")) { OV.menu = null; ovRedraw(); } });
+document.addEventListener("click", e => { if (e.target.closest(".ov-menu,.ov-more-b")) return; if (OV.menu) { OV.menu = null; ovRedraw(); } if (OV.pmenu) { OV.pmenu = null; ovProjRedraw(); } });
 async function ovDo(id, what, btn) {
   OV.menu = null; const s = wsFind(id); if (!s) return;
   if (s.status === "running" && what !== "stop") { if (!await kitConfirm(`"${s.config.task}"는 AI가 일하는 중이에요. 중단하고 ${what === "delete" ? "지울" : "보관할"}까요?`)) { ovRedraw(); return; } await wsAct(id, "stop", {}); }
@@ -4251,7 +4337,7 @@ function hmTasks() {
 }
 /* 접힌 줄에 보일 한 줄: 질문·권한·한도·AI 답 첫 줄 */
 function ovPreview(s) {
-  if (s.permWait) return "🔐 " + s.permWait.text;
+  if (s.permWait) return s.permWait.text;
   if (s.limit) return "⏳ 사용량 한도로 멈춤";
   if (tkCol(s) === "ask") return s.askText || "단계 승인";
   return String((s.summary || {}).answer || "").replace(/[#*`>]/g, "").split("\n").filter(Boolean)[0] || "결과 확인";
@@ -4262,13 +4348,13 @@ function ovWaitBody(s) {
   const reply = (ph, extra) => `<div class="ov-reply"><textarea data-id="${esc(id)}" rows="1" placeholder="${ph}" aria-label="${ph}" oninput="OV.draft[this.dataset.id]=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();ovSend(${q}, this)}"></textarea>${extra || ""}</div>`;
   /* AI가 남긴 예상 답(KIT-ASK 의 고를 답, 끝낸 뒤 KIT-NEXT 의 이어서 시킬 말): 누르면 그대로 보낸다 */
   const chips = (sum.replies || []).length ? `<div class="ov-chips">${sum.replies.map(r => `<button onclick="ovQuick(${q}, ${jsq(r)}, this)">${esc(r)}</button>`).join("")}</div>` : "";
-  if (c === "ask" && s.permWait) return `<div class="ov-q">🔐 ${esc(s.permWait.text)}</div>${tkPermAct(s, false)}`;
+  if (c === "ask" && s.permWait) return `<div class="ov-q">${esc(s.permWait.text)}</div>${tkPermAct(s, false)}`;
   if (c === "ask" && s.limit) return `<div class="ov-q">⏳ 사용량 한도로 멈췄어요${tkLimitWhen(s) ? " · " + esc(tkLimitWhen(s)) : ""}</div><div class="tk-act"><button class="primary" onclick="wsAct(${q}, 'resume-limit', {}, this)">이어 하기</button></div>`;
   if (c === "ask") { const k = tkAskKind(s);
-    if (k === "perm") return `<div class="ov-q">🔐 ${esc(s.askText)}</div>${tkAskAct(s)}`;
+    if (k === "perm") return `<div class="ov-q">${esc(s.askText)}</div>${tkAskAct(s)}`;
     if (k === "ask") return `<div class="ov-q">${inline(s.askText || "")}</div>${chips}${reply("직접 답하기")}`;
     const sumText = sum.text ? sum.text.replace(/^요약 · /, "") : "";
-    return `<div class="ov-q">⏸ ${esc(sumText || "이 단계 결과를 확인하고 승인해 주세요")}</div>${tkAskAct(s).replace(/tkOpen\(([^)]*)\)/, "OV.open.add($1);OV.focus=true;hmTasks()")}${OV.open.has(id) ? reply("고칠 점") : ""}`; }
+    return `<div class="ov-q">${esc(sumText || "이 단계 결과를 확인하고 승인해 주세요")}</div>${tkAskAct(s).replace(/tkOpen\(([^)]*)\)/, "OV.open.add($1);OV.focus=true;hmTasks()")}${OV.open.has(id) ? reply("고칠 점") : ""}`; }
   const ans = String(sum.answer || "").trim(), long = ans.length > 400, open = OV.open.has(id), f = tkFiles(sum);
   return `${ans ? `<div class="ov-ans">${mdToHtml(long && !open ? ans.slice(0, 400) + "…" : ans)}</div>` : ""}
     <div class="ov-meta">${f.length ? `파일 ${f.length}개 변경` : "바꾼 파일 없음"}${sum.tests ? ` · 테스트 ${sum.testOk ? "통과" : "실패"}` : ""}${long ? ` · <button class="linkish" onclick="OV.open.${open ? "delete" : "add"}(${q});hmTasks()">${open ? "접기" : "전체 보기"}</button>` : ""}</div>
@@ -4374,14 +4460,17 @@ function ovProjects() {
   const t = $("homeTasks"); if (!t) return;
   const dirs = pjDirs().filter(d => !tkGeneral(d)).slice(0, 8), tasks = tkProjects();
   dirs.forEach(d => { const c = PJR[tkKey(d)]; if (!c || (!c.busy && Date.now() - c.at > 60000)) pjRoles(d).then(() => { t.dataset.k = ""; ovProjects(); }); });
-  const sig = JSON.stringify([dirs, (S && S.projectIcons) || {}, ((S && S.teams) || []).map(t => t.name), (S && S.projectRepos) || {}, tasks.map(p => [p.dir, p.tasks.map(s => tkCol(s))]), dirs.map(d => (PJR[tkKey(d)] || {}).roles)]);
+  const sig = JSON.stringify([dirs, OV.pmenu, (S && S.projectIcons) || {}, ((S && S.teams) || []).map(t => t.name), (S && S.projectRepos) || {}, tasks.map(p => [p.dir, p.tasks.map(s => tkCol(s))]), dirs.map(d => (PJR[tkKey(d)] || {}).roles)]);
   if (t.dataset.k === sig) return; t.dataset.k = sig;
   if (!dirs.length) { t.innerHTML = `<div class="ov-projs"><button class="ov-proj add" onclick="go('tasks');tkAddProj()">+ 프로젝트 추가</button></div>`; return; }
   const card = d => {
     const p = tasks.find(x => tkKey(x.dir) === tkKey(d)), ts = p ? p.tasks : [], n = k => ts.filter(s => tkCol(s) === k).length;
     const roles = (PJR[tkKey(d)] || {}).roles || [], members = [...new Set([...docMembers(d), ...roles.map(r => r.name)])];
     const roleOf = m => (roles.find(r => r.name === m) || {}).role || "", q = jsq(d), wait = n("ask") + n("review"), runN = n("run");
+    const on = OV.pmenu === tkKey(d);
     return `<div class="ov-proj" role="button" tabindex="0" title="${esc(d)}" onclick="pjPick(${q})" onkeydown="if(event.target===this&&event.key==='Enter')pjPick(${q})">
+      <button class="ov-more-b" aria-label="${esc(tkName(d))} 더 보기" aria-haspopup="menu" aria-expanded="${on}" onclick="event.stopPropagation();OV.pmenu=OV.pmenu===${jsq(tkKey(d))}?null:${jsq(tkKey(d))};ovProjRedraw()">⋯</button>
+      ${on ? `<div class="tk-menu ov-menu" role="menu" onclick="event.stopPropagation()"><button role="menuitem" onclick="OV.pmenu=null;ovProjRedraw();ovIconPick(${q}, this.closest('.ov-proj').querySelector('.ov-ic-btn'))">아이콘 바꾸기</button><button role="menuitem" class="del" onclick="pjRemove(${q})">목록에서 빼기…</button></div>` : ""}
       <button class="ov-ic-btn" title="아이콘 바꾸기" aria-label="${esc(tkName(d))} 아이콘 바꾸기" onclick="event.stopPropagation();ovIconPick(${q}, this)">${ovIcon(d)}</button>
       <div class="ov-pbody"><b class="ov-pn">${esc(tkName(d))}</b>
         <div class="ov-pst">${wait ? `<span class="st-wait">기다림 ${wait}</span>` : ""}${runN ? `<span class="st-run">진행 ${runN}</span>` : ""}${!wait && !runN ? `<span class="mut">태스크 ${ts.length}개</span>` : ""}</div></div>
@@ -4498,6 +4587,15 @@ async function aiSave(tool, btn) {
   } catch (e) { $("aiErr").textContent = e.message; } finally { btn.disabled = false; }
 }
 /* "명령 실행: cd a; cat b | head" → "cd · cat · head" (긴 명령 줄 대신 무엇을 하는지만). 명령이 아니면 앞부분 */
+/* 명령 한 줄에서 실행한 프로그램 이름만 (cd, cat, grep …) */
+function tkCmdWords(t) {
+  const m = String(t || "").match(/^명령 실행:\s*([\s\S]*)$/), words = []; if (!m) return words;
+  for (const part of m[1].replace(/"[^"]*"|'[^']*'/g, "''").split(/;|&&|\|\||\||\n/)) {
+    const w = part.trim().split(/\s+/).filter(t => !/^[A-Z_]+=/.test(t) && t !== "sudo")[0];
+    if (w) { const n = w.replace(/^.*\//, ""); if (!words.includes(n)) words.push(n); }
+  }
+  return words;
+}
 function tkCmdBrief(t) {
   const x = String(t || ""), m = x.match(/^명령 실행:\s*([\s\S]*)$/);
   if (!m) return x.length > 60 ? x.slice(0, 60) + "…" : x;
@@ -4530,7 +4628,8 @@ function tkMessages(s) {
     else if (e.kind === "error") out.push({k: "sys", e: true, text: e.text});
     else if (e.kind === "limit") out.push({k: "sys", e: true, text: e.text});
     else if (e.kind === "perm") { raw.push(e); perms[e.req] = e.text; }
-    else if (e.kind === "permdone") out.push({k: "sys", text: (e.ok ? "🔓 " : "🚫 ") + e.text, cmd: perms[e.req] || ""});
+    else if (e.kind === "permdone") { const prev = out[out.length - 1], cmd = perms[e.req] || "";   // 이어서 허용한 명령은 한 줄로 합친다
+      if (prev && prev.k === "perm" && prev.ok === !!e.ok) prev.cmds.push(cmd); else out.push({k: "perm", ok: !!e.ok, cmds: [cmd]}); }
     else if (e.kind === "approved") out.push({k: "sys", text: "승인했어요"});
     else if (e.kind === "sync") out.push({k: "sys", text: e.text});
     else if (e.kind === "step") out.push({k: "sys", text: "▶ " + e.text});
@@ -4540,20 +4639,46 @@ function tkMessages(s) {
   return {out, raw, lastAsk, lastGate};
 }
 /* AI 답은 대화처럼 본문만. 파일·테스트·작업 기록은 '터미널로 보기'와 변경 보기에서 */
+/* AI 답: 결론 문장은 그대로, 그 뒤에 오는 목록·표·코드 같은 부가 내용은 한 줄 요약 + 더보기로 접는다 */
+function tkAnsHtml(ans) {
+  const lines = String(ans).split(/\r?\n/), blocks = [];
+  const kind = l => /^```/.test(l) ? "code" : /^\s*\|.*\|\s*$/.test(l) ? "table" : /^\s*(?:[-*]|\d+\.)\s+/.test(l) ? "list" : "p";
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i], k = kind(l), last = blocks[blocks.length - 1];
+    if (k === "code") { const buf = [l]; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); if (i < lines.length) buf.push(lines[i]); blocks.push({k, lines: buf}); continue; }
+    if (k === "p" && last && last.k === "list" && /^\s{2,}\S/.test(l)) { last.lines.push(l); continue; }   // 목록 항목의 이어지는 줄
+    if (last && last.k === k && k !== "p") last.lines.push(l); else blocks.push({k, lines: [l]});
+  }
+  const key = l => { const x = l.replace(/^\s*(?:[-*]|\d+\.)\s+/, ""), c = x.match(/^`([^`]+)`/) || x.match(/^\*\*([^*]+)\*\*/); return (c ? c[1] : x.split(/[:：—–-]\s|[,.]/)[0]).replace(/[`*]/g, "").trim().slice(0, 28); };
+  const sum = b => b.k === "list" ? (() => { const items = b.lines.filter(l => kind(l) === "list").map(key).filter(Boolean); return items.slice(0, 3).join(" · ") + (items.length > 3 ? ` 외 ${items.length - 3}개` : ""); })()
+    : b.k === "table" ? `표 ${Math.max(0, b.lines.filter(l => !/^\s*\|[\s:|-]+\|\s*$/.test(l)).length - 1)}줄` : `코드 ${Math.max(0, b.lines.length - 2)}줄`;
+  let seenText = false;
+  return blocks.map(b => {
+    const md = mdToHtml(b.lines.join("\n"));
+    if (b.k === "p") { if (b.lines.some(l => l.trim())) seenText = true; return md; }
+    return seenText ? `<details class="tk-ans-more"><summary><span class="s">${esc(sum(b))}</span><span class="m">더보기</span></summary>${md}</details>` : md;
+  }).join("");
+}
+/* 대화 시간: 오늘이면 14:02, 아니면 1/2 14:02 */
+function tkTime(at) {
+  if (!at) return ""; const d = new Date(typeof at === "number" ? at : String(at).replace(" ", "T")); if (isNaN(d)) return "";
+  const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`, n = new Date();
+  return d.toDateString() === n.toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+}
 function tkAiCard(c, m) {
-  return `<div class="tk-msg">${tkAi(c)}<div title="${esc(m.sum.at || "")}">
-    <div class="tx tk-md">${m.ans ? mdToHtml(m.ans) : `<span style="color:var(--mut)">(답이 비어 있어요)</span>`}</div></div></div>`;
+  return `<div class="tk-msg">${tkAi(c)}<div title="${esc(m.sum.at || "")}"><div class="who"><b>${esc(wsAgent(c))}</b>${tkTime(m.sum.at) ? " · " + esc(tkTime(m.sum.at)) : ""}</div>
+    <div class="tx tk-md">${m.ans ? tkAnsHtml(m.ans) : `<span style="color:var(--mut)">(답이 비어 있어요)</span>`}</div></div></div>`;
 }
 function tkThread(s) {
   const c = s.config, col = tkCol(s), q = jsq(c.id), arch = !!s.archivedAt;
   const rm = s.remote || {}, headSig = [c.id, c.task, s.status, col, s.wtBranch, s.archivedAt, rm.busy, rm.device, rm.from].join("|");
   if (!TK.titleEdit && $("tkHead").dataset.k !== headSig) { $("tkHead").dataset.k = headSig;
-    $("tkHead").innerHTML = `<button class="back" onclick="tkClose()">← ${TK.arch ? "보관함" : TK.proj ? esc(tkName(TK.proj)) : "All Tasks"}</button>
-      <div style="display:flex;align-items:center;gap:8px"><h2 id="tkTitle" class="tk-title" role="button" tabindex="0" title="눌러서 제목 고치기${c.titleAuto ? " · AI가 첫 답에서 제목을 정해요" : ""}" onclick="tkTitleEdit()" onkeydown="if(event.key==='Enter')tkTitleEdit()">${esc(c.task)}</h2>${arch ? `<span class="tk-pill">보관됨</span>` : `<span class="tk-pill ${col}">${TK_LABEL[col]}</span><button class="icon-btn" aria-label="설정" title="설정 (도구·권한·작업 방식)" onclick="wsOpen(${q})">⚙</button><button class="icon-btn" aria-label="미리보기" title="미리보기: 오른쪽에 개발 서버 화면을 띄워요 (.claude/launch.json)" onclick="TK.pv ? tkPvClose() : tkPvOpen(${q})">🖼</button>${s.status === "running" ? "" : `<button class="icon-btn" aria-label="보관" title="보관: 보드에서 숨기고 기록은 남겨요. 보관함에서 꺼낼 수 있어요" onclick="tkArchive(${q}, this)">📦</button><button class="icon-btn" aria-label="삭제" title="삭제: 대화 기록까지 지워요 (되돌릴 수 없어요)" onclick="tkPurge(${q}, this)">🗑</button>`}`}</div>
-      <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><span class="tk-chip" title="${esc(c.workingDirectory)}">${ovIcon(c.workingDirectory, "xs")}${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}${rm.busy ? `<span class="tk-chip" title="다른 PC가 마지막으로 올린 상태예요">💻 ${esc(rm.device)}에서 실행 중</span>` : rm.from ? `<span class="tk-chip" title="다른 PC에서 만든 태스크예요">💻 ${esc(rm.from)}에서 만듦</span>` : ""}</div>`; }
+    $("tkHead").innerHTML = `<div class="tk-top"><button class="back" onclick="tkClose()">← ${TK.arch ? "보관함" : TK.proj ? esc(tkName(TK.proj)) : "All Tasks"}</button><span style="flex:1"></span>${arch ? "" : `<button class="ghost tk-hb" title="보드에서 숨기고 기록은 남겨요" onclick="ovDo(${q}, 'archive', this)">보관</button><button class="ghost tk-hb del" title="대화 기록까지 지워요" onclick="ovDo(${q}, 'delete', this)">삭제</button>`}</div>
+      <div style="display:flex;align-items:center;gap:10px"><h2 id="tkTitle" class="tk-title" role="button" tabindex="0" title="눌러서 제목 고치기${c.titleAuto ? " · AI가 첫 답에서 제목을 정해요" : ""}" onclick="tkTitleEdit()" onkeydown="if(event.key==='Enter')tkTitleEdit()">${esc(c.task)}</h2>${arch ? `<span class="tk-pill">보관됨</span>` : `<span class="tk-pill ${col}">${TK_LABEL[col]}</span>`}</div>
+      <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><button class="tk-chip pv-chip" title="개발 서버 화면을 옆에 띄워요 (.claude/launch.json)" onclick="TK.pv ? tkPvClose() : tkPvOpen(${q})">미리보기</button><span class="tk-chip" title="${esc(c.workingDirectory)}">${ovIcon(c.workingDirectory, "xs")}${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}${rm.busy ? `<span class="tk-chip" title="다른 PC가 마지막으로 올린 상태예요">💻 ${esc(rm.device)}에서 실행 중</span>` : rm.from ? `<span class="tk-chip" title="다른 PC에서 만든 태스크예요">💻 ${esc(rm.from)}에서 만듦</span>` : ""}</div>`; }
   const log = WS.logs[c.id] || [], bodySig = [c.id, s.status, log.length, s.reviewed, s.askText, s.archivedAt, s.runStart ? Math.floor((Date.now() - s.runStart) / 60000) : ""].join("|");
   const inp = $("tkInput"), running = s.status === "running";
-  inp.disabled = running || arch; $("tkSendBtn").disabled = running || arch; modelFill($("tkModel"), c); permFill($("tkPerm"), c); $("tkPerm").disabled = arch;
+  inp.disabled = running || arch; modelFill($("tkModel"), c); permFill($("tkPerm"), c); $("tkPerm").disabled = arch; $("tkPermBtn").disabled = arch;
   inp.placeholder = arch ? "보관한 태스크예요 · 꺼내면 이어서 적을 수 있어요" : running ? "AI가 일하는 중이에요 · 끝나면 이어서 적을 수 있어요" : col === "ask" ? "AI의 질문에 답하거나 고칠 점을 적어요 (Enter)" : col === "review" || col === "done" ? "고칠 점이나 다음 할 일을 적으면 이 태스크에서 이어서 해요 (Enter)" : "지시 남기기 (Enter)";
   // AI가 한 번 일을 마칠 때마다 미리보기를 다시 불러온다. 닫혀 있었으면 설정이 있을 때만 연다 (사람이 ✕로 닫은 태스크는 두고)
   const nSum = tkSumCount(c.id);
@@ -4564,31 +4689,35 @@ function tkThread(s) {
   const body = $("tkBody"), atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
   const {out, raw, lastAsk, lastGate} = tkMessages(s);
   const askBox = text => s.askPerm
-    ? `<div class="tk-box ask"><div>🔐 ${esc(text)}</div><button onclick="wsAct(${q}, 'deny', {}, this)">아니오</button><button class="primary" onclick="wsAct(${q}, 'allow-all', {}, this)">예</button></div>`
-    : `<div class="tk-box ask"><div>🙋 <b>AI가 물어봐요</b>\n${esc(text)}</div><button onclick="$('tkInput').focus()">답글로 답하기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">그대로 진행</button></div>`;
-  const gateBox = () => `<div class="tk-box ask"><div>⏸ <b>확인 후 승인해 주세요</b>${s.done < s.total ? `\n승인하면 다음 단계를 시작해요` : `\n마지막 단계예요`}</div><button onclick="$('tkInput').focus()">고칠 점 적기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">승인</button></div>`;
+    ? `<div class="tk-box ask"><div>${esc(text)}</div><button onclick="wsAct(${q}, 'deny', {}, this)">아니오</button><button class="primary" onclick="wsAct(${q}, 'allow-all', {}, this)">예</button></div>`
+    : `<div class="tk-box ask"><div><b>AI가 물어봐요</b>\n${esc(text)}</div><button onclick="$('tkInput').focus()">답글로 답하기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">그대로 진행</button></div>`;
+  const gateBox = () => `<div class="tk-box ask"><div><b>확인 후 승인해 주세요</b>${s.done < s.total ? `\n승인하면 다음 단계를 시작해요` : `\n마지막 단계예요`}</div><button onclick="$('tkInput').focus()">고칠 점 적기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">승인</button></div>`;
   const waiting = s.status === "waiting" && !arch;   // 보관한 태스크는 승인·답 버튼 없이 읽기만
   let html = out.map((m, i) => {
     if (m.k === "me") { const a = tkAttSplit(m.text);
-      return `<div class="tk-msg mine"><div title="${esc(m.at || "")}"><div class="tx">${tkMeText(a.text)}</div>${a.n ? `<span class="att">🖼 이미지 ${a.n}장</span>` : ""}</div>${tkMe()}</div>`; }
+      return `<div class="tk-msg mine"><div title="${esc(m.at || "")}"><div class="who">${tkTime(m.at) ? esc(tkTime(m.at)) : ""}</div><div class="tx">${tkMeText(a.text)}</div>${a.n ? `<span class="att">이미지 ${a.n}장</span>` : ""}</div>${tkMe()}</div>`; }
     if (m.k === "ai") return tkAiCard(c, m);
-    if (m.k === "ask") return i === lastAsk && waiting ? askBox(m.text) : `<div class="tk-sys">🙋 AI가 물었어요: ${esc(m.text)}</div>`;
+    if (m.k === "ask") return i === lastAsk && waiting ? askBox(m.text) : `<div class="tk-sys">AI가 물었어요: ${esc(m.text)}</div>`;
     if (m.k === "gate") return i === lastGate && waiting && !s.askText ? gateBox() : "";
-    if (m.cmd) return `<details class="tk-sys tk-perm"><summary>${esc(m.text)} · ${esc(tkCmdBrief(m.cmd))}</summary><code>${esc(String(m.cmd).replace(/^명령 실행: /, ""))}</code></details>`;
+    if (m.k === "perm") { const w = [...new Set(m.cmds.flatMap(tkCmdWords))], brief = w.length > 6 ? w.slice(0, 6).join(", ") + ` 외 ${w.length - 6}개` : w.join(", ") || "명령";
+      return `<details class="tk-sys tk-perm"><summary>${m.ok ? "허용한 명령" : "거절한 명령"} · ${esc(brief)}</summary>${m.cmds.map(c => `<code>${esc(String(c).replace(/^명령 실행: /, ""))}</code>`).join("")}</details>`; }
     return `<div class="tk-sys ${m.e ? "e" : ""}">${esc(m.text)}</div>`;
   }).join("");
   if (waiting && s.askText && lastAsk < 0) html += askBox(s.askText);
   if (running && s.permWait && !arch) { const p = s.permWait;
-    html += `<div class="tk-box perm"><div>🔐 <b>${esc(wsAgent(c))}가 허용을 기다려요</b>${p.why ? " · " + esc(p.why) : ""}<code>${esc(p.text)}</code></div>${tkPermAct(s)}</div>`; }
-  if (!running && s.limit && !arch) html += `<div class="tk-box limit"><div>⏳ <b>AI 사용량 한도에 걸려 멈췄어요</b>${tkLimitWhen(s) ? " · " + esc(tkLimitWhen(s)) : ""}\n${s.retryAt ? "그때 멈춘 곳부터 같은 대화로 이어 가요. 지금 하려면 [이어 하기]를 눌러 주세요." : "한도가 풀리면 [이어 하기]를 눌러 주세요. 멈춘 곳부터 같은 대화로 이어 가요."}</div><button onclick="tkOtherModel(${q})" title="같은 대화는 한도에 묶여 있어서, 앞 대화를 요약해 다른 모델의 새 대화로 넘겨요">다른 모델로 이어 하기</button><button class="primary" onclick="wsAct(${q}, 'resume-limit', {}, this)">이어 하기</button></div>`;
+    html += `<div class="tk-box perm"><div><b>${esc(wsAgent(c))}가 허용을 기다려요</b>${p.why ? " · " + esc(p.why) : ""}<code>${esc(p.text)}</code></div>${tkPermAct(s)}</div>`; }
+  if (!running && s.limit && !arch) html += `<div class="tk-box limit"><div><b>AI 사용량 한도에 걸려 멈췄어요</b>${tkLimitWhen(s) ? " · " + esc(tkLimitWhen(s)) : ""}\n${s.retryAt ? "그때 멈춘 곳부터 같은 대화로 이어 가요. 지금 하려면 [이어 하기]를 눌러 주세요." : "한도가 풀리면 [이어 하기]를 눌러 주세요. 멈춘 곳부터 같은 대화로 이어 가요."}</div><button onclick="tkOtherModel(${q})" title="같은 대화는 한도에 묶여 있어서, 앞 대화를 요약해 다른 모델의 새 대화로 넘겨요">다른 모델로 이어 하기</button><button class="primary" onclick="wsAct(${q}, 'resume-limit', {}, this)">이어 하기</button></div>`;
   if (running && !s.permWait) { const now = [...raw].reverse().find(x => x.kind === "tool" || x.kind === "text");
     html += `<div class="tk-box live"><div><span class="dot"></span><b>작업 중</b> · ${esc(s.current || "")}${s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : ""}${now ? "\n" + esc(String(now.text).split("\n")[0].slice(0, 120)) : ""}</div><button onclick="wsAct(${q}, 'stop', {}, this)">중단</button></div>`; }
-  if (arch) html += `<div class="tk-box end"><div>📦 <b>보관한 태스크</b> · ${esc(String(s.archivedAt).slice(0, 10))}\n꺼내면 보드로 돌아가고 같은 대화로 이어서 할 수 있어요.</div><button onclick="tkPurge(${q}, this)">완전히 지우기</button><button class="primary" onclick="tkUnarchive(${q}, this)">꺼내기</button></div>`;
+  if (arch) html += `<div class="tk-box end"><div><b>보관한 태스크</b> · ${esc(String(s.archivedAt).slice(0, 10))}\n꺼내면 보드로 돌아가고 같은 대화로 이어서 할 수 있어요.</div><button onclick="tkPurge(${q}, this)">완전히 지우기</button><button class="primary" onclick="tkUnarchive(${q}, this)">꺼내기</button></div>`;
   else if (col === "todo") html += s.status === "failed"
-    ? `<div class="tk-box fail"><div>⚠ <b>끝나지 않았어요.</b> 다시 시작하거나 아래에 고칠 점을 적어 주세요.</div><button class="primary" onclick="tkStart(${q}, this)">▶ 다시 시작</button></div>`
+    ? `<div class="tk-box fail"><div><b>끝나지 않았어요.</b> 다시 시작하거나 아래에 고칠 점을 적어 주세요.</div><button class="primary" onclick="tkStart(${q}, this)">▶ 다시 시작</button></div>`
     : `<div class="tk-box idle"><div>${s.status === "stopped" ? "■ 중단됨" : "시작 전"}</div><button class="primary" onclick="tkStart(${q}, this)">▶ 시작</button></div>`;
-  else if (col === "review") html += `<div class="tk-box end"><div>✓ <b>끝났어요 · 결과를 확인해 주세요</b></div>${s.worktree ? `<button onclick="wsOpen(${q}, 'changes')">변경 보기·병합</button>` : ""}<button class="primary" onclick="wsAct(${q}, 'reviewed', {}, this)">확인 완료</button></div>`;
-  else if (col === "done") html += `<div class="tk-box end"><div>✓ <b>완료</b></div>${s.worktree && !s.mergedAt ? `<button onclick="wsOpen(${q}, 'changes')">변경 보기·병합</button>` : ""}</div>`;
+  else if (col === "review") {   // 답을 열어 읽었으면 확인한 것으로 본다 (따로 '확인 완료'를 누르지 않음)
+    if (s.worktree) html += `<div class="tk-box end"><div>이 태스크 전용 브랜치에서 작업했어요</div><button onclick="wsOpen(${q}, 'changes')">변경 보기·병합</button></div>`;
+    if (!rm.busy && TK.seenId !== c.id) { TK.seenId = c.id; setTimeout(() => wsAct(c.id, "reviewed", {quiet: "1"}), 1500); }
+  }
+  else if (col === "done" && s.worktree && !s.mergedAt) html += `<div class="tk-box end"><div>이 태스크 전용 브랜치에서 작업했어요</div><button onclick="wsOpen(${q}, 'changes')">변경 보기·병합</button></div>`;
   body.innerHTML = html || `<div class="empty">아직 기록이 없어요</div>`;
   if (atEnd || !body.dataset.id || body.dataset.id !== c.id) body.scrollTop = body.scrollHeight; body.dataset.id = c.id;
 }
@@ -4928,13 +5057,15 @@ async function tkPvOpen(id, auto) {
   clearTimeout(TK.pvT);
   if (r.server && r.server.state === "starting") TK.pvT = setTimeout(() => { if (TK.pv && TK.pv.id === id) tkPvOpen(id); }, 1000);
 }
+function tkPvMax(on) { TK.pvMax = on === undefined ? !TK.pvMax : on; tkPvRender(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && TK.pvMax) tkPvMax(false); });
 function tkPvRender() {
-  const p = $("tkPv"), v = TK.pv; $("p-tasks").classList.toggle("pv", !!v); p.hidden = !v;
+  const p = $("tkPv"), v = TK.pv; $("p-tasks").classList.toggle("pv", !!v); $("p-tasks").classList.toggle("pv-max", !!v && !!TK.pvMax); p.hidden = !v;
   if (!v) { p.innerHTML = ""; return; }
   const r = v.r, sv = r.server, confs = r.configs || [], q = jsq(v.id), s = wsFind(v.id), busy = s && s.status === "running";
   const head = `<div class="tk-pv-h"><b>미리보기</b>${confs.length > 1 ? `<select aria-label="미리보기 설정" onchange="TK.pv.sel=this.value">${confs.map(c => `<option ${c.name === (v.sel || (sv && sv.name)) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : ""}<span class="u">${sv ? esc(sv.url) : ""}</span>
       ${sv && sv.state === "ready" ? `<button class="icon-btn" title="다시 불러오기" aria-label="다시 불러오기" onclick="TK.pv.ver++;tkPvRender()">↻</button><a class="icon-btn" href="${esc(sv.url)}" target="_blank" rel="noopener noreferrer" title="새 창으로 열기" aria-label="새 창으로 열기">↗</a>` : ""}
-      ${sv ? `<button class="icon-btn" title="서버 끄기" aria-label="서버 끄기" onclick="tkPvAct('preview-stop', this)">■</button>` : ""}<button class="icon-btn" title="닫기" aria-label="미리보기 닫기" onclick="tkPvClose()">✕</button></div>`;
+      ${sv ? `<button class="icon-btn" title="서버 끄기" aria-label="서버 끄기" onclick="tkPvAct('preview-stop', this)">■</button>` : ""}<button class="icon-btn" title="${TK.pvMax ? "나란히 보기" : "크게 보기"}" aria-label="${TK.pvMax ? "나란히 보기" : "크게 보기"}" onclick="tkPvMax()">${TK.pvMax ? "⤡" : "⤢"}</button><button class="icon-btn" title="닫기" aria-label="미리보기 닫기" onclick="tkPvClose()">✕</button></div>`;
   const logs = sv && sv.log && sv.log.length ? `<pre>${esc(sv.log.join("\n"))}</pre>` : "";
   let body;
   if (r.code !== 0) body = `<div class="empty">${esc(r.output || "미리보기를 불러오지 못했어요")}</div>`;

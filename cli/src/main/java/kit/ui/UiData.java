@@ -44,6 +44,7 @@ public final class UiData {
         m.put("icon", profile != null ? profile.icon : "");
         m.put("profileSet", profile != null);
         m.put("uiPrefs", UiPrefs.read(env));
+        m.put("agentPerms", AgentPerms.read(env.kitDir()));
         m.put("taskCount", new WorkspaceStore(env.kitDir().resolve("workspace")).ids().size());   // 첫 화면 판단: 태스크가 있으면 이미 쓰던 사람
         m.put("agentNames", AgentNames.read(env));   // 처음 화면에 들어오면 이름·사진을 정하게 한다
         m.put("installed", lock != null);

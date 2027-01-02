@@ -22,7 +22,7 @@ final class UiPrefs {
     private UiPrefs() {
     }
 
-    static final Set<String> KEYS = new HashSet<String>(Arrays.asList("kitOnboard", "tkProjs", "kitCtx", "tkProj", "monDir", "chatDir"));
+    static final Set<String> KEYS = new HashSet<String>(Arrays.asList("kitOnboard", "tkProjs", "kitCtx", "tkProj", "monDir", "chatDir", "tkHidden"));
     static final int MAX = 20000;
 
     static Path file(KitEnv env) {

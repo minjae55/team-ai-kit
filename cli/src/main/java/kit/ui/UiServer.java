@@ -262,6 +262,18 @@ public final class UiServer {
                 t.start();
                 return;
             }
+            if ("/api/agent-perm".equals(path)) {   // 도구마다 새 태스크 기본 권한
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                try {
+                    AgentPerms.save(env.kitDir(), form.get("agent"), form.get("mode"));
+                    res.put("code", 0);
+                } catch (IllegalArgumentException e) {
+                    res.put("code", 1);
+                    res.put("output", e.getMessage());
+                }
+                json(ex, 200, res);
+                return;
+            }
             if ("/api/ui-prefs".equals(path)) {   // 포트가 바뀌어도 이어지게 화면 설정 몇 가지를 ~/.kit 에도 둔다
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 try {
@@ -1345,7 +1357,7 @@ public final class UiServer {
                     res.putAll(taskSync(w, form.get("dir"), "1".equals(form.get("on")), "1".equals(form.get("confirm"))));
                     break;
                 case "reviewed":
-                    res.put("session", w.reviewed(id));
+                    res.put("session", w.reviewed(id, "1".equals(form.get("quiet"))));
                     break;
                 case "save":
                     res.put("session", w.save(id, WorkspaceStore.JSON.readValue(String.valueOf(form.get("config")), WorkspaceRunner.Config.class)));

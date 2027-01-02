@@ -65,9 +65,9 @@ function fixture(promPort) {
   // 키트 버튼이 만든 스킬 지시 + 항상 허용한 명령 (경로 끝 / 가 달라도 아이콘이 보여야 한다)
   const goal = "observability-setup 스킬로 이 프로젝트에 지표 수집·모니터링 환경을 붙여줘. 이미 쓰는 도구가 있으면 연결만 해줘.";
   task("ws-uc-obs", "모니터링 환경 만들기", pcshop + "/", { reviewed: false,
-    summary: { text: "요약", answer: "설정 파일을 만들었어요.", replies: ["지표 연결해줘", "커밋 메시지 써줘"] },
-    events: [{ kind: "me", text: goal }, { kind: "perm", req: "r1", text: "명령 실행: cd /x; cat build.gradle | head; grep -rn \"a|b\" ." }, { kind: "permdone", req: "r1", ok: true, text: "항상 허용했어요" },
-      { kind: "summary", answer: "설정 파일을 만들었어요.", replies: ["지표 연결해줘", "커밋 메시지 써줘"] }] });
+    summary: { text: "요약", answer: "**설정 파일을 만들었어요.** 컨테이너는 아직 켜지 않았어요.\n\n- `build.gradle`: Actuator 추가\n- `application.yml`: 지표 노출\n- `monitoring/compose.yml`: Prometheus·Grafana\n\n모니터링 탭에서 켜면 돼요.", replies: ["지표 연결해줘", "커밋 메시지 써줘"] },
+    events: [{ kind: "me", text: goal }, { kind: "perm", req: "r1", text: "명령 실행: cd /x; cat build.gradle | head; grep -rn \"a|b\" ." }, { kind: "permdone", req: "r1", ok: true, text: "항상 허용했어요" }, { kind: "perm", req: "r2", text: "명령 실행: head -5 a.txt" }, { kind: "permdone", req: "r2", ok: true, text: "항상 허용했어요" },
+      { kind: "summary", answer: "**설정 파일을 만들었어요.** 컨테이너는 아직 켜지 않았어요.\n\n- `build.gradle`: Actuator 추가\n- `application.yml`: 지표 노출\n- `monitoring/compose.yml`: Prometheus·Grafana\n\n모니터링 탭에서 켜면 돼요.", replies: ["지표 연결해줘", "커밋 메시지 써줘"] }] });
   // 다른 PC에서 실행 중
   task("ws-uc-run", "대시보드 지표 정리", shop, { summary: { text: "다른 PC에서 한 작업", remote: true }, remoteDevice: "노트북B", remoteDeviceId: "pc-b", remoteStatus: "running", remoteAt: Date.now() + 86400000 });
   return { shop, pcshop };
@@ -148,9 +148,25 @@ async function main() {
     ["감지한 느린 쿼리가 사람이 읽는 제목과 분석 한 줄로 보인다", `return [...document.querySelectorAll("#alertsWrap .wg-found .tt")].some(e => e.textContent.includes("상품 검색 쿼리"));`],
     ["All Tasks 카드에서 예상 답 버튼으로 바로 답한다", `go("tasks"); await new Promise(r => setTimeout(r, 800)); return document.querySelectorAll(".tk-inline .ov-chips button").length >= 2;`],
     ["보드 카드에 프로젝트 아이콘이 보인다", `return !!document.querySelector(".tk-card .who .pj-ic");`],
-    ["대화: 스킬 지시는 접히고 허용 명령은 한 줄 요약", `tkOpen("ws-uc-obs"); await new Promise(r => setTimeout(r, 1500)); const s = document.querySelector(".tk-perm summary"); return !!document.querySelector(".tk-msg.mine .tk-skill") && !!document.querySelector(".tk-msg.mine .tk-fold") && !!s && /cd · cat · head · grep/.test(s.textContent);`],
+    ["대화: 스킬 지시는 접히고 허용 명령은 아이콘 없이 한 줄 요약", `tkOpen("ws-uc-obs"); await new Promise(r => setTimeout(r, 1500)); const s = document.querySelectorAll(".tk-perm summary"); return !!document.querySelector(".tk-msg.mine .tk-skill") && !!document.querySelector(".tk-msg.mine .tk-fold") && s.length === 1 && /^허용한 명령 · cd, cat, head, grep$/.test(s[0].textContent);`],
+    ["AI 답의 목록은 한 줄 요약 + 더보기로 접히고, 결론 문장은 그대로", `const d = document.querySelector(".tk-msg:not(.mine) .tk-ans-more"); return !!d && !d.open && /build\.gradle · application\.yml/.test(d.querySelector("summary").textContent) && /설정 파일을 만들었어요/.test(document.querySelector(".tk-msg:not(.mine) .tk-md").textContent);`],
+    ["태스크 화면에 장식 아이콘(🔐🔓🙋⏸▣)이 없다", `return !/[🔐🔓🚫🙋⏸▣]/u.test($("tkThread").textContent);`],
+    ["태스크 머리 오른쪽에는 보관·삭제만 있다", `const b = [...document.querySelectorAll("#tkHead .tk-top button:not(.back)")].map(x => x.textContent.trim()); return JSON.stringify(b) === JSON.stringify(["보관", "삭제"]);`],
+    ["대화: 내 말은 오른쪽에 내 아이콘·시간, AI 답은 이름·시간", `const me = document.querySelector(".tk-msg.mine"), ai = document.querySelector(".tk-msg:not(.mine) .who b"); return !!me && !!me.querySelector(".av") && !!me.querySelector(".who") && !!ai;`],
+    ["입력칸에 보내기 버튼이 없고, 모델·권한은 글자 한 줄 버튼 하나 → 한 메뉴에서 고른다", `if ([...document.querySelectorAll(".tk-cmp button")].some(b => b.textContent.trim() === "보내기")) return false; if (document.querySelectorAll(".tk-cmp .tk-bar button").length !== 1 || !/ · 편집·테스트 허용/.test($("tkPermBtn").textContent)) return false; pmToggle(true); const m = $("tkPermMenu"), hd = [...m.querySelectorAll(".hd")].map(x => x.textContent); const ok = !m.hidden && hd.join() === "모델,권한" && m.querySelectorAll(".it small").length === 4 && m.querySelectorAll(".it.on").length === 2; pmToggle(false); return ok;`],
+    ["미리보기는 나란히 보다가 크게 보기(대화 숨김)로 바꿀 수 있다", `TK.pv = {id: "ws-uc-obs", r: {code: 0, configs: []}, ver: 0}; tkPvRender(); const side = !$("tkPv").hidden && getComputedStyle($("tkThread")).display !== "none"; tkPvMax(true); const max = getComputedStyle($("tkThread")).display === "none"; tkPvMax(false); const back = getComputedStyle($("tkThread")).display !== "none"; tkPvClose(); return side && max && back;`],
+    ["답이 온 태스크에 '확인 완료' 배너가 없고, 열어 읽으면 검토 필요에서 빠진다", `if (/확인 완료|결과를 확인해 주세요/.test($("tkBody").textContent)) return false; await new Promise(r => setTimeout(r, 2500)); const s = wsFind("ws-uc-obs"); return !!s && s.reviewed === true && !/결과를 확인했어요/.test($("tkBody").textContent);`],
+    ["설정에서 AI 도구마다 새 태스크 기본 권한을 정하고 저장된다", `go("settings"); await new Promise(r => setTimeout(r, 500)); const rows = document.querySelectorAll("#agentPerms .ap-row"); if (rows.length !== 3) return false;
+      const b = [...rows[1].querySelectorAll(".seg button")].find(x => x.textContent === "편집 허용"); b.click(); await new Promise(r => setTimeout(r, 800)); await load(); go("home"); return S.agentPerms.codex === "edit" && S.agentPerms.claude === "test";`],
     ["확인 창이 브라우저 기본 창이 아니라 화면 안에 뜬다", `const p = kitConfirm("점검할까요?"); const box = document.querySelector(".kc-back"); if (box) box.querySelector('button[data-v="0"]').click(); return !!box && (await p) === false && !window.__nativeConfirm;`],
     ["왼쪽 메뉴에 'Shared Skills' 대신 Skills", `return !document.body.innerHTML.includes("Shared Skills");`],
+    ["Overview 프로젝트 카드 ⋯ → 목록에서 빼기: 카드·모니터링 탭에서 빠지고 태스크는 보관, 다시 열어도 유지", `go("home"); await new Promise(r => setTimeout(r, 800));
+      const d = S.slowWatch.map(w => w.dir).find(x => /uicheck-pcshop/.test(x)) || pjDirs().find(x => /uicheck-pcshop/.test(x));
+      const p = pjRemove(d); await new Promise(r => setTimeout(r, 300)); const box = document.querySelector(".kc-back"); if (!box) return false;
+      box.querySelector('button[data-v="1"]').click(); await p; await new Promise(r => setTimeout(r, 1200)); $("homeTasks").dataset.k = ""; hmTasks();
+      const cards = [...document.querySelectorAll("#homeTasks .ov-proj")].map(e => e.textContent), tabs = [...document.querySelectorAll("#alertsWrap .mon-tabs button")].map(e => e.textContent);
+      await load(); return !cards.some(t => t.includes("pcshop")) && cards.length === 1 && !tabs.some(t => t.includes("pcshop")) && !WS.list.some(s => /pcshop/.test(s.config.workingDirectory)) && /pcshop/.test(S.uiPrefs.tkHidden || "");`],
+    ["프로젝트 카드에 ⋯ 메뉴(아이콘 바꾸기·목록에서 빼기)가 있다", `const d = pjDirs()[0]; OV.pmenu = tkKey(d); ovProjRedraw(); const m = document.querySelector("#homeTasks .ov-menu"); const ok = !!m && /목록에서 빼기/.test(m.textContent); OV.pmenu = null; ovProjRedraw(); return ok;`],
     ["화면 오류가 없다", `return !window.__uiErr;`],
   ];
   await page.eval(`window.__uiErr = null; window.addEventListener("error", e => { window.__uiErr = e.message; }); return true;`);

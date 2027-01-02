@@ -180,6 +180,8 @@ public final class WorkspaceRunner {
     /** 프로젝트를 고르지 않은 태스크가 일하는 폴더 (~/.kit/general) */
     Path generalDir;
 
+    private Path kitDir;   // 도구별 기본 권한(agent-perms.json). 시험용 생성자에서는 null → 기본값
+
     public WorkspaceRunner(KitEnv env) {
         this(new WorkspaceStore(env.kitDir().resolve("workspace")), chatAgent(env));
         attachDir = env.kitDir().resolve("attachments");
@@ -190,6 +192,7 @@ public final class WorkspaceRunner {
             }
         }
         generalDir = env.kitDir().resolve("general");
+        kitDir = env.kitDir();
         sync = TaskSync.forEnv(env);
         sync.start(this::syncPull);
         Thread t = new Thread(() -> {
@@ -941,8 +944,11 @@ public final class WorkspaceRunner {
     static final String REPLY_RULE = "고를 만한 답이 있으면 질문 뒤에 ` | `로 2~3개 붙이세요(예: `KIT-ASK: 재고 복구를 언제 할까요? | 결제 실패 즉시 | 5분마다 배치로`). "
             + "멈추지 않고 끝냈으면 마지막 줄에 사람이 이어서 시킬 만한 짧은 말 2~3개를 `KIT-NEXT: 테스트도 추가해줘 | 커밋 메시지 써줘`처럼 쓰세요(없으면 생략).";
 
+    /** 화면이 답을 문서처럼 보여 주므로, 훑어 읽기 좋게 쓰게 한다 */
+    static final String FORMAT_RULE = "답은 결론을 한두 문장으로 먼저 쓰고, 핵심 결론·숫자·파일 이름은 **굵게**, 나머지는 짧은 목록으로 쓰세요.";
+
     static final String ASK_RULE = "[팀 AI 키트] 끝까지 스스로 진행하세요. 사람이 정해야만 하는 것(되돌리기 어려운 변경, 요구가 모호한 선택)이 있을 때만 멈추고, "
-            + "답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요. " + REPLY_RULE + " "
+            + "답의 마지막 줄에 `KIT-ASK: 질문 한 문장`을 쓰세요. " + REPLY_RULE + " " + FORMAT_RULE + " "
             + NEED_RULE;
 
     /** Claude는 허용 목록 밖의 도구를 쓰면 화면이 그 자리에서 사람에게 묻는다 */
@@ -967,7 +973,7 @@ public final class WorkspaceRunner {
         c.goal = g;
         c.agent = agentName == null || agentName.isEmpty() ? "claude" : agentName;
         c.workingDirectory = ((Config) v.get("config")).workingDirectory;
-        c.permission = "test";
+        c.permission = AgentPerms.of(kitDir, c.agent);
         c.approvalMode = "none";
         try {
             save(id, c);
@@ -1070,10 +1076,20 @@ public final class WorkspaceRunner {
 
     /** 사람이 결과를 확인했다 (화면의 "확인 완료") */
     public Map<String, Object> reviewed(String id) {
+        return reviewed(id, false);
+    }
+
+    /** quiet: 태스크를 열어 답을 읽은 것으로 확인 (대화에 줄을 남기지 않는다) */
+    public Map<String, Object> reviewed(String id, boolean quiet) {
         Session s = get(id);
         synchronized (s) {
+            if (quiet && s.state.reviewed) {
+                return view(s);
+            }
             s.state.reviewed = true;
-            log(s, "info", "결과를 확인했어요.");
+            if (!quiet) {
+                log(s, "info", "결과를 확인했어요.");
+            }
             persist(s);
             return view(s);
         }
@@ -2387,7 +2403,7 @@ public final class WorkspaceRunner {
         in.branch = issueBranch(i.number, i.title);
         in.issueNumber = i.number;
         in.issueUrl = i.url;
-        in.permission = "test";   // 세션 전용 worktree라 원래 폴더는 안전하다. 승인 없이 고치는 실행은 시작할 때 한 번 확인한다
+        in.permission = AgentPerms.of(kitDir, in.agent);   // 세션 전용 worktree라 원래 폴더는 안전하다. 승인 없이 고치는 실행은 시작할 때 한 번 확인한다
         in.approvalMode = "none";
         for (String t : ISSUE_STEPS) {
             Step st = new Step();
@@ -2899,7 +2915,7 @@ public final class WorkspaceRunner {
             c.model = r.model == null ? "" : r.model;
             Path wd = r.sub == null || r.sub.isEmpty() || r.sub.contains("..") ? repo : repo.resolve(r.sub);
             c.workingDirectory = (Files.isDirectory(wd) ? wd : repo).toString();
-            c.permission = "test";
+            c.permission = AgentPerms.of(kitDir, c.agent);
             c.approvalMode = "none";
             State st = new State();
             st.fromDevice = r.device;
