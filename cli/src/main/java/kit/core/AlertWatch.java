@@ -160,7 +160,7 @@ public final class AlertWatch {
                     continue;   // "(확인 필요…)" 같은 자리 표시는 건너뜀
                 }
                 if (m.group(1).equals("INCIDENT_DB_CNF") && v.startsWith("~/")) {
-                    v = System.getProperty("user.home") + v.substring(1);   // 스크립트는 ~ 를 풀지 않는다
+                    v = java.nio.file.Paths.get(System.getProperty("user.home"), v.substring(2)).normalize().toString();   // 스크립트는 ~ 를 풀지 않는다
                 } else if (m.group(1).equals("INCIDENT_DB_CNF") && !v.startsWith("/") && !v.matches("^[A-Za-z]:.*")) {
                     v = project.resolve(v).normalize().toString();
                 }

@@ -2208,7 +2208,8 @@ public final class WorkspaceRunner {
         if (wd != null && !wd.isEmpty()) {
             roots.add(Paths.get(wd));
             Path g = TaskSync.gitRoot(wd);
-            if (g != null) {
+            // 홈 폴더 자체를 git으로 관리하는 PC에서는 git 최상위가 홈이 되어 홈 전체가 열리므로 뺀다
+            if (g != null && !Paths.get(System.getProperty("user.home")).toAbsolutePath().normalize().startsWith(g.toAbsolutePath().normalize())) {
                 roots.add(g);
             }
         }
