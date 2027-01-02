@@ -47,6 +47,7 @@ class WorkspaceRunnerTest {
         final List<List<String>> allows = Collections.synchronizedList(new ArrayList<List<String>>());
         final List<String> models = Collections.synchronizedList(new ArrayList<String>());
         final List<String> perms = Collections.synchronizedList(new ArrayList<String>());
+        volatile boolean hold;   // true 면 실행이 끝나지 않고 기다린다 (실행 중에 무언가를 바꾸는 시험)
 
         public synchronized String start(String tool, String dir, String prompt, String sessionId, String permission, List<String> allow, String model) {
             models.add(model);
@@ -78,7 +79,7 @@ class WorkspaceRunnerTest {
             boolean done = true;
             if ("yes".equals(r[1])) {
                 ev.add(event("error", "멈췄어요"));
-            } else if ("hang".equals(r[0])) {
+            } else if ("hang".equals(r[0]) || hold) {
                 done = false;
             } else if (r[0].startsWith("title:")) {   // AI가 답 끝에 태스크 제목을 남긴 경우
                 Map<String, Object> res = event("result", "고쳤어요.\nKIT-TITLE: " + r[0].substring(6));
@@ -253,6 +254,14 @@ class WorkspaceRunnerTest {
     }
 
     @Test
+    void 태스크를_만들_때_고른_모델로_실행한다() throws Exception {
+        String id = ((WorkspaceRunner.Config) w.task(tmp.toString(), "", "구조 알려줘", "claude", "claude-haiku-5-5").get("config")).id;
+        assertEquals("idle", await(id, "idle"));
+        assertEquals("claude-haiku-5-5", agent.models.get(0));
+        assertThrows(IllegalArgumentException.class, () -> w.task(tmp.toString(), "", "x", "claude", "--dangerous"), "옵션처럼 보이는 모델 이름은 막는다");
+    }
+
+    @Test
     void 프로젝트를_고르지_않으면_일반_폴더에서_일한다() throws Exception {
         w.generalDir = tmp.resolve("kit").resolve("general");
         String id = ((WorkspaceRunner.Config) w.task("", "", "메일 초안 써줘", "claude").get("config")).id;
@@ -334,6 +343,40 @@ class WorkspaceRunnerTest {
         assertEquals(Arrays.asList("Bash(kit notices)", "Bash(head -5)"), agent.allows.get(1), "막힌 명령을 한 번에 모두 연다");
         assertEquals("11111111-aaaa", agent.sessions.get(1), "같은 대화를 이어 간다");
         assertEquals(false, w.poll(id, 0).get("askPerm"));
+    }
+
+    @Test
+    void 실행_중에_모두_허용으로_바꿨으면_그전에_막힌_명령을_묻지_않고_이어_간다() throws Exception {
+        agent.hold = true;
+        agent.outcomes.add("denycmd");
+        String id = ((WorkspaceRunner.Config) w.task(tmp.toString(), "테스트 확인", "", "claude").get("config")).id;
+        assertEquals("running", await(id, "running"));
+        w.setPermission(id, "all");
+        agent.hold = false;
+        assertEquals("idle", await(id, "idle"));
+        assertEquals(2, agent.calls(), "묻지 않고 한 번 더 실행해 이어 간다");
+        assertEquals("all", agent.perms.get(1));
+        assertEquals(false, w.poll(id, 0).get("askPerm"));
+    }
+
+    @Test
+    void 대화에_나온_파일은_태스크_폴더_안의_문서_그림만_연다() throws Exception {
+        Path proj = Files.createDirectories(tmp.resolve("proj"));
+        Files.write(proj.resolve("mock.html"), "<p>시안</p>".getBytes("UTF-8"));
+        Files.write(proj.resolve(".env"), "DB_PASSWORD=x".getBytes("UTF-8"));   // kit-allow: 막아야 하는 비밀 파일 시험용 가짜 값
+        Files.write(proj.resolve("run.sh"), "echo".getBytes("UTF-8"));
+        Path out = Files.createDirectories(tmp.resolve("other"));
+        Files.write(out.resolve("x.html"), "x".getBytes("UTF-8"));
+        agent.outcomes.add("ok");
+        String id = ((WorkspaceRunner.Config) w.task(proj.toString(), "시안", "", "claude").get("config")).id;
+        await(id, "idle");
+        assertEquals(proj.resolve("mock.html").toRealPath(), w.viewFile(id, proj.resolve("mock.html").toString()));
+        assertEquals(proj.resolve("mock.html").toRealPath(), w.viewFile(id, "mock.html"), "상대 경로는 작업 폴더 기준");
+        assertThrows(IllegalArgumentException.class, () -> w.viewFile(id, proj.resolve(".env").toString()), "비밀값 파일");
+        assertThrows(IllegalArgumentException.class, () -> w.viewFile(id, "run.sh"), "문서·그림이 아닌 파일");
+        assertThrows(IllegalArgumentException.class, () -> w.viewFile(id, out.resolve("x.html").toString()), "태스크 폴더 밖");
+        assertThrows(IllegalArgumentException.class, () -> w.viewFile(id, "../other/x.html"), "../ 로 밖에 나가기");
+        assertEquals("text/html; charset=utf-8", WorkspaceRunner.viewMime(proj.resolve("mock.html")));
     }
 
     @Test
@@ -814,6 +857,23 @@ class WorkspaceRunnerTest {
         w.send(id, "다시");
         assertEquals("idle", await(id, "idle"));
         assertEquals("11111111-aaaa", agent.sessions.get(1), "대화를 이어 간다");
+    }
+
+    @Test
+    void 답_없이_실패한_지시는_완료로_보이지_않는다() throws Exception {
+        String id = (String) ((WorkspaceRunner.Config) w.create(tmp.toString()).get("config")).id;
+        agent.outcomes.add("fail");
+        w.send(id, "구조 알려줘");
+        assertEquals("failed", await(id, "failed"), "첫 지시가 실패하면 완료 칸으로 가지 않는다");
+        assertNull(w.poll(id, 0).get("summary"), "빈 답 카드를 남기지 않는다");
+
+        w.send(id, "다시");
+        assertEquals("idle", await(id, "idle"));
+        Object ok = w.poll(id, 0).get("summary");
+        agent.outcomes.add("fail");
+        w.send(id, "하나 더");
+        assertEquals("idle", await(id, "idle"));
+        assertEquals(ok, w.poll(id, 0).get("summary"), "앞 답은 그대로 두고 실패만 알린다");
     }
 
     @Test

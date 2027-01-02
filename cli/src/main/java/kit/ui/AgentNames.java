@@ -88,6 +88,53 @@ public final class AgentNames {
         return out;
     }
 
+    /**
+     * 모델을 고르지 않았을 때 각 도구가 실제로 쓰는 모델을 도구 설정 파일에서 읽는다. 화면의 "기본" 옆에 이름을 보여 주려는 것.
+     * 설정에 없으면 그 도구는 빠진다(화면은 "도구 기본"으로 둔다). 로그인·토큰 파일은 읽지 않는다
+     */
+    public static Map<String, String> toolDefaults(KitEnv env) {
+        Map<String, String> out = new LinkedHashMap<String, String>();
+        put(out, "claude", jsonModel(env.home().resolve(".claude").resolve("settings.json")));
+        put(out, "codex", tomlModel(env.home().resolve(".codex").resolve("config.toml")));
+        put(out, "gemini", jsonModel(env.home().resolve(".gemini").resolve("settings.json")));
+        return out;
+    }
+
+    private static void put(Map<String, String> out, String tool, String model) {
+        if (model != null && model.matches("[A-Za-z0-9._:\\[\\]-]{1,80}")) {
+            out.put(tool, model);
+        }
+    }
+
+    /** {"model": "x"} 또는 Gemini의 {"model": {"name": "x"}} */
+    static String jsonModel(Path f) {
+        try {
+            JsonNode m = JSON.readTree(f.toFile()).path("model");
+            return m.isTextual() ? m.asText() : m.path("name").isTextual() ? m.path("name").asText() : null;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** 맨 위(첫 [표] 앞)의 model = "x" 만. [profiles.*] 같은 표 안의 model은 기본값이 아니다 */
+    static String tomlModel(Path f) {
+        try {
+            for (String l : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+                String t = l.trim();
+                if (t.startsWith("[")) {
+                    return null;
+                }
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("^model\\s*=\\s*[\"']([^\"']+)[\"']").matcher(t);
+                if (m.find()) {
+                    return m.group(1);
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+        return null;
+    }
+
     public static String model(KitEnv env, String tool) {
         Map<String, String> v = read(env).get(tool);
         return v == null ? "" : v.get("model");

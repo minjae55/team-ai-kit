@@ -207,6 +207,24 @@ public final class UiServer {
                 send(ex, 403, "application/json", "{\"error\":\"token\"}");
                 return;
             }
+            if ("/api/ws-file".equals(path) && "GET".equals(ex.getRequestMethod())) {   // 대화에 나온 파일을 오른쪽 칸에서 (토큰이 필요해 화면이 받아서 보여 준다)
+                Path f;
+                try {
+                    f = workspace().viewFile(query.get("id"), query.get("path"));
+                } catch (IllegalArgumentException e) {
+                    send(ex, 404, "text/plain; charset=utf-8", e.getMessage());
+                    return;
+                }
+                ex.getResponseHeaders().set("Content-Type", WorkspaceRunner.viewMime(f));
+                ex.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+                ex.getResponseHeaders().set("Cache-Control", "no-store");
+                ex.getResponseHeaders().set("Content-Security-Policy", "sandbox");
+                ex.sendResponseHeaders(200, Files.size(f));
+                try (OutputStream out = ex.getResponseBody()) {
+                    Files.copy(f, out);
+                }
+                return;
+            }
             if ("/api/docs/file".equals(path) && "GET".equals(ex.getRequestMethod())) {   // 문서 본문의 이미지·영상 (토큰이 필요해 화면이 받아서 보여 준다)
                 docsFile(ex);
                 return;
@@ -1322,8 +1340,7 @@ public final class UiServer {
         return res;
     }
 
-    private Map<String, Object> workspaceApi(String action, Map<String, String> form) {
-        Map<String, Object> res = new LinkedHashMap<String, Object>();
+    private WorkspaceRunner workspace() {
         if (workspace == null) {
             synchronized (this) {
                 if (workspace == null) {
@@ -1331,7 +1348,12 @@ public final class UiServer {
                 }
             }
         }
-        WorkspaceRunner w = workspace;
+        return workspace;
+    }
+
+    private Map<String, Object> workspaceApi(String action, Map<String, String> form) {
+        Map<String, Object> res = new LinkedHashMap<String, Object>();
+        WorkspaceRunner w = workspace();
         String id = form.get("id");
         try {
             switch (action) {
@@ -1342,7 +1364,7 @@ public final class UiServer {
                     res.put("session", w.create(form.get("dir")));
                     break;
                 case "task":   // 태스크 보드의 새 태스크: 만들고 바로 시작
-                    res.put("session", w.task(form.get("dir"), form.get("title"), form.get("goal"), form.get("agent")));
+                    res.put("session", w.task(form.get("dir"), form.get("title"), form.get("goal"), form.get("agent"), form.get("model")));
                     break;
                 case "task-start":
                     res.put("session", w.startTask(id));

@@ -21,7 +21,9 @@ public final class Profile {
     private static final ObjectMapper JSON = new ObjectMapper();
     /** 화면이 그리는 아이콘 이름 (index.html 의 AVATARS 와 같게 유지) */
     static final java.util.Set<String> ICONS = new java.util.HashSet<String>(java.util.Arrays.asList(
-            "lego", "brick", "cat", "bear", "robot", "ghost", "frog", "cactus"));
+            "lego", "brick", "cat", "bear", "robot", "ghost", "frog", "cactus",
+            "penguin", "fox", "panda", "rabbit", "dog", "owl", "chick", "octopus",
+            "alien", "whale", "tiger", "koala", "pig", "dino", "mushroom", "rocket"));
 
     public final String name;
     public final String photo;

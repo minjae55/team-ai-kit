@@ -451,7 +451,12 @@ public final class ChatRunner {
         try {
             chat.process = pb.start();
         } catch (IOException e) {
-            add(chat, event("error", AgentEvents.name(tool) + "를 실행하지 못했어요 (" + e.getMessage() + "). 설치돼 있는지 확인하세요"));
+            String msg = String.valueOf(e.getMessage());
+            boolean missing = msg.contains("error=2") || msg.contains("No such file") || msg.contains("CreateProcess error=2");
+            add(chat, event("error", missing
+                    ? AgentEvents.name(tool) + " CLI가 이 PC에 설치돼 있지 않아요. 설치한 뒤 다시 보내거나 다른 AI를 골라 주세요"
+                    + ("codex".equals(tool) ? " (설치: npm install -g @openai/codex, 그다음 codex login)" : "gemini".equals(tool) ? " (설치: npm install -g @google/gemini-cli)" : "")
+                    : AgentEvents.name(tool) + "를 실행하지 못했어요 (" + msg + ")"));
             chat.done = true;
             return id;
         }

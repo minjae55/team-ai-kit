@@ -42,6 +42,27 @@ class AgentNamesTest {
     }
 
     @Test
+    void 도구_기본_모델은_각_도구_설정에서_읽는다() throws Exception {
+        KitEnv env = new KitEnv(tmp, "unused");
+        assertTrue(AgentNames.toolDefaults(env).isEmpty(), "설정이 없으면 도구 기본으로 둔다");
+        Path codex = tmp.resolve(".codex").resolve("config.toml");
+        java.nio.file.Files.createDirectories(codex.getParent());
+        java.nio.file.Files.write(codex, "# 설정\nmodel = \"gpt-6.2-astra\"\n[profiles.fast]\nmodel = \"gpt-mini\"\n".getBytes("UTF-8"));
+        Path gemini = tmp.resolve(".gemini").resolve("settings.json");
+        java.nio.file.Files.createDirectories(gemini.getParent());
+        java.nio.file.Files.write(gemini, "{\"model\":{\"name\":\"flash\"}}".getBytes("UTF-8"));
+        Path claude = tmp.resolve(".claude").resolve("settings.json");
+        java.nio.file.Files.createDirectories(claude.getParent());
+        java.nio.file.Files.write(claude, "{\"model\":\"x & del\"}".getBytes("UTF-8"));
+        java.util.Map<String, String> d = AgentNames.toolDefaults(env);
+        assertEquals("gpt-6.2-astra", d.get("codex"), "표 안의 model은 기본값이 아니다");
+        assertEquals("flash", d.get("gemini"));
+        assertFalse(d.containsKey("claude"), "이상한 이름은 보여 주지 않는다");
+        java.nio.file.Files.write(codex, "[profiles.fast]\nmodel = \"gpt-mini\"\n".getBytes("UTF-8"));
+        assertFalse(AgentNames.toolDefaults(env).containsKey("codex"));
+    }
+
+    @Test
     void 기본_모델은_이름만_바꿔도_남는다() throws Exception {
         KitEnv env = new KitEnv(tmp, "unused");
         assertEquals("", AgentNames.model(env, "claude"));

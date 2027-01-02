@@ -154,6 +154,7 @@ public final class WorkspaceRunner {
         final State state;
         volatile String runId;
         volatile boolean stopRequested;
+        boolean autoResumed;   // 모두 허용이라 묻지 않고 한 번 이어 갔다 (같은 일로 계속 도는 것을 막는다)
         String runKind;
         int runStep;
         int runFrom;
@@ -811,6 +812,7 @@ public final class WorkspaceRunner {
             throw new IllegalArgumentException("지시가 비어 있어요");
         }
         synchronized (s) {
+            s.autoResumed = false;   // 사람이 새로 시켰으면 모두 허용 자동 이어 가기를 다시 쓸 수 있다
             if ("running".equals(s.state.status)) {
                 throw new IllegalArgumentException("AI가 일하는 중이에요. 중단한 뒤 지시하세요");
             }
@@ -822,7 +824,8 @@ public final class WorkspaceRunner {
                 return revise(id, m);
             }
             ensureSlot(s);
-            s.state.resumeStatus = s.state.status;
+            // 단계 없는 대화가 실패로 남았으면 다음 지시가 잘 끝났을 때 실패 표시를 걷는다
+            s.state.resumeStatus = "failed".equals(s.state.status) && s.config.steps.isEmpty() ? "idle" : s.state.status;
             chat(s, m);
             return view(s);
         }
@@ -957,6 +960,11 @@ public final class WorkspaceRunner {
 
     /** 태스크: 제목·설명만으로 세션을 만들고 바로 시작한다. 단계는 나누지 않고 AI가 한 대화로 끝까지 하고, 필요하면 묻는다 */
     public Map<String, Object> task(String dir, String title, String goal, String agentName) throws IOException {
+        return task(dir, title, goal, agentName, "");
+    }
+
+    /** model: 비우면 AI 설정의 기본 모델, 그것도 없으면 도구 자체의 기본 모델 */
+    public Map<String, Object> task(String dir, String title, String goal, String agentName, String model) throws IOException {
         String t = title == null ? "" : title.trim(), g = goal == null ? "" : goal.trim();
         if (t.isEmpty() && g.isEmpty()) {
             throw new IllegalArgumentException("할 일을 적어 주세요");
@@ -975,6 +983,7 @@ public final class WorkspaceRunner {
         c.workingDirectory = ((Config) v.get("config")).workingDirectory;
         c.permission = AgentPerms.of(kitDir, c.agent);
         c.approvalMode = "none";
+        c.model = model == null ? "" : model;
         try {
             save(id, c);
         } catch (IllegalArgumentException e) {
@@ -1325,6 +1334,13 @@ public final class WorkspaceRunner {
             s.state.retries = 0;
         }
         Map<String, Object> sum = summarize(s, result, cp);
+        if (!ok && "chat".equals(s.runKind) && result == null && ((List<?>) sum.get("files")).isEmpty()) {
+            // 도구가 아예 뜨지 않았거나 답 없이 끝난 지시: 빈 답 카드와 '완료' 표시를 남기지 않는다
+            log(s, "error", "지시를 끝내지 못했어요. 위 오류를 확인하고 다시 보내 주세요.");
+            s.state.status = s.state.summary == null ? "failed" : orIdle(s.state.resumeStatus);
+            persist(s);
+            return;
+        }
         s.state.summary = sum;
         String ask = ok ? askOf(result) : null;
         if (ok && "step".equals(s.runKind) && sum.get("ms") instanceof Number) {
@@ -1359,6 +1375,11 @@ public final class WorkspaceRunner {
             List<String> left = rulesLeft(s);
             if (ask != null) {
                 askHuman(s, ask, true);
+            } else if (!left.isEmpty() && "all".equals(s.config.permission) && !s.autoResumed) {
+                // 실행 중에 '모두 허용'으로 바꾸기 전에 막힌 명령이 남은 경우: 이미 다 허용했으니 묻지 않고 이어 간다
+                s.autoResumed = true;
+                resumeAllowed(s, left, "권한이 모두 허용이라 막혔던 명령을 허용하고 이어서 해요");
+                return;
             } else if (!left.isEmpty()) {
                 String q = permQuestion(needOf(result), left.size());
                 askHuman(s, q, true);
@@ -1574,12 +1595,20 @@ public final class WorkspaceRunner {
                 throw new IllegalArgumentException("허용한 명령이 30개를 넘어요. 설정에서 권한 단계를 올리는 게 나아요");
             }
             ensureSlot(s);
+            resumeAllowed(s, left, "권한을 승인했어요 (이 세션에만 적용)");
+            return view(s);
+        }
+    }
+
+    /** 막혔던 명령을 허용 목록에 넣고 같은 대화로 이어 간다 */
+    private void resumeAllowed(Session s, List<String> left, String msg) {
+        synchronized (s) {
             s.state.allow.addAll(left);
             List<String> cmds = new ArrayList<String>();
             for (String r : left) {
                 cmds.add(r.substring(5, r.length() - 1));
             }
-            log(s, "info", "권한을 승인했어요 (이 세션에만 적용)");
+            log(s, "info", msg);
             s.state.resumeStatus = s.config.steps.isEmpty() || s.state.done >= s.config.steps.size() ? "idle" : "ready";
             s.state.askText = null;
             s.state.askChat = false;
@@ -1588,7 +1617,6 @@ public final class WorkspaceRunner {
             s.runStep = -1;
             launch(s, "사람이 막혔던 명령을 허용했어요: " + String.join(" / ", cmds)
                     + "\n막혔던 부분부터 이어서 진행하세요. 이 명령들은 괄호로 묶거나 ;로 잇지 말고 하나씩 실행하세요.\n\n" + ASK_RULE);
-            return view(s);
         }
     }
 
@@ -2161,6 +2189,81 @@ public final class WorkspaceRunner {
     // ---- worktree ----
 
     /** AI가 일할 폴더. worktree 방식이면 처음 실행할 때 세션 전용 worktree를 만든다 */
+    static final Pattern VIEW_EXT = Pattern.compile("(?i).*\\.(html?|md|markdown|txt|log|json|csv|ya?ml|xml|svg|png|jpe?g|gif|webp|pdf)$");
+    static final Pattern SECRET_NAME = Pattern.compile("(?i)(^\\.env(\\..*)?$|^id_(rsa|ed25519|ecdsa).*|.*\\.(pem|key|p12|pfx|jks|keystore)$|^credentials.*|^\\.netrc$|.*secret.*)");
+    static final long VIEW_MAX = 8L * 1024 * 1024;
+
+    /**
+     * 대화에 나온 파일을 화면 오른쪽 칸에서 보여 줄 때 읽을 파일. 이 태스크의 작업 폴더(또는 전용 작업 폴더)와 ~/.kit/general 안의
+     * 문서·그림만 준다. 비밀값 같은 이름(.env, 키 파일)과 폴더 밖 경로(링크 포함)는 막는다.
+     */
+    public Path viewFile(String id, String path) throws IOException {
+        Session s = get(id);
+        String p = path == null ? "" : path.trim();
+        if (p.startsWith("~/")) {
+            p = System.getProperty("user.home") + p.substring(1);
+        }
+        List<Path> roots = new ArrayList<Path>();
+        String wd = s.config.workingDirectory;
+        if (wd != null && !wd.isEmpty()) {
+            roots.add(Paths.get(wd));
+            Path g = TaskSync.gitRoot(wd);
+            if (g != null) {
+                roots.add(g);
+            }
+        }
+        if (s.state.worktree != null) {
+            roots.add(Paths.get(s.state.worktree));
+        }
+        if (generalDir != null) {
+            roots.add(generalDir);
+        }
+        Path f = Paths.get(p);
+        if (!f.isAbsolute()) {
+            if (roots.isEmpty()) {
+                throw new IllegalArgumentException("이 태스크의 폴더를 몰라요");
+            }
+            f = Paths.get(s.state.worktree != null ? runDir(s) : wd).resolve(p);
+        }
+        if (!Files.isRegularFile(f)) {
+            throw new IllegalArgumentException("파일이 없어요: " + p);
+        }
+        Path real = f.toRealPath();
+        String name = real.getFileName().toString();
+        if (!VIEW_EXT.matcher(name).matches() || SECRET_NAME.matcher(name).matches()) {
+            throw new IllegalArgumentException("화면에서 열 수 없는 파일이에요: " + name);
+        }
+        boolean inside = false;
+        for (Path r : roots) {
+            if (Files.isDirectory(r) && real.startsWith(r.toRealPath())) {
+                inside = true;
+                break;
+            }
+        }
+        if (!inside) {
+            throw new IllegalArgumentException("이 태스크의 폴더 밖 파일은 열지 않아요: " + p);
+        }
+        if (Files.size(real) > VIEW_MAX) {
+            throw new IllegalArgumentException("파일이 너무 커요 (8MB 넘음)");
+        }
+        return real;
+    }
+
+    static String viewMime(Path f) {
+        String n = f.getFileName().toString().toLowerCase(java.util.Locale.ROOT), e = n.substring(n.lastIndexOf('.') + 1);
+        switch (e) {
+            case "html": case "htm": return "text/html; charset=utf-8";
+            case "svg": return "image/svg+xml";
+            case "png": return "image/png";
+            case "jpg": case "jpeg": return "image/jpeg";
+            case "gif": return "image/gif";
+            case "webp": return "image/webp";
+            case "pdf": return "application/pdf";
+            case "json": return "application/json; charset=utf-8";
+            default: return "text/plain; charset=utf-8";
+        }
+    }
+
     private String runDir(Session s) throws IOException {
         String wd = s.config.workingDirectory;
         if (wd.isEmpty()) {

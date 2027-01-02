@@ -642,6 +642,8 @@ h2.tk-title:hover{background:var(--soft, #f1f3f6)}
 /* 태스크 미리보기: 대화 오른쪽 칸. Claude Code처럼 .claude/launch.json의 개발 서버를 띄워 바로 보여 준다 */
 #p-tasks.on.thread.pv{flex-direction:row;gap:12px}
 #p-tasks.pv-max .tk-th{display:none}#p-tasks.pv-max .tk-pv{flex:1 1 100%}
+.tk-file{color:var(--blue-ink);text-decoration:underline;text-decoration-color:#c6d2f7;text-underline-offset:2px;cursor:pointer;overflow-wrap:anywhere}.tk-file:hover{text-decoration-color:currentColor}
+.pv-img{max-width:100%;max-height:100%;object-fit:contain;margin:auto;display:block}.pv-doc{background:#fff;width:100%;padding:22px 26px;overflow:auto}.pv-text{margin:0;width:100%;padding:16px;font-size:12.5px;white-space:pre-wrap;overflow:auto;background:#fff}
 .pv-chip{background:none;cursor:pointer;font:inherit;font-size:12px}.pv-chip:hover{border-color:var(--blue);color:var(--blue)}
 /* 문서형 대화: AI는 왼쪽 문서처럼, 내 말은 오른쪽 말풍선 + 내 아이콘. 둘 다 시간 */
 .tk-msg .who{font-size:12px;color:var(--mut);margin-bottom:4px}.tk-msg .who b{color:var(--sub);font-weight:600}
@@ -1090,10 +1092,76 @@ div.nr-rule{display:flex;gap:10px;padding:3px 6px}
 .nr-more{margin-top:30px}.nr-more summary{cursor:pointer;color:var(--mut);font-size:13px}
 .nr-md{margin-top:10px;font-size:14px}
 .nr-empty{color:var(--mut);font-size:14px;padding:8px 0}
+
+/* 가독성: 글꼴·줄 간격·본문 색·표 (모든 화면 공통, 맨 뒤라 앞 규칙을 덮는다) */
+:root{--ink:#1c2230;--sub:#3e4756;--mut:#6a7384}
+body{font:15px/1.6 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI","Malgun Gothic",sans-serif;letter-spacing:-.003em;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+input,textarea,select,button{font-family:inherit}
+.mdx,.tk-md .mdx{font-size:15px;line-height:1.72}
+.mdx p,.mdx li,.tk-md .mdx p,.tk-md .mdx li{font-size:15px;line-height:1.72;color:var(--ink)}
+.mdx p,.tk-md .mdx p{margin:0 0 12px}.mdx li,.tk-md .mdx li{margin:0 0 4px}
+.mdx ul,.mdx ol,.tk-md .mdx ul,.tk-md .mdx ol{margin:0 0 14px;padding-left:1.25em}
+.tk-msg:not(.mine) .tk-md{font-size:15px;line-height:1.72}
+.mdx b,.mdx strong{font-weight:650;color:#11151d}
+.mdx code,.tk-md code{font:13.5px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:#f2f3f5;border-radius:5px;padding:1px 6px;color:#2b3040}
+.mdx pre code,.tk-md pre code{background:none;padding:0}
+.mdx table,.tk-md .mdx table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;line-height:1.55;margin:4px 0 16px;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden}
+.mdx th,.tk-md .mdx th{font-size:12.5px;font-weight:600;color:#6b7280;text-align:left;padding:8px 12px;background:#fafbfc;border:0;border-bottom:1px solid #e5e7eb}
+.mdx td,.tk-md .mdx td{padding:10px 12px;border:0;border-bottom:1px solid #f0f1f3;vertical-align:top;color:var(--ink)}
+.mdx tr:last-child td{border-bottom:0}
+.mdx td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tk-ans-more summary{font-size:14px}
+.tk-new .nt-row{gap:8px}
+.nt-wrap{position:relative}
+.nt-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13.5px;color:var(--ink);cursor:pointer}
+.nt-chip:hover:not(:disabled){background:var(--soft)}.nt-chip:disabled{cursor:default;background:#f7f8fa}
+.nt-chip b{font-weight:600}.nt-chip .s{color:var(--mut);font-size:13px}.nt-chip .c{color:var(--mut);font-size:10px;margin-left:2px}
+.nt-menu{position:fixed;bottom:auto;width:260px;z-index:80}
+.nt-menu .it:disabled{opacity:.45;cursor:default;background:none}
+.nt-menu .it small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12.5px;color:var(--mut)}
+.nt-foot kbd{font:inherit;font-size:11.5px;padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#fafbfc;color:var(--sub)}
+.nt-busy{color:var(--blue-ink)}
+.tk-th-h h2{margin:0}
+.tk-hb{border:1px solid var(--line)!important;background:#fff!important;color:var(--sub)!important;font-weight:500!important;padding:4px 11px!important;font-size:13px!important;border-radius:7px!important}
+.tk-hb:hover{background:var(--soft)!important}.tk-hb.del:hover{color:var(--red)!important;border-color:#e3b4b4!important;background:#fff!important}
+.tk-bar{border-top:1px solid var(--line2)!important;margin-top:0;padding-top:6px!important}
+.tk-cmp textarea{padding-bottom:10px!important}
+.tk-q{max-width:760px;margin:2px 0 18px 40px;padding:12px 14px 12px 16px;border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:8px;background:#fff;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tk-q .q{flex:1;min-width:220px;font-size:15px;font-weight:600;color:var(--ink);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-q .a{display:flex;gap:6px}.tk-q .a button{padding:5px 12px;font-size:13px;border-radius:7px}
+#tkInput::placeholder{color:#9aa3b2}
+.topbar .mark,.ob-start .mark{background:none!important;padding:0;display:inline-block}.topbar .mark svg{width:30px;height:30px;display:block}.ob-start .mark svg{width:48px;height:48px;display:block}
+.pf-top{display:flex;gap:18px;align-items:center;margin-top:16px}
+.pf-avw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.pf-av{position:relative;display:block;width:84px;height:84px;border-radius:50%;cursor:pointer}
+.pf-av .av{width:84px!important;height:84px!important;font-size:32px}
+.pf-av-h{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:rgba(17,21,29,.45);color:#fff;font-size:13px;font-weight:600;opacity:0;transition:opacity .12s}
+.pf-av:hover .pf-av-h,.pf-av:focus-within .pf-av-h{opacity:1}
+#profRm{font-size:12px;color:var(--mut)}
+.pf-ic{grid-template-columns:repeat(4,46px);gap:8px;margin:0}.pf-ic button,.pf-ai-b .icpick button{height:46px;padding:0}
+.pf-ai-b .icpick{grid-template-columns:repeat(8,40px);gap:6px}.pf-ai-b .icpick button{height:40px}.pf-ai-b .icpick svg{width:24px;height:24px}
+.pf-in{width:100%;box-sizing:border-box;margin-top:4px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.pf-ais{margin-top:6px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pf-ai+.pf-ai{border-top:1px solid var(--line2)}
+.pf-ai-h{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;background:#fff;padding:9px 12px;text-align:left;font:inherit;cursor:pointer}
+.pf-ai-h:hover{background:#fafbfc}.pf-ai-h .av{width:26px;height:26px;font-size:12px;flex:none}.pf-ai-h .av svg{width:20px;height:20px}
+.pf-ai-h b{font-weight:600;font-size:14px}.pf-ai-h .s{flex:1;min-width:0;color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-ai-h .c{color:var(--mut);font-size:10px;transition:transform .12s}.pf-ai.on .pf-ai-h .c{transform:rotate(180deg)}
+.pf-ai-b{padding:4px 12px 12px;background:#fafbfc;border-top:1px solid var(--line2)}
+.pf-ai-f{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.pf-ai-f label{display:block}.pf-ai-f .mut{font-size:12px}
+.km-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;max-width:100%;padding:7px 10px 7px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:13.5px;text-align:left;cursor:pointer;line-height:1.35}
+.km-btn:hover:not(:disabled){background:var(--soft)}.km-btn:disabled{opacity:.55;cursor:default}
+.km-btn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.km-btn .c{flex:none;color:var(--mut);font-size:10px}
+.km-btn.pf-in{display:flex;width:100%;padding:9px 11px;border-radius:10px;font-size:14px}
+.km-menu{position:fixed;left:auto;bottom:auto;width:auto;max-width:360px;z-index:1000}
+.km-menu .it b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.km-menu .it.on b{font-weight:650}
+.km-menu .it:disabled{opacity:.45;cursor:default;background:none}
+.pf-ic{grid-template-columns:repeat(8,40px)!important;gap:6px!important}.pf-ic button{height:40px!important}.pf-ic svg{width:26px;height:26px}
 </style>
 </head>
 <body>
-<header class="topbar"><a class="home-link" href="#" onclick="event.preventDefault();go('home')" title="Overview로 가기" aria-label="Team AI Kit · Overview로 가기"><span class="mark">&gt;_</span><span class="brand">Team AI Kit</span></a><span class="sub" id="topSub">개인 / Overview</span><span class="grow"></span>
+<header class="topbar"><a class="home-link" href="#" onclick="event.preventDefault();go('home')" title="Overview로 가기" aria-label="Team AI Kit · Overview로 가기"><span class="mark"><svg viewBox='0 0 130 130' aria-hidden='true'><rect width='130' height='130' rx='30' fill='#4338ca'/><polygon points='65,28 99,47 65,66 31,47' fill='#c7d2fe'/><polygon points='31,47 65,66 65,104 31,85' fill='#fff'/><polygon points='65,66 99,47 99,85 65,104' fill='#a5b4fc'/></svg></span><span class="brand">Team AI Kit</span></a><span class="grow"></span>
   <span style="flex:1"></span><input id="q" type="hidden">
   <select id="ctxSel" hidden aria-hidden="true"></select>
   <button class="bell" title="알림" onclick="openNoti()"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" id="bellBadge">1</span></button>
@@ -1226,7 +1294,7 @@ div.nr-rule{display:flex;gap:10px;padding:3px 6px}
       <div id="tkThread" class="tk-th" hidden>
         <div class="tk-th-h" id="tkHead"></div>
         <div class="tk-th-b" id="tkBody"></div>
-        <form class="tk-cmp" onsubmit="event.preventDefault();tkSend()"><div class="tk-att" id="tkAtt"></div><textarea id="tkInput" aria-label="태스크에 남길 말" onpaste="tkPaste(event)" ondragover="event.preventDefault()" ondrop="tkDrop(event)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();tkSend()}"></textarea><div class="tk-bar"><div class="pm-wrap"><button type="button" class="tbtn" id="tkPermBtn" aria-haspopup="menu" aria-expanded="false" onclick="event.stopPropagation();pmToggle()"></button><div class="pm-menu" id="tkPermMenu" role="menu" hidden></div></div><select id="tkPerm" hidden aria-hidden="true" onchange="tkSetPerm(TK.open, this)"></select><select id="tkModel" hidden aria-hidden="true" onchange="wsSetModel(TK.open, this)"></select><span class="tk-hint">Enter 보내기 · Shift+Enter 줄바꿈</span></div></form>
+        <form class="tk-cmp" onsubmit="event.preventDefault();tkSend()"><div class="tk-att" id="tkAtt"></div><textarea id="tkInput" aria-label="태스크에 남길 말" onpaste="tkPaste(event)" ondragover="event.preventDefault()" ondrop="tkDrop(event)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();tkSend()}else if(event.key==='Tab'&&!event.shiftKey)tkSuggTab(event,this)"></textarea><div class="tk-bar"><div class="pm-wrap"><button type="button" class="tbtn" id="tkPermBtn" aria-haspopup="menu" aria-expanded="false" onclick="event.stopPropagation();pmToggle()"></button><div class="pm-menu" id="tkPermMenu" role="menu" hidden></div></div><select id="tkPerm" hidden aria-hidden="true" onchange="tkSetPerm(TK.open, this)"></select><select id="tkModel" hidden aria-hidden="true" onchange="wsSetModel(TK.open, this)"></select><span class="tk-hint">Enter 보내기 · Shift+Enter 줄바꿈</span></div></form>
       </div>
       <aside id="tkPv" class="tk-pv" hidden aria-label="미리보기"></aside>
     </section>
@@ -1322,7 +1390,7 @@ function mdToHtml(src) {
     if (/^```/.test(l)) { close(); const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); out.push(`<pre>${esc(buf.join("\n"))}</pre>`); i++; continue; }
     if (/^\s*\|.*\|\s*$/.test(l)) { close(); const rows = []; while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
       const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
-      out.push("<table>" + rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map((r, k) => "<tr>" + cells(r).map(c => k === 0 ? `<th>${inline(c)}</th>` : `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</table>"); continue; }
+      out.push("<table>" + rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map((r, k) => "<tr>" + cells(r).map(c => k === 0 ? `<th>${inline(c)}</th>` : `<td${/^[\s$₩~≈+\-]*[\d.,]+\s*(%|ms|s|초|건|개|MB|KB|원)?$/.test(c) ? ' class="num"' : ''}>${inline(c)}</td>`).join("") + "</tr>").join("") + "</table>"); continue; }
     const h = l.match(/^(#{1,3})\s+(.*)/); if (h) { close(); out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
     if (/^>\s?/.test(l)) { close(); out.push(`<blockquote>${inline(l.replace(/^>\s?/, ""))}</blockquote>`); i++; continue; }
     const li = l.match(/^\s*(?:[-*]|\d+\.)\s+(.*)/);
@@ -1469,35 +1537,86 @@ const AVATARS = {
   robot: '<svg viewBox="0 0 24 24"><path d="M12 2.5V5" stroke="#5a6b8c" stroke-width="1.5"/><circle cx="12" cy="2.5" r="1.5" fill="#ff6b6b"/><rect x="4" y="5" width="16" height="14" rx="3" fill="#8fb3ff"/><rect x="7" y="8.5" width="10" height="5" rx="2.5" fill="#1b2433"/><circle cx="10" cy="11" r="1.2" fill="#6ff"/><circle cx="14" cy="11" r="1.2" fill="#6ff"/><rect x="9" y="15.5" width="6" height="1.5" rx=".7" fill="#5a6b8c"/></svg>',
   ghost: '<svg viewBox="0 0 24 24"><path d="M5 20.5V11a7 7 0 0 1 14 0v9.5l-2.3-2-2.3 2-2.4-2-2.3 2-2.4-2z" fill="#f2f3ff" stroke="#9aa3d6"/><circle cx="9.5" cy="11" r="1.3" fill="#222"/><circle cx="14.5" cy="11" r="1.3" fill="#222"/><ellipse cx="12" cy="14.5" rx="1.3" ry="1" fill="#222"/></svg>',
   frog: '<svg viewBox="0 0 24 24"><circle cx="7.5" cy="7" r="3.5" fill="#5cc26b"/><circle cx="16.5" cy="7" r="3.5" fill="#5cc26b"/><ellipse cx="12" cy="14" rx="9" ry="7" fill="#5cc26b"/><circle cx="7.5" cy="7" r="1.5" fill="#222"/><circle cx="16.5" cy="7" r="1.5" fill="#222"/><path d="M7 14.5q5 4 10 0" stroke="#2d6b36" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>',
-  cactus: '<svg viewBox="0 0 24 24"><rect x="10" y="3" width="4" height="14" rx="2" fill="#4caf7a"/><path d="M10 11H7.5A2 2 0 0 1 5.5 9V7M14 13h2.5a2 2 0 0 0 2-2V9" stroke="#4caf7a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M6 17h12l-1.5 5h-9z" fill="#d9825b"/></svg>'
+  cactus: '<svg viewBox="0 0 24 24"><rect x="10" y="3" width="4" height="14" rx="2" fill="#4caf7a"/><path d="M10 11H7.5A2 2 0 0 1 5.5 9V7M14 13h2.5a2 2 0 0 0 2-2V9" stroke="#4caf7a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M6 17h12l-1.5 5h-9z" fill="#d9825b"/></svg>',
+  penguin: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="8" ry="9" fill="#2b3245"/><ellipse cx="12" cy="15" rx="5.2" ry="6" fill="#fff"/><circle cx="9.5" cy="9.5" r="1.2" fill="#fff"/><circle cx="14.5" cy="9.5" r="1.2" fill="#fff"/><circle cx="9.7" cy="9.7" r=".6" fill="#222"/><circle cx="14.3" cy="9.7" r=".6" fill="#222"/><path d="M10.5 11.5h3L12 13.3z" fill="#f5a623"/></svg>',
+  fox: '<svg viewBox="0 0 24 24"><path d="M3 3l5 5h8l5-5v8c0 6-4 10-9 10S3 17 3 11z" fill="#f28c38"/><path d="M6 13c2 0 4 1.5 6 4 2-2.5 4-4 6-4-1 5-3.5 7.5-6 7.5S7 18 6 13z" fill="#fff"/><circle cx="9" cy="11" r="1.2" fill="#222"/><circle cx="15" cy="11" r="1.2" fill="#222"/><circle cx="12" cy="16.5" r="1" fill="#222"/></svg>',
+  panda: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="6" r="3" fill="#222"/><circle cx="18.5" cy="6" r="3" fill="#222"/><circle cx="12" cy="13" r="9" fill="#fff" stroke="#d5d8e0"/><ellipse cx="8.5" cy="12" rx="2.2" ry="2.8" fill="#222" transform="rotate(-20 8.5 12)"/><ellipse cx="15.5" cy="12" rx="2.2" ry="2.8" fill="#222" transform="rotate(20 15.5 12)"/><circle cx="8.8" cy="11.8" r=".7" fill="#fff"/><circle cx="15.2" cy="11.8" r=".7" fill="#fff"/><ellipse cx="12" cy="16" rx="1.4" ry="1" fill="#222"/></svg>',
+  rabbit: '<svg viewBox="0 0 24 24"><ellipse cx="8.5" cy="6" rx="2.2" ry="5" fill="#f1f1f4" stroke="#cfd2dc"/><ellipse cx="15.5" cy="6" rx="2.2" ry="5" fill="#f1f1f4" stroke="#cfd2dc"/><ellipse cx="8.5" cy="6" rx="1" ry="3.5" fill="#f7b6c8"/><ellipse cx="15.5" cy="6" rx="1" ry="3.5" fill="#f7b6c8"/><circle cx="12" cy="15" r="7" fill="#f7f7fa" stroke="#cfd2dc"/><circle cx="9.5" cy="14" r="1.1" fill="#222"/><circle cx="14.5" cy="14" r="1.1" fill="#222"/><path d="M11.2 16.3h1.6L12 17.2z" fill="#e97a9a"/></svg>',
+  dog: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="#e0b27a"/><ellipse cx="4.5" cy="11" rx="2.5" ry="5" fill="#8a5a2b"/><ellipse cx="19.5" cy="11" rx="2.5" ry="5" fill="#8a5a2b"/><ellipse cx="12" cy="16.5" rx="3.6" ry="2.8" fill="#f6e3c8"/><circle cx="9" cy="12" r="1.2" fill="#222"/><circle cx="15" cy="12" r="1.2" fill="#222"/><ellipse cx="12" cy="15.3" rx="1.4" ry="1" fill="#222"/></svg>',
+  owl: '<svg viewBox="0 0 24 24"><path d="M5 5l3 2h8l3-2v11a7 6 0 0 1-14 0z" fill="#8d6e53"/><ellipse cx="12" cy="16" rx="4.5" ry="4" fill="#d9c2a5"/><circle cx="9" cy="10" r="2.8" fill="#fff"/><circle cx="15" cy="10" r="2.8" fill="#fff"/><circle cx="9" cy="10" r="1.3" fill="#222"/><circle cx="15" cy="10" r="1.3" fill="#222"/><path d="M11 12.5h2L12 14.3z" fill="#f5a623"/></svg>',
+  chick: '<svg viewBox="0 0 24 24"><path d="M12 2.5l1 2.5-1-.5-1 .5z" fill="#f5a623"/><circle cx="12" cy="13" r="8.5" fill="#ffd84d"/><circle cx="9" cy="11.5" r="1.2" fill="#222"/><circle cx="15" cy="11.5" r="1.2" fill="#222"/><path d="M10.3 14h3.4L12 16z" fill="#f28c38"/><circle cx="7" cy="15" r="1.2" fill="#ffb3a7" opacity=".8"/><circle cx="17" cy="15" r="1.2" fill="#ffb3a7" opacity=".8"/></svg>',
+  octopus: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0v3H4z" fill="#b57edc"/><path d="M4.5 14.5q-1 4 1.5 6M8.5 15q-.5 4 1 6M12 15v6M15.5 15q.5 4-1 6M19.5 14.5q1 4-1.5 6" stroke="#b57edc" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="9" cy="10.5" r="1.3" fill="#222"/><circle cx="15" cy="10.5" r="1.3" fill="#222"/><path d="M10.5 13q1.5 1 3 0" stroke="#222" stroke-width="1" fill="none" stroke-linecap="round"/></svg>',
+  alien: '<svg viewBox="0 0 24 24"><path d="M12 2c5 0 8 3.5 8 8 0 5-4 11-8 11S4 15 4 10c0-4.5 3-8 8-8z" fill="#8bd46e"/><ellipse cx="8.5" cy="11" rx="2.5" ry="3.5" fill="#1b2433" transform="rotate(-25 8.5 11)"/><ellipse cx="15.5" cy="11" rx="2.5" ry="3.5" fill="#1b2433" transform="rotate(25 15.5 11)"/><path d="M10.5 17.5h3" stroke="#1b2433" stroke-width="1.2" stroke-linecap="round"/></svg>',
+  whale: '<svg viewBox="0 0 24 24"><path d="M2 13c0-4 4-6 9-6s9 2 9 6c0 1 1-3 3-4-1 3-1 5 0 7-2-1-3-3-3-3-1 4-5 6-9 6s-9-2-9-6z" fill="#5aa9e6"/><path d="M4 15c2 3 5 4 8 4s5-1 6.5-3" fill="#d6ecfb"/><circle cx="7" cy="12" r="1" fill="#222"/><path d="M10 5q0-2-1.5-3M10 5q0-2 1.5-3" stroke="#5aa9e6" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>',
+  tiger: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="6" r="2.8" fill="#f28c38"/><circle cx="18.5" cy="6" r="2.8" fill="#f28c38"/><circle cx="12" cy="13" r="8.5" fill="#f5a04a"/><path d="M12 4.5v3M9.5 5l.8 2.5M14.5 5l-.8 2.5M3.8 12h3M3.8 14.5h2.5M20.2 12h-3M20.2 14.5h-2.5" stroke="#3a2a1a" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="12" cy="16.5" rx="4" ry="3" fill="#fff3e0"/><circle cx="9" cy="11.5" r="1.2" fill="#222"/><circle cx="15" cy="11.5" r="1.2" fill="#222"/><path d="M11 15h2l-1 1.2z" fill="#3a2a1a"/></svg>',
+  koala: '<svg viewBox="0 0 24 24"><circle cx="5" cy="9" r="4" fill="#9aa3ad"/><circle cx="19" cy="9" r="4" fill="#9aa3ad"/><circle cx="5" cy="9" r="2" fill="#e7d6dd"/><circle cx="19" cy="9" r="2" fill="#e7d6dd"/><circle cx="12" cy="13" r="7.5" fill="#b0b8c1"/><circle cx="9.5" cy="12" r="1.1" fill="#222"/><circle cx="14.5" cy="12" r="1.1" fill="#222"/><ellipse cx="12" cy="15" rx="1.8" ry="2.2" fill="#3a3f47"/></svg>',
+  pig: '<svg viewBox="0 0 24 24"><path d="M5 4l3 3M19 4l-3 3" stroke="#f48fb1" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="13" r="8.5" fill="#f8bbd0"/><ellipse cx="12" cy="15" rx="3.5" ry="2.5" fill="#f48fb1"/><circle cx="10.8" cy="15" r=".8" fill="#ad4f73"/><circle cx="13.2" cy="15" r=".8" fill="#ad4f73"/><circle cx="9" cy="11" r="1.1" fill="#222"/><circle cx="15" cy="11" r="1.1" fill="#222"/></svg>',
+  dino: '<svg viewBox="0 0 24 24"><path d="M5 21v-7a7 7 0 0 1 7-7h2a6 6 0 0 1 6 6v1h-4v7z" fill="#6cc08b"/><path d="M8 7.5l1.5-2.5 1.5 2M12 7l1.5-2.5L15 7" fill="#4e9e6c"/><circle cx="15.5" cy="10.5" r="1.2" fill="#222"/><path d="M17 13.5h2" stroke="#2f6b45" stroke-width="1" stroke-linecap="round"/><path d="M8 21v-3M12 21v-3" stroke="#4e9e6c" stroke-width="1.5"/></svg>',
+  mushroom: '<svg viewBox="0 0 24 24"><path d="M2.5 12a9.5 8 0 0 1 19 0z" fill="#e5534b"/><circle cx="8" cy="8" r="1.6" fill="#fff"/><circle cx="14.5" cy="6.5" r="1.3" fill="#fff"/><circle cx="17" cy="10" r="1.2" fill="#fff"/><path d="M8 12h8v6a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3z" fill="#f6ead8"/><circle cx="10.5" cy="15.5" r=".8" fill="#222"/><circle cx="13.5" cy="15.5" r=".8" fill="#222"/></svg>',
+  rocket: '<svg viewBox="0 0 24 24"><path d="M12 2c3 2.5 4.5 6 4.5 10v4h-9v-4C7.5 8 9 4.5 12 2z" fill="#e9edf5" stroke="#9aa3b8"/><circle cx="12" cy="9.5" r="2" fill="#5aa9e6" stroke="#3b6fa8"/><path d="M7.5 12l-3 4v2l3-1.5M16.5 12l3 4v2l-3-1.5" fill="#e5534b"/><path d="M10 16.5h4l-.5 2.5h-3z" fill="#9aa3b8"/><path d="M10.5 19.5q1.5 3 3 0" fill="#f5a623"/></svg>'
 };
-const ICON_NAMES = {lego: "레고 피규어", brick: "레고 블록", cat: "고양이", bear: "곰", robot: "로봇", ghost: "유령", frog: "개구리", cactus: "선인장"};
+const ICON_NAMES = {lego: "레고 피규어", brick: "레고 블록", cat: "고양이", bear: "곰", robot: "로봇", ghost: "유령", frog: "개구리", cactus: "선인장", penguin: "펭귄", fox: "여우", panda: "판다", rabbit: "토끼", dog: "강아지", owl: "부엉이", chick: "병아리", octopus: "문어", alien: "외계인", whale: "고래", tiger: "호랑이", koala: "코알라", pig: "돼지", dino: "공룡", mushroom: "버섯", rocket: "로켓"};
 function setAvatar(el, name, photo, icon) {
   if (photo) el.innerHTML = `<img alt="" src="${esc(photo)}">`;
   else if (AVATARS[icon]) el.innerHTML = AVATARS[icon];
   else el.textContent = (name || "?")[0].toUpperCase();
 }
-function openProfile(first) {
-  window._prof = {photo: S.photo || "", icon: S.icon || ""};
-  modal(`<b style="font-size:18px">${first ? "반가워요! 👋 프로필을 정해 주세요" : "프로필"}</b>
-    <div class="sub" style="margin-top:4px">${first ? "화면에서 부를 이름과 사진이에요. 나중에 오른쪽 위 내 이름을 눌러 바꿀 수 있어요." : "화면에서 부를 이름과 사진이에요."} 이 PC에만 저장해요.</div>
-    <div style="display:flex;align-items:center;gap:16px;margin-top:16px">
-      <div class="av" id="profAv" style="width:84px;height:84px;font-size:32px"></div>
-      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
-        <button onclick="$('profFile').click()">📷 사진 고르기</button>
-        <button class="ghost" id="profRm" onclick="window._prof.photo='';profPreview()">사진 빼기</button>
-        <input type="file" id="profFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none" onchange="profPick(this)">
-      </div>
+function openProfile(first, aiOpen) {
+  window._prof = {photo: S.photo || "", icon: S.icon || ""}; window._pfAi = {};
+  modal(`<b style="font-size:18px">${first ? "반가워요! 프로필을 정해 주세요" : "프로필"}</b>
+    <div class="pf-top">
+      <div class="pf-avw"><label class="pf-av" title="눌러서 사진 올리기"><div class="av" id="profAv"></div><span class="pf-av-h">사진</span><input type="file" id="profFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="profPick(this)"></label>
+        <button type="button" class="linkish" id="profRm" onclick="window._prof.photo='';profPreview()">사진 빼기</button></div>
+      <div class="icpick pf-ic" id="profIc">${Object.keys(AVATARS).map(k => `<button type="button" class="${(S.icon || "") === k ? "on" : ""}" data-ic="${k}" title="${ICON_NAMES[k]}" aria-label="${ICON_NAMES[k]}" onclick="profIcon(this)">${AVATARS[k]}</button>`).join("")}</div>
     </div>
-    <div class="mut" style="margin-top:14px">아이콘 <span style="font-weight:400">· 사진이 없으면 이름 첫 글자 대신 보여요</span></div>
-    <div class="icpick">${Object.keys(AVATARS).map(k => `<button type="button" class="${(S.icon || "") === k ? "on" : ""}" data-ic="${k}" title="${ICON_NAMES[k]}" aria-label="${ICON_NAMES[k]}" onclick="profIcon(this)">${AVATARS[k]}</button>`).join("")}</div>
     ${teamChoice(first)}
     <div class="mut" style="margin-top:14px">이름</div>
-    <input id="profName" maxlength="40" value="${esc(S.user || "")}" placeholder="예) 민재" oninput="profPreview()" onkeydown="if(event.key==='Enter')saveProfile(this)"
-      style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">
-    ${first ? "" : `<div class="mut" style="margin-top:14px">내 AI <span style="font-weight:400">· 태스크에서 AI를 부를 이름과 아이콘</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${Object.keys(WS_AGENT).map(k => `<button onclick="$('modal').style.display='none';aiEdit('${k}')">${esc(aiConf(k).name || WS_AGENT[k])}</button>`).join("")}</div>`}
-    <div style="text-align:right;margin-top:12px"><button class="primary" onclick="saveProfile(this)">${first ? "시작하기" : "저장"}</button></div>`);
-  profPreview(); setTimeout(() => $("profName").focus(), 50);
+    <input id="profName" maxlength="40" value="${esc(S.user || "")}" placeholder="예) 민재" oninput="profPreview()" onkeydown="if(event.key==='Enter')saveProfile(this)" class="pf-in">
+    <div class="mut" style="margin-top:16px">내 AI</div>
+    <div class="pf-ais">${Object.keys(WS_AGENT).map(pfAiRow).join("")}</div>
+    <div style="text-align:right;margin-top:14px"><button class="primary" onclick="saveProfile(this)">${first ? "시작하기" : "저장"}</button></div>`);
+  profPreview();
+  if (aiOpen) pfAiToggle(aiOpen); else setTimeout(() => $("profName").focus(), 50);
+}
+/* 내 AI: 줄을 누르면 그 아래에서 이름·아이콘·기본 모델을 고친다. 프로필 저장 때 함께 저장 */
+function pfAiRow(k) {
+  const c = aiConf(k), nm = c.name || WS_AGENT[k];
+  return `<div class="pf-ai" data-k="${k}"><button type="button" class="pf-ai-h" aria-expanded="false" onclick="pfAiToggle('${k}')"><span class="av ai-av">${AVATARS[c.icon] || esc(nm[0])}</span><b>${esc(nm)}</b><span class="s">${esc([c.name ? WS_AGENT[k] : "", c.model ? modelLabel(k, c.model) : ""].filter(Boolean).join(" · "))}</span><span class="c">▾</span></button><div class="pf-ai-b" hidden></div></div>`;
+}
+function pfAiToggle(k) {
+  const row = document.querySelector(`.pf-ai[data-k="${k}"]`); if (!row) return;
+  const body = row.querySelector(".pf-ai-b"), open = body.hidden;
+  body.hidden = !open; row.querySelector(".pf-ai-h").setAttribute("aria-expanded", open); row.classList.toggle("on", open);
+  if (!open || body.dataset.ok) return;
+  const c = aiConf(k), st = window._pfAi[k] = window._pfAi[k] || {name: c.name || "", icon: c.icon || "", model: c.model || ""};
+  body.dataset.ok = "1";
+  body.innerHTML = `<div class="icpick">${Object.keys(AVATARS).map(i => `<button type="button" class="${st.icon === i ? "on" : ""}" data-ic="${i}" title="${ICON_NAMES[i]}" aria-label="${ICON_NAMES[i]}" onclick="pfAiIcon('${k}', this)">${AVATARS[i]}</button>`).join("")}</div>
+    <div class="pf-ai-f"><label><span class="mut">이름</span><input class="pf-in" maxlength="20" value="${esc(st.name)}" placeholder="${esc(WS_AGENT[k])}" oninput="window._pfAi['${k}'].name=this.value.trim()"></label>
+    <label><span class="mut">기본 모델</span><select class="pf-in" onchange="pfAiModel('${k}', this)">${modelOptions(k, st.model, toolDefLabel(k))}</select></label></div>`;
+  setTimeout(() => body.querySelector("input.pf-in").focus(), 30);
+}
+function pfAiIcon(k, btn) {
+  const st = window._pfAi[k]; st.icon = btn.classList.contains("on") ? "" : btn.dataset.ic;
+  btn.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.ic === st.icon));
+  const av = btn.closest(".pf-ai").querySelector(".pf-ai-h .av"); av.innerHTML = AVATARS[st.icon] || esc((st.name || WS_AGENT[k])[0]);
+}
+function pfAiModel(k, sel) {
+  const st = window._pfAi[k], v = modelPick(sel, st.model);
+  if (v !== null) st.model = v;
+  sel.innerHTML = modelOptions(k, st.model, toolDefLabel(k));
+}
+async function pfAiSave() {
+  let changed = false;
+  for (const [tool, st] of Object.entries(window._pfAi || {})) {
+    const c = aiConf(tool);
+    if ((c.name || "") === st.name && (c.icon || "") === st.icon && (c.model || "") === st.model) continue;
+    const r = await api("/api/agent-name", {tool, name: st.name, icon: st.icon, model: st.model});
+    if (r.code !== 0) { toast("⚠️ AI 설정", r.output); continue; }
+    S.agentNames = S.agentNames || {}; S.agentNames[tool] = {name: st.name, icon: st.icon, model: st.model}; changed = true;
+  }
+  if (!changed) return;
+  const cm = $("chatModel"); if (cm) cm.innerHTML = modelOptions("claude", localStorage.getItem("chatModel") || "");
+  TK.bodySig = ""; if ($("tkHead")) $("tkHead").dataset.k = ""; wsRender(); if (TK.open) tkRender();
 }
 /* 팀: 저장소 하나 = 팀 하나. 팀 정보(kit/team.json)가 없으면 개인으로 쓰는 키트다 */
 function teamChoice(first) {
@@ -1536,7 +1655,7 @@ async function joinTeam(btn, name) {
 }
 function profIcon(btn) {
   window._prof.icon = window._prof.icon === btn.dataset.ic ? "" : btn.dataset.ic;
-  document.querySelectorAll(".icpick button").forEach(b => b.classList.toggle("on", b.dataset.ic === window._prof.icon));
+  document.querySelectorAll("#profIc button").forEach(b => b.classList.toggle("on", b.dataset.ic === window._prof.icon));
   profPreview();
 }
 function profPreview() {
@@ -1565,6 +1684,7 @@ async function saveProfile(btn) {
   try {
     const r = await api("/api/profile", {name, photo: window._prof.photo || "", icon: window._prof.icon || ""});
     if (r.code !== 0) { toast("⚠️ 프로필", r.output); return; }
+    await pfAiSave();
     $("modal").style.display = "none"; toast("✅ 프로필", r.output);
     if ($("profJoin") && $("profJoin").checked) await joinTeam(null, name);
     load();
@@ -1613,6 +1733,7 @@ async function doReset(btn, purge) {
 }
 /** 상단 바 작은 글씨: 팀(없으면 개인) / 지금 화면 */
 function topSub() {
+  if (!$("topSub")) return;
   const on = [...document.querySelectorAll("#nav a.on .lb")].find(x => x.offsetParent), team = ctxMode() === "personal" ? "개인" : S && S.team ? (S.team.name || "팀") : (obTeam() || "팀 키트");
   $("topSub").textContent = team + " / " + (on ? on.textContent.trim() : "Overview");
 }
@@ -2722,7 +2843,7 @@ function docMdToHtml(md) {
     if (/^\s*\|.*\|\s*$/.test(l)) {
       const rows = []; while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
       const cells = r => r.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => docInline(c.trim()) || "<br>");
-      out.push("<table><tbody>" + rows.filter(r => !/^\s*\|(\s*:?-+:?\s*\|)+\s*$/.test(r)).map((r, k) => "<tr>" + cells(r).map(c => k === 0 ? `<th>${c}</th>` : `<td>${c}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+      out.push("<table><tbody>" + rows.filter(r => !/^\s*\|(\s*:?-+:?\s*\|)+\s*$/.test(r)).map((r, k) => "<tr>" + cells(r).map(c => k === 0 ? `<th>${c}</th>` : `<td${/^[\s$₩~≈+\-]*[\d.,]+\s*(%|ms|s|초|건|개|MB|KB|원)?$/.test(c) ? ' class="num"' : ''}>${c}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
       continue;
     }
     const h = l.match(/^(#{1,3})\s+(.*)$/); if (h) { out.push(`<h${h[1].length}>${docInline(h[2]) || "<br>"}</h${h[1].length}>`); i++; continue; }
@@ -4128,7 +4249,7 @@ function tkMeta(s) {
   if (c === "ask") { const k = tkAskKind(s), sumText = s.summary && s.summary.text ? s.summary.text.replace(/^요약 · /, "") : "";
     return `<div class="m q">${esc(k === "gate" ? sumText || "결과를 확인하고 승인해 주세요" : s.askText)}</div>${s.archivedAt ? "" : k === "ask" ? tkReply(s, "직접 답하기") : tkAskAct(s)}`; }
   if (c === "review" || c === "done") { const f = tkFiles(sum).length;
-    return `<div class="m">${f ? `파일 ${f}개 변경` : "바꾼 파일 없음"}${sum.tests ? ` · 테스트 ${sum.testOk ? "통과로 보임" : "실패로 보임"}` : ""}</div>${c === "review" && !s.archivedAt ? tkReply(s, "이어서 시키기", `<button onclick="wsAct(${jsq(s.config.id)}, 'reviewed', {}, this)">확인 완료</button>`) : ""}`; }
+    return `<div class="m">${f ? `파일 ${f}개 변경` : "바꾼 파일 없음"}${sum.tests ? ` · 테스트 ${sum.testOk ? "통과로 보임" : "실패로 보임"}` : ""}</div>${c === "review" && !s.archivedAt ? tkReply(s, "이어서 시키기") : ""}`; }
   if (s.status === "failed") return `<div class="m e">실패 · 열어서 다시 시작</div>`;
   if (s.status === "stopped") return `<div class="m">중단됨</div>`;
   return `<div class="m">${s.config.steps.length ? `단계 ${s.config.steps.length}개` : "시작 전"}</div>`;
@@ -4328,7 +4449,7 @@ function hmTasks() {
   if (w.dataset.k === sig) return; w.dataset.k = sig;
   const MAX = 6, shown = OV.all ? mine : mine.slice(0, MAX);
   w.innerHTML = !WS.loaded ? `<div class="empty">불러오는 중…</div>` : mine.length ? `<div class="ov-wait">${shown.map(s => { const id = s.config.id, on = OV.exp === id;
-      return `<div class="ov-w ${on ? "on" : ""}"><button class="ov-wh" aria-expanded="${on}" onclick="OV.exp=${on ? "null" : jsq(id)};hmTasks()"><span class="tk-pill ${tkCol(s)}">${TK_LABEL[tkCol(s)]}</span><b>${esc(s.config.task)}</b><span class="ov-prev">${esc(ovPreview(s))}</span><span class="ov-p">${ovIcon(s.config.workingDirectory, "sm")}${esc(tkName(s.config.workingDirectory))}</span><span class="car">${on ? "▾" : "▸"}</span></button>${ovMore(s)}
+      return `<div class="ov-w ${on ? "on" : ""}"><button class="ov-wh" aria-expanded="${on}" onclick="ovExp(${jsq(id)})"><span class="tk-pill ${tkCol(s)}">${TK_LABEL[tkCol(s)]}</span><b>${esc(s.config.task)}</b><span class="ov-prev">${esc(ovPreview(s))}</span><span class="ov-p">${ovIcon(s.config.workingDirectory, "sm")}${esc(tkName(s.config.workingDirectory))}</span><span class="car">${on ? "▾" : "▸"}</span></button>${ovMore(s)}
         ${on ? `<div class="ov-wb">${ovWaitBody(s)}<div class="ov-open"><button class="linkish" onclick="go('tasks');tkOpen(${jsq(id)})">대화 전체 열기 →</button></div></div>` : ""}</div>`; }).join("")}
       ${mine.length > MAX ? `<button class="ov-more" onclick="OV.all=!OV.all;hmTasks()">${OV.all ? "접기" : `${mine.length - MAX}개 더 보기`}</button>` : ""}</div>`
     : `<div class="ov-empty">없음</div>`;
@@ -4342,7 +4463,14 @@ function ovPreview(s) {
   if (tkCol(s) === "ask") return s.askText || "단계 승인";
   return String((s.summary || {}).answer || "").replace(/[#*`>]/g, "").split("\n").filter(Boolean)[0] || "결과 확인";
 }
-/* 종류마다 그 자리에서 할 수 있는 것. 보내기와 확인 완료는 한 줄 오른쪽에 나란히 */
+/* 종류마다 그 자리에서 할 수 있는 것 */
+/* 검토 필요 카드를 펼쳐 읽고 접으면(또는 다른 카드를 펼치면) 확인한 것으로 본다. 펼친 동안에는 목록에서 빠지지 않게 접을 때 표시한다 */
+function ovExp(id) {
+  const prev = OV.exp, ps = prev && WS.list.find(x => x.config.id === prev);
+  OV.exp = prev === id ? null : id;
+  if (ps && tkCol(ps) === "review") wsAct(prev, "reviewed", {quiet: "1"});
+  hmTasks();
+}
 function ovWaitBody(s) {
   const id = s.config.id, q = jsq(id), c = tkCol(s), sum = s.summary || {};
   const reply = (ph, extra) => `<div class="ov-reply"><textarea data-id="${esc(id)}" rows="1" placeholder="${ph}" aria-label="${ph}" oninput="OV.draft[this.dataset.id]=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();ovSend(${q}, this)}"></textarea>${extra || ""}</div>`;
@@ -4358,7 +4486,7 @@ function ovWaitBody(s) {
   const ans = String(sum.answer || "").trim(), long = ans.length > 400, open = OV.open.has(id), f = tkFiles(sum);
   return `${ans ? `<div class="ov-ans">${mdToHtml(long && !open ? ans.slice(0, 400) + "…" : ans)}</div>` : ""}
     <div class="ov-meta">${f.length ? `파일 ${f.length}개 변경` : "바꾼 파일 없음"}${sum.tests ? ` · 테스트 ${sum.testOk ? "통과" : "실패"}` : ""}${long ? ` · <button class="linkish" onclick="OV.open.${open ? "delete" : "add"}(${q});hmTasks()">${open ? "접기" : "전체 보기"}</button>` : ""}</div>
-    ${chips}${reply("이어서 시키기", `<button onclick="wsAct(${q}, 'reviewed', {}, this)">확인 완료</button>`)}`;
+    ${chips}${reply("이어서 시키기")}`;
 }
 async function ovQuick(id, text, btn) {
   btn.parentNode.querySelectorAll("button").forEach(b => b.disabled = true);
@@ -4556,36 +4684,7 @@ function tkMe() { return `<span class="av">${S && S.photo ? `<img alt="" src="${
 const tkAi = c => { const ic = aiConf(c.agent).icon;
   return `<span class="av ai-av" role="button" tabindex="0" title="AI 이름·아이콘·기본 모델 바꾸기" onclick="aiEdit(${jsq(c.agent || "claude")})" style="background:#e9edf3;color:#324ca5">${AVATARS[ic] || esc(wsAgent(c)[0])}</span>`; };
 /* AI 도구를 화면에서 부를 이름과 아이콘. 비우면 도구 이름으로 */
-function aiEdit(tool) {
-  const cur = aiConf(tool); window._aiIc = cur.icon || ""; window._aiMd = cur.model || "";
-  modal(`<b style="font-size:18px">AI 설정</b><div class="sub" style="margin-top:4px">${esc(WS_AGENT[tool] || tool)}를 이 화면에서 부를 이름이에요. 비우면 "${esc(WS_AGENT[tool] || tool)}"로 보여요.</div>
-    <div class="mut" style="margin-top:14px">도구</div><select id="aiTool" onchange="$('modal').style.display='none';aiEdit(this.value)">${Object.keys(WS_AGENT).map(k => `<option value="${k}" ${k === tool ? "selected" : ""}>${WS_AGENT[k]}</option>`).join("")}</select>
-    <div class="mut" style="margin-top:14px">아이콘</div>
-    <div class="icpick">${Object.keys(AVATARS).map(k => `<button type="button" class="${window._aiIc === k ? "on" : ""}" data-ic="${k}" title="${ICON_NAMES[k]}" aria-label="${ICON_NAMES[k]}" onclick="window._aiIc=this.classList.contains('on')?'':this.dataset.ic;this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ic===window._aiIc))">${AVATARS[k]}</button>`).join("")}</div>
-    <div class="mut" style="margin-top:14px">이름</div>
-    <input id="aiName" maxlength="20" value="${esc(cur.name || "")}" placeholder="예) 레고봇" onkeydown="if(event.key==='Enter')aiSave(${jsq(tool)}, this)" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">
-    <div class="mut" style="margin-top:14px">기본 모델</div>
-    <select id="aiModelPick" onchange="aiModelChange(this, ${jsq(tool)})" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit">${modelOptions(tool, window._aiMd, "도구 기본")}</select>
-    <div class="sub" style="margin-top:4px">대화·태스크에서 모델을 따로 고르지 않으면 이 모델로 실행해요.</div>
-    <div class="err" id="aiErr" style="color:var(--red);font-size:13px;margin-top:6px"></div>
-    <div style="text-align:right;margin-top:8px"><button class="primary" onclick="aiSave(${jsq(tool)}, this)">저장</button></div>`);
-  setTimeout(() => $("aiName").focus(), 50);
-}
-function aiModelChange(sel, tool) {
-  const v = modelPick(sel, window._aiMd);
-  if (v !== null) window._aiMd = v;
-  sel.innerHTML = modelOptions(tool, window._aiMd, "도구 기본");
-}
-async function aiSave(tool, btn) {
-  btn.disabled = true;
-  try {
-    const name = $("aiName").value.trim(), model = window._aiMd || "", r = await api("/api/agent-name", {tool, name, icon: window._aiIc || "", model});
-    if (r.code !== 0) { $("aiErr").textContent = r.output; return; }
-    S.agentNames = S.agentNames || {}; S.agentNames[tool] = {name, icon: window._aiIc || "", model};
-    const cm = $("chatModel"); if (cm && tool === "claude") cm.innerHTML = modelOptions("claude", localStorage.getItem("chatModel") || "");
-    $("modal").style.display = "none"; TK.bodySig = ""; if ($("tkHead")) $("tkHead").dataset.k = ""; wsRender(); if (TK.open) tkRender(); toast("✅ AI 설정", r.output);
-  } catch (e) { $("aiErr").textContent = e.message; } finally { btn.disabled = false; }
-}
+function aiEdit(tool) { openProfile(false, tool); }
 /* "명령 실행: cd a; cat b | head" → "cd · cat · head" (긴 명령 줄 대신 무엇을 하는지만). 명령이 아니면 앞부분 */
 /* 명령 한 줄에서 실행한 프로그램 이름만 (cd, cat, grep …) */
 function tkCmdWords(t) {
@@ -4617,6 +4716,7 @@ function tkMeText(t) {
 function tkMessages(s) {
   const out = [], raw = [], c = s.config, perms = {};
   let lastAsk = -1, lastGate = -1;
+  const permItem = ok => { for (let j = out.length - 1; j >= 0 && out[j].k !== "me" && out[j].k !== "ai"; j--) if (out[j].k === "perm" && out[j].ok === ok) return out[j]; return null; };
   for (const e of WS.logs[c.id] || []) {
     if (e.kind === "me") { raw.length = 0; out.push({k: "me", text: e.text, at: e.at}); }
     else if (e.kind === "summary") {
@@ -4628,8 +4728,10 @@ function tkMessages(s) {
     else if (e.kind === "error") out.push({k: "sys", e: true, text: e.text});
     else if (e.kind === "limit") out.push({k: "sys", e: true, text: e.text});
     else if (e.kind === "perm") { raw.push(e); perms[e.req] = e.text; }
-    else if (e.kind === "permdone") { const prev = out[out.length - 1], cmd = perms[e.req] || "";   // 이어서 허용한 명령은 한 줄로 합친다
-      if (prev && prev.k === "perm" && prev.ok === !!e.ok) prev.cmds.push(cmd); else out.push({k: "perm", ok: !!e.ok, cmds: [cmd]}); }
+    else if (e.kind === "permdone") { const it = permItem(!!e.ok), cmd = perms[e.req] || "";   // 한 번의 지시에서 허용한 명령은 한 줄로
+      if (it) it.cmds.push(cmd); else out.push({k: "perm", ok: !!e.ok, cmds: [cmd]}); }
+    else if (e.kind === "info" && /^권한을/.test(e.text || "")) { const mode = (String(e.text).match(/'([^']+)'/) || [])[1], it = permItem(true);
+      if (it) { if (mode) it.mode = mode; } else if (mode) out.push({k: "perm", ok: true, cmds: [], mode}); }
     else if (e.kind === "approved") out.push({k: "sys", text: "승인했어요"});
     else if (e.kind === "sync") out.push({k: "sys", text: e.text});
     else if (e.kind === "step") out.push({k: "sys", text: "▶ " + e.text});
@@ -4659,6 +4761,25 @@ function tkAnsHtml(ans) {
     return seenText ? `<details class="tk-ans-more"><summary><span class="s">${esc(sum(b))}</span><span class="m">더보기</span></summary>${md}</details>` : md;
   }).join("");
 }
+/* 답에 나온 파일 경로(/Users/…/a.html, ~/x.md, docs/a.png)를 누르면 오른쪽 칸에서 연다. 태그 밖 글자만 바꾼다 */
+const TK_FILE_RE = /(?<![\w:/.\-])((?:~\/|\/(?:Users|home|private|tmp|var|opt|Volumes|mnt)\/|[A-Za-z]:\\|(?:[\w.\-]+\/)+)[^\s<>"'`()]*?\.(?:html?|md|markdown|txt|log|json|csv|ya?ml|xml|svg|png|jpe?g|gif|webp|pdf))(?![\w\/])/g;
+function tkLinkFiles(html, id) {
+  return html.split(/(<[^>]+>)/).map(part => part.startsWith("<") ? part : part.replace(TK_FILE_RE, (m0, p) => {
+    const raw = p.replace(/&amp;/g, "&");
+    return `<a class="tk-file" href="#" title="오른쪽에서 열기" onclick="event.preventDefault();tkFileOpen(${jsq(id)}, ${jsq(raw)})">${p}</a>`;
+  })).join("");
+}
+async function tkFileOpen(id, path) {
+  try {
+    const r = await fetch("/api/ws-file?" + new URLSearchParams({id, path}), {headers: {"X-Kit-Token": TOKEN}});
+    if (!r.ok) { toast("파일을 열 수 없어요", await r.text()); return; }
+    const type = (r.headers.get("Content-Type") || "").split(";")[0], kind = type === "text/html" ? "html" : type.startsWith("image/") ? "img" : type === "application/pdf" ? "pdf" : /\.(md|markdown)$/i.test(path) ? "md" : "text";
+    const file = {path, kind};
+    if (kind === "md" || kind === "text") file.text = await r.text(); else file.url = URL.createObjectURL(await r.blob());
+    if (TK.pv && TK.pv.file && TK.pv.file.url) URL.revokeObjectURL(TK.pv.file.url);
+    TK.pv = {id, file, ver: 0}; TK.pvShut = null; tkPvRender();
+  } catch (e) { toast("파일을 열 수 없어요", e.message); }
+}
 /* 대화 시간: 오늘이면 14:02, 아니면 1/2 14:02 */
 function tkTime(at) {
   if (!at) return ""; const d = new Date(typeof at === "number" ? at : String(at).replace(" ", "T")); if (isNaN(d)) return "";
@@ -4667,31 +4788,35 @@ function tkTime(at) {
 }
 function tkAiCard(c, m) {
   return `<div class="tk-msg">${tkAi(c)}<div title="${esc(m.sum.at || "")}"><div class="who"><b>${esc(wsAgent(c))}</b>${tkTime(m.sum.at) ? " · " + esc(tkTime(m.sum.at)) : ""}</div>
-    <div class="tx tk-md">${m.ans ? tkAnsHtml(m.ans) : `<span style="color:var(--mut)">(답이 비어 있어요)</span>`}</div></div></div>`;
+    <div class="tx tk-md">${m.ans ? tkLinkFiles(tkAnsHtml(m.ans), c.id) : `<span style="color:var(--mut)">(답이 비어 있어요)</span>`}</div></div></div>`;
 }
 function tkThread(s) {
   const c = s.config, col = tkCol(s), q = jsq(c.id), arch = !!s.archivedAt;
   const rm = s.remote || {}, headSig = [c.id, c.task, s.status, col, s.wtBranch, s.archivedAt, rm.busy, rm.device, rm.from].join("|");
   if (!TK.titleEdit && $("tkHead").dataset.k !== headSig) { $("tkHead").dataset.k = headSig;
     $("tkHead").innerHTML = `<div class="tk-top"><button class="back" onclick="tkClose()">← ${TK.arch ? "보관함" : TK.proj ? esc(tkName(TK.proj)) : "All Tasks"}</button><span style="flex:1"></span>${arch ? "" : `<button class="ghost tk-hb" title="보드에서 숨기고 기록은 남겨요" onclick="ovDo(${q}, 'archive', this)">보관</button><button class="ghost tk-hb del" title="대화 기록까지 지워요" onclick="ovDo(${q}, 'delete', this)">삭제</button>`}</div>
-      <div style="display:flex;align-items:center;gap:10px"><h2 id="tkTitle" class="tk-title" role="button" tabindex="0" title="눌러서 제목 고치기${c.titleAuto ? " · AI가 첫 답에서 제목을 정해요" : ""}" onclick="tkTitleEdit()" onkeydown="if(event.key==='Enter')tkTitleEdit()">${esc(c.task)}</h2>${arch ? `<span class="tk-pill">보관됨</span>` : `<span class="tk-pill ${col}">${TK_LABEL[col]}</span>`}</div>
-      <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><button class="tk-chip pv-chip" title="개발 서버 화면을 옆에 띄워요 (.claude/launch.json)" onclick="TK.pv ? tkPvClose() : tkPvOpen(${q})">미리보기</button><span class="tk-chip" title="${esc(c.workingDirectory)}">${ovIcon(c.workingDirectory, "xs")}${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}${rm.busy ? `<span class="tk-chip" title="다른 PC가 마지막으로 올린 상태예요">💻 ${esc(rm.device)}에서 실행 중</span>` : rm.from ? `<span class="tk-chip" title="다른 PC에서 만든 태스크예요">💻 ${esc(rm.from)}에서 만듦</span>` : ""}</div>`; }
+      <div style="display:flex;align-items:center;gap:10px"><h2 id="tkTitle" class="tk-title" role="button" tabindex="0" title="눌러서 제목 고치기${c.titleAuto ? " · AI가 첫 답에서 제목을 정해요" : ""}" onclick="tkTitleEdit()" onkeydown="if(event.key==='Enter')tkTitleEdit()">${esc(c.task)}</h2>${arch ? `<span class="tk-pill">보관됨</span>` : ""}</div>`; }
   const log = WS.logs[c.id] || [], bodySig = [c.id, s.status, log.length, s.reviewed, s.askText, s.archivedAt, s.runStart ? Math.floor((Date.now() - s.runStart) / 60000) : ""].join("|");
   const inp = $("tkInput"), running = s.status === "running";
   inp.disabled = running || arch; modelFill($("tkModel"), c); permFill($("tkPerm"), c); $("tkPerm").disabled = arch; $("tkPermBtn").disabled = arch;
-  inp.placeholder = arch ? "보관한 태스크예요 · 꺼내면 이어서 적을 수 있어요" : running ? "AI가 일하는 중이에요 · 끝나면 이어서 적을 수 있어요" : col === "ask" ? "AI의 질문에 답하거나 고칠 점을 적어요 (Enter)" : col === "review" || col === "done" ? "고칠 점이나 다음 할 일을 적으면 이 태스크에서 이어서 해요 (Enter)" : "지시 남기기 (Enter)";
+  const sugg = !arch && !running ? ((s.summary || {}).replies || []).filter(Boolean) : [];
+  TK.sugg = sugg;
+  inp.placeholder = sugg.length ? sugg[0] : arch ? "보관한 태스크예요 · 꺼내면 이어서 적을 수 있어요" : running ? "AI가 일하는 중이에요 · 끝나면 이어서 적을 수 있어요" : col === "ask" ? "AI의 질문에 답하거나 고칠 점을 적어요 (Enter)" : col === "review" || col === "done" ? "고칠 점이나 다음 할 일을 적으면 이 태스크에서 이어서 해요 (Enter)" : "지시 남기기 (Enter)";
   // AI가 한 번 일을 마칠 때마다 미리보기를 다시 불러온다. 닫혀 있었으면 설정이 있을 때만 연다 (사람이 ✕로 닫은 태스크는 두고)
   const nSum = tkSumCount(c.id);
-  if (TK.pv && TK.pv.id === c.id) { if (nSum !== TK.pv.nSum) { TK.pv.nSum = nSum; TK.pv.ver++; tkPvOpen(c.id); } }
+  if (TK.pv && TK.pv.file) { /* 대화에서 연 파일은 사람이 닫을 때까지 둔다 */ }
+  else if (TK.pv && TK.pv.id === c.id) { if (nSum !== TK.pv.nSum) { TK.pv.nSum = nSum; TK.pv.ver++; tkPvOpen(c.id); } }
   else if (TK.pvAt !== undefined && TK.pvAt !== nSum && TK.pvShut !== c.id) tkPvOpen(c.id, true);
   TK.pvAt = nSum;
   if (TK.bodySig === bodySig) return; TK.bodySig = bodySig;
   const body = $("tkBody"), atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
   const {out, raw, lastAsk, lastGate} = tkMessages(s);
+  /* 사람이 답할 차례: 상자 대신 질문 한 줄 + 작은 버튼. 답은 아래 입력창에 (예상 답은 입력창에 흐리게, Tab으로 채움) */
+  const qBox = (text, acts) => `<div class="tk-q" role="group" aria-label="답할 차례"><div class="q">${esc(text)}</div><div class="a">${acts}</div></div>`;
   const askBox = text => s.askPerm
-    ? `<div class="tk-box ask"><div>${esc(text)}</div><button onclick="wsAct(${q}, 'deny', {}, this)">아니오</button><button class="primary" onclick="wsAct(${q}, 'allow-all', {}, this)">예</button></div>`
-    : `<div class="tk-box ask"><div><b>AI가 물어봐요</b>\n${esc(text)}</div><button onclick="$('tkInput').focus()">답글로 답하기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">그대로 진행</button></div>`;
-  const gateBox = () => `<div class="tk-box ask"><div><b>확인 후 승인해 주세요</b>${s.done < s.total ? `\n승인하면 다음 단계를 시작해요` : `\n마지막 단계예요`}</div><button onclick="$('tkInput').focus()">고칠 점 적기</button><button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">승인</button></div>`;
+    ? qBox(text, `<button onclick="wsAct(${q}, 'deny', {}, this)">거절</button><button class="primary" onclick="wsAct(${q}, 'allow-all', {}, this)">허용</button>`)
+    : qBox(text, `<button onclick="wsAct(${q}, 'approve', {}, this)">AI에게 맡기기</button>`);
+  const gateBox = () => qBox(s.done < s.total ? "확인하고 승인하면 다음 단계를 시작해요" : "마지막 단계예요. 확인하고 승인해 주세요", `<button class="primary" onclick="wsAct(${q}, 'approve', {}, this)">승인</button>`);
   const waiting = s.status === "waiting" && !arch;   // 보관한 태스크는 승인·답 버튼 없이 읽기만
   let html = out.map((m, i) => {
     if (m.k === "me") { const a = tkAttSplit(m.text);
@@ -4699,8 +4824,9 @@ function tkThread(s) {
     if (m.k === "ai") return tkAiCard(c, m);
     if (m.k === "ask") return i === lastAsk && waiting ? askBox(m.text) : `<div class="tk-sys">AI가 물었어요: ${esc(m.text)}</div>`;
     if (m.k === "gate") return i === lastGate && waiting && !s.askText ? gateBox() : "";
-    if (m.k === "perm") { const w = [...new Set(m.cmds.flatMap(tkCmdWords))], brief = w.length > 6 ? w.slice(0, 6).join(", ") + ` 외 ${w.length - 6}개` : w.join(", ") || "명령";
-      return `<details class="tk-sys tk-perm"><summary>${m.ok ? "허용한 명령" : "거절한 명령"} · ${esc(brief)}</summary>${m.cmds.map(c => `<code>${esc(String(c).replace(/^명령 실행: /, ""))}</code>`).join("")}</details>`; }
+    if (m.k === "perm") { const n = m.cmds.filter(Boolean).length, head = m.mode ? `권한을 ${m.mode}(으)로 바꿨어요` : "";
+      const line = n ? `${head ? head + " · " : ""}명령 ${n}개를 ${m.ok ? "허용" : "거절"}했어요` : head;
+      return n ? `<details class="tk-sys tk-perm"><summary>${esc(line)}</summary>${m.cmds.map(c => `<code>${esc(String(c).replace(/^명령 실행: /, ""))}</code>`).join("")}</details>` : `<div class="tk-sys tk-perm">${esc(line)}</div>`; }
     return `<div class="tk-sys ${m.e ? "e" : ""}">${esc(m.text)}</div>`;
   }).join("");
   if (waiting && s.askText && lastAsk < 0) html += askBox(s.askText);
@@ -4767,6 +4893,14 @@ function tkAttRender() {
   $("tkAtt").innerHTML = (TK.imgs || []).map((d, i) => `<span><img alt="붙인 이미지 ${i + 1}" src="${esc(d)}"><button type="button" aria-label="이미지 빼기" onclick="TK.imgs.splice(${i},1);tkAttRender()">✕</button></span>`).join("");
 }
 /* 서버가 지시 끝에 붙인 첨부 경로(AI용)는 말풍선에서 빼고 장수만 보여 준다 */
+/* 입력창이 비었거나 예상 답이 들어 있을 때 Tab: 예상 답을 채우고, 다시 누르면 다음 예상 답으로 */
+function tkSuggTab(e, inp) {
+  const list = TK.sugg || [], v = inp.value.trim(), i = list.indexOf(v);
+  if (!list.length || (v && i < 0)) return;
+  e.preventDefault();
+  inp.value = list[(i + 1) % list.length];
+  inp.placeholder = list.length > 1 ? list[(i + 2) % list.length] : inp.placeholder;
+}
 function tkAttSplit(t) {
   const i = String(t || "").indexOf("\n\n[첨부 이미지]"); if (i < 0) return {text: t, n: 0};
   return {text: t.slice(0, i), n: (t.slice(i).match(/\n- /g) || []).length};
@@ -4774,29 +4908,70 @@ function tkAttSplit(t) {
 function tkNew(dir, desc) {
   const fixed = dir || TK.proj || "", first = fixed || localStorage.getItem("chatDir") || "";
   const seen = new Set(), dirs = [first, ...tkProjects().map(p => p.dir), ...((S && S.projects) || []).map(p => p.path)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));
-  $("modalBody").innerHTML = `<div class="tk-new"><div class="nt-row">담당 AI <select id="ntAgent" aria-label="담당 AI">${Object.keys(WS_AGENT).map(k => `<option value="${k}">${esc(aiConf(k).name ? aiConf(k).name + " · " + WS_AGENT[k] : WS_AGENT[k])}</option>`).join("")}</select>
-      ${fixed ? `<span style="margin-left:8px" title="${esc(fixed)}">📁 <b>${esc(tkName(fixed))}</b>에 만들어요</span><input type="hidden" id="ntDir" value="${esc(fixed)}">` : `<span style="margin-left:8px">프로젝트</span><select id="ntDir" aria-label="프로젝트 폴더">${dirs.filter(d => !tkGeneral(d)).map(d => `<option value="${esc(d)}">${esc(tkName(d))}</option>`).join("")}<option value="">프로젝트 없이</option></select><button class="ghost" style="padding:3px 8px" onclick="tkPickDir(this)">📁</button>`}</div>
-    <textarea class="nt-desc only" id="ntDesc" placeholder="무엇을 할지 적어 주세요… (무엇을, 어떻게 되면 끝인지)" aria-label="할 일" maxlength="2000"></textarea>
-    <div class="nt-hint" id="ntHint">⚡ 만들면 AI가 바로 시작하고 제목도 정해요. 제목은 태스크 화면 위에서 눌러 고칠 수 있어요.</div><div class="err" id="ntErr" style="color:var(--red);font-size:13px"></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button onclick="$('modal').style.display='none'">취소</button><button class="primary" id="ntGo" onclick="tkCreate(this)">태스크 만들기 · Ctrl+Enter</button></div></div>`;
+  const agents = Object.keys(WS_AGENT).map(k => { const have = !S || !S.agentsCli || k === "claude" || hasAgent(k); return `<option value="${k}" ${have ? "" : "disabled"}>${esc(aiConf(k).name ? aiConf(k).name + " · " + WS_AGENT[k] : WS_AGENT[k])}${have ? "" : " (이 PC에 없음)"}</option>`; }).join("");
+  const dirOpts = fixed ? `<option value="${esc(fixed)}">${esc(tkName(fixed))}</option>` : dirs.filter(d => !tkGeneral(d)).map(d => `<option value="${esc(d)}">${esc(tkName(d))}</option>`).join("") + `<option value="">프로젝트 없이</option>`;
+  $("modalBody").innerHTML = `<div class="tk-new">
+    <div class="nt-row">
+      <div class="pm-wrap nt-wrap"><button type="button" class="nt-chip" id="ntAiBtn" aria-haspopup="menu" aria-expanded="false" onclick="ntMenu('ai')"></button><div class="pm-menu nt-menu" id="ntAiMenu" role="menu" hidden></div></div>
+      <div class="pm-wrap nt-wrap"><button type="button" class="nt-chip" id="ntDirBtn" aria-haspopup="menu" aria-expanded="false" onclick="ntMenu('dir')" ${fixed ? "disabled" : ""}></button><div class="pm-menu nt-menu" id="ntDirMenu" role="menu" hidden></div></div>
+      <select id="ntAgent" hidden>${agents}</select><select id="ntModel" hidden></select><select id="ntDir" hidden>${dirOpts}</select>
+    </div>
+    <textarea class="nt-desc only" id="ntDesc" placeholder="무엇을 할지 적어 주세요" aria-label="할 일" maxlength="2000"></textarea>
+    <div class="err" id="ntErr" style="color:var(--red);font-size:13px"></div>
+    <div class="nt-foot"><span><kbd>Enter</kbd> 만들기 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 줄 바꿈 · <kbd>Esc</kbd> 닫기</span><span class="nt-busy" id="ntBusy" hidden>만드는 중…</span></div></div>`;
+  const ntModels = () => { $("ntModel").innerHTML = modelOptions($("ntAgent").value, "").replace(/<option value="__custom">[^<]*<\/option>/, ""); };
+  ntModels(); ntLabel();
+  TK.ntModels = ntModels;
   $("modal").style.display = "flex"; $("ntDesc").focus(); if (desc) $("ntDesc").value = desc;
-  $("modalBody").onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && $("ntGo")) { e.preventDefault(); tkCreate($("ntGo")); } };
+  $("modalBody").onkeydown = e => {
+    if (e.key === "Escape") { const open = document.querySelector(".nt-menu:not([hidden])"); if (open) { e.preventDefault(); e.stopPropagation(); ntMenu(); return; } }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.target.id === "ntDesc") { e.preventDefault(); tkCreate(); }
+  };
 }
+const ntOptText = o => o ? o.textContent.replace(/\s*\(.*\)\s*$/, "") : "";
+const ntModelText = o => { const a = WS_AGENT[$("ntAgent").value] || ""; return o ? o.textContent.replace(a, "").trim() || o.textContent : ""; };
+function ntLabel() {
+  const ag = $("ntAgent"), mo = $("ntModel"), d = $("ntDir"); if (!ag) return;
+  const m = ntModelText(mo.selectedOptions[0]);
+  $("ntAiBtn").innerHTML = `<b>${esc(ntOptText(ag.selectedOptions[0]))}</b>${m ? `<span class="s">${esc(m)}</span>` : ""}<span class="c">▾</span>`;
+  $("ntDirBtn").innerHTML = `<b>${esc(ntOptText(d.selectedOptions[0]) || "프로젝트 없이")}</b>${$("ntDirBtn").disabled ? "" : `<span class="c">▾</span>`}`;
+  $("ntDirBtn").title = d.value || "";
+}
+function ntMenu(which) {
+  ["ai", "dir"].forEach(k => { const m = $(k === "ai" ? "ntAiMenu" : "ntDirMenu"), b = $(k === "ai" ? "ntAiBtn" : "ntDirBtn"); const on = k === which && m.hidden; m.hidden = !on; b.setAttribute("aria-expanded", on); });
+  const item = (v, t, onv, fn, dis, sub) => `<button type="button" role="menuitemradio" aria-checked="${onv}" class="it ${onv ? "on" : ""}" ${dis ? "disabled" : ""} onclick="${fn}(${jsq(v)})"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
+  if (which === "ai" && !$("ntAiMenu").hidden) {
+    const ag = $("ntAgent"), mo = $("ntModel");
+    $("ntAiMenu").innerHTML = `<div class="hd">담당 AI</div>` + [...ag.options].map(o => item(o.value, ntOptText(o), o.selected, "ntPickAgent", o.disabled, o.disabled ? "이 PC에 없음" : "")).join("")
+      + `<hr><div class="hd">모델</div>` + [...mo.options].map(o => item(o.value, ntModelText(o), o.selected, "ntPickModel")).join("");
+  }
+  if (which === "dir" && !$("ntDirMenu").hidden) {
+    const d = $("ntDir");
+    $("ntDirMenu").innerHTML = `<div class="hd">프로젝트</div>` + [...d.options].map(o => item(o.value, o.textContent, o.selected, "ntPickDir", false, o.value)).join("")
+      + `<hr><button type="button" class="it" onclick="tkPickDir(this)"><b>다른 폴더 고르기…</b></button>`;
+  }
+  const open = document.querySelector(".nt-menu:not([hidden])");
+  if (open) { const r = open.previousElementSibling.getBoundingClientRect(); open.style.left = r.left + "px"; open.style.top = (r.bottom + 6) + "px"; open.style.maxHeight = Math.max(200, innerHeight - r.bottom - 20) + "px"; }
+}
+function ntPickAgent(v) { $("ntAgent").value = v; TK.ntModels(); ntLabel(); ntMenu("ai"); ntMenu("ai"); }
+function ntPickModel(v) { $("ntModel").value = v; ntLabel(); ntMenu(); $("ntDesc").focus(); }
+function ntPickDir(v) { $("ntDir").value = v; ntLabel(); ntMenu(); $("ntDesc").focus(); }
+document.addEventListener("click", e => { if (document.querySelector(".nt-menu:not([hidden])") && e.target.isConnected && !e.target.closest(".nt-wrap")) ntMenu(); });
 async function tkPickDir(btn) {
   btn.disabled = true;
-  try { const r = await api("/api/pick-folder", {}); if (r.code !== 0) toast("⚠️ 폴더 고르기", r.output); else if (r.path) { const o = document.createElement("option"); o.value = r.path; o.textContent = r.path.split(/[\\/]/).filter(Boolean).pop(); $("ntDir").prepend(o); $("ntDir").value = r.path; } }
+  try { const r = await api("/api/pick-folder", {}); if (r.code !== 0) toast("⚠️ 폴더 고르기", r.output); else if (r.path) { const o = document.createElement("option"); o.value = r.path; o.textContent = r.path.split(/[\\/]/).filter(Boolean).pop(); $("ntDir").prepend(o); $("ntDir").value = r.path;  ntLabel(); ntMenu(); $("ntDesc").focus(); } }
   catch (e) { toast("⚠️ 폴더 고르기", e.message); } finally { btn.disabled = false; }
 }
-async function tkCreate(btn) {
+async function tkCreate() {
   const goal = $("ntDesc").value.trim(), dir = $("ntDir").value;
   if (!goal) { $("ntErr").textContent = "할 일을 적어 주세요"; return; }
-  btn.disabled = true;
+  if (TK.ntBusy) return; TK.ntBusy = true; $("ntBusy").hidden = false; $("ntDesc").readOnly = true;
   try {
-    const r = await api("/api/ws/task", {dir, title: "", goal, agent: $("ntAgent").value});
+    const r = await api("/api/ws/task", {dir, title: "", goal, agent: $("ntAgent").value, model: $("ntModel").value});
     if (r.code !== 0) { $("ntErr").textContent = r.output; return; }
     lsSet("chatDir", dir); $("modal").style.display = "none";
     await wsRefresh(); tkOpen(r.session.config.id);
-  } catch (e) { $("ntErr").textContent = e.message; } finally { btn.disabled = false; }
+  } catch (e) { $("ntErr").textContent = e.message; } finally { TK.ntBusy = false; if ($("ntBusy")) { $("ntBusy").hidden = true; $("ntDesc").readOnly = false; } }
 }
 
 /* 개인 승인: 나를 기다리는 세션(승인 대기, 막힌 명령이 있는 세션)을 하나씩 골라 읽기 쉽게 검토한다 */
@@ -4940,7 +5115,10 @@ const modelList = agent => agent === "codex" ? ((S && S.codexModels) || []) : (M
 const modelName = (agent, v) => (modelList(agent).find(m => m[0] === v) || [v, v])[1];
 /* 세션에서 고르지 않으면 AI 설정의 기본 모델(없으면 도구 기본)로 실행한다 */
 const aiModel = agent => aiConf(agent).model || "";
-const defaultLabel = agent => aiModel(agent) ? "기본 · " + modelName(agent, aiModel(agent)) : "기본 모델";
+/* 도구마다 기본 모델이 달라서, 도구 설정에 적힌 모델을 이름으로 보여 준다. 설정에 없으면 그 도구가 정한 기본값 */
+const toolDefault = agent => ((S && S.toolModels) || {})[agent] || "";
+const toolDefLabel = agent => toolDefault(agent) ? `${WS_AGENT[agent] || agent} 기본 · ${modelName(agent, toolDefault(agent))}` : `${WS_AGENT[agent] || agent} 기본`;
+const defaultLabel = agent => aiModel(agent) ? "기본 · " + modelName(agent, aiModel(agent)) : toolDefLabel(agent);
 const modelLabel = (agent, v) => v ? modelName(agent, v) : defaultLabel(agent);
 function modelOptions(agent, cur, base) {
   cur = cur || "";
@@ -5062,6 +5240,14 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && TK.pvMax) 
 function tkPvRender() {
   const p = $("tkPv"), v = TK.pv; $("p-tasks").classList.toggle("pv", !!v); $("p-tasks").classList.toggle("pv-max", !!v && !!TK.pvMax); p.hidden = !v;
   if (!v) { p.innerHTML = ""; return; }
+  const ctl = `<button class="icon-btn" title="${TK.pvMax ? "나란히 보기" : "크게 보기"}" aria-label="${TK.pvMax ? "나란히 보기" : "크게 보기"}" onclick="tkPvMax()">${TK.pvMax ? "⤡" : "⤢"}</button><button class="icon-btn" title="닫기" aria-label="닫기" onclick="tkPvClose()">✕</button>`;
+  if (v.file) { const f = v.file, name = f.path.split(/[\\/]/).pop();
+    const body = f.kind === "html" ? `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" src="${esc(f.url)}" title="${esc(name)}"></iframe>`
+      : f.kind === "pdf" ? `<iframe src="${esc(f.url)}" title="${esc(name)}"></iframe>`
+      : f.kind === "img" ? `<img class="pv-img" alt="${esc(name)}" src="${esc(f.url)}">`
+      : f.kind === "md" ? `<div class="pv-doc tk-md">${mdToHtml(f.text)}</div>` : `<pre class="pv-text">${esc(f.text)}</pre>`;
+    p.innerHTML = `<div class="tk-pv-h"><b>${esc(name)}</b><span class="u" title="${esc(f.path)}">${esc(f.path)}</span>${f.url ? `<a class="icon-btn" href="${esc(f.url)}" target="_blank" rel="noopener" title="새 창으로 열기" aria-label="새 창으로 열기">↗</a>` : ""}${ctl}</div><div class="tk-pv-b">${body}</div>`;
+    return; }
   const r = v.r, sv = r.server, confs = r.configs || [], q = jsq(v.id), s = wsFind(v.id), busy = s && s.status === "running";
   const head = `<div class="tk-pv-h"><b>미리보기</b>${confs.length > 1 ? `<select aria-label="미리보기 설정" onchange="TK.pv.sel=this.value">${confs.map(c => `<option ${c.name === (v.sel || (sv && sv.name)) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : ""}<span class="u">${sv ? esc(sv.url) : ""}</span>
       ${sv && sv.state === "ready" ? `<button class="icon-btn" title="다시 불러오기" aria-label="다시 불러오기" onclick="TK.pv.ver++;tkPvRender()">↻</button><a class="icon-btn" href="${esc(sv.url)}" target="_blank" rel="noopener noreferrer" title="새 창으로 열기" aria-label="새 창으로 열기">↗</a>` : ""}
@@ -5089,7 +5275,7 @@ function tkPvSetup(id, btn) {
     + '{"version":"0.0.1","configurations":[{"name":"이름","runtimeExecutable":"npm","runtimeArgs":["run","dev"],"port":5173}]}. '
     + "프로젝트의 실제 개발 서버 명령과 포트를 확인해서 쓰고, 개발 서버가 없는 정적 HTML이면 python -m http.server 같은 간단한 서버를 쓰세요. runtimeArgs에는 & | < > ^ % \" 문자를 쓰지 마세요. 서버는 직접 띄우지 마세요."}, btn);
 }
-function tkPvClose() { clearTimeout(TK.pvT); TK.pvShut = TK.pv && TK.pv.id; TK.pv = null; tkPvRender(); }
+function tkPvClose() { clearTimeout(TK.pvT); if (TK.pv && TK.pv.file && TK.pv.file.url) URL.revokeObjectURL(TK.pv.file.url); TK.pvShut = TK.pv && !TK.pv.file && TK.pv.id; TK.pv = null; tkPvRender(); }
 /* 다른 화면(승인·Workspace)에서 미리보기: 그 태스크 대화를 열고 오른쪽에 띄운다 */
 function tkPvGo(id) { go("tasks"); tkOpen(id, true); }
 /* 되돌리기: worktree 세션은 단계마다 남긴 체크포인트로 세션 브랜치를 되돌린다 (원래 폴더는 그대로) */
@@ -5332,7 +5518,7 @@ const OB_ICON = {
 const obIco = k => `<div class="tico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OB_ICON[k]}</svg></div>`;
 function obStart() {
   OB.page = "start";
-  obShow(`<span class="mark">&gt;_</span><h1>Team AI Kit 시작하기</h1><p>나만의 AI 개발 환경을 만들거나, 팀원들과 함께 사용할 수 있습니다.</p>
+  obShow(`<span class="mark"><svg viewBox='0 0 130 130' aria-hidden='true'><rect width='130' height='130' rx='30' fill='#4338ca'/><polygon points='65,28 99,47 65,66 31,47' fill='#c7d2fe'/><polygon points='31,47 65,66 65,104 31,85' fill='#fff'/><polygon points='65,66 99,47 99,85 65,104' fill='#a5b4fc'/></svg></span><h1>Team AI Kit 시작하기</h1><p>나만의 AI 개발 환경을 만들거나, 팀원들과 함께 사용할 수 있습니다.</p>
     <div class="ob-cards">
       <button class="ob-card" onclick="obDone('personal')">${obIco("user")}<b>개인으로 시작하기</b><span class="ob-desc">나만의 Skills와 Rules를 관리하고 AI 개발 환경을 구성합니다.</span></button>
       <button class="ob-card" onclick="obCreate()">${obIco("users")}<b>새로운 팀 만들기</b><span class="ob-desc">팀원들과 Skills와 Rules를 공유하고 공통 개발 환경을 관리합니다.</span></button>
@@ -5683,6 +5869,48 @@ load().then(() => {
     } else obStart();
   }
 });
+
+/* 브라우저 기본 선택 상자 대신 키트 메뉴. select 는 숨겨 두고 값·change 이벤트는 그대로 쓴다 (hidden 인 select 와 data-native 는 건드리지 않음) */
+const KM = {open: null};
+function kmEnhance(sel) {
+  if (sel.dataset.km || sel.hidden || sel.multiple || sel.hasAttribute("data-native")) return;
+  sel.dataset.km = "1";
+  const b = document.createElement("button"); b.type = "button"; b.className = "km-btn " + sel.className; b.style.cssText = sel.style.cssText;
+  b.setAttribute("aria-haspopup", "listbox"); if (sel.getAttribute("aria-label")) b.setAttribute("aria-label", sel.getAttribute("aria-label")); if (sel.title) b.title = sel.title;
+  sel.style.display = "none"; sel.after(b);
+  sel._kmLabel = () => { const o = sel.selectedOptions[0]; b.innerHTML = `<span class="t">${esc(o ? o.textContent : "")}</span><span class="c">▾</span>`; b.disabled = sel.disabled; };
+  sel._kmLabel(); new MutationObserver(() => sel._kmLabel()).observe(sel, {childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"]});
+  sel.addEventListener("change", sel._kmLabel);
+  b.onclick = e => { e.stopPropagation(); KM.open && KM.open._b === b ? kmClose() : kmOpen(sel, b); };
+}
+function kmOpen(sel, b) {
+  kmClose();
+  const m = document.createElement("div"); m.className = "pm-menu km-menu"; m.setAttribute("role", "listbox"); m._b = b;
+  let html = "", grp = null;
+  [...sel.options].forEach((o, i) => {
+    const g = o.parentElement.tagName === "OPTGROUP" ? o.parentElement.label : null;
+    if (g !== grp) { grp = g; if (g) html += `<div class="hd">${esc(g)}</div>`; }
+    html += `<button type="button" role="option" aria-selected="${o.selected}" class="it ${o.selected ? "on" : ""}" ${o.disabled ? "disabled" : ""} data-i="${i}"><b>${esc(o.textContent)}</b></button>`;
+  });
+  m.innerHTML = html;
+  m.onclick = e => { const it = e.target.closest("[data-i]"); if (!it || it.disabled) return; e.stopPropagation(); const i = +it.dataset.i; kmClose(); if (sel.selectedIndex !== i) { sel.selectedIndex = i; sel.dispatchEvent(new Event("change", {bubbles: true})); } b.focus(); };
+  document.body.appendChild(m); KM.open = m;
+  const r = b.getBoundingClientRect(), below = innerHeight - r.bottom;
+  m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + "px"; m.style.minWidth = r.width + "px";
+  if (below < 220 && r.top > below) { m.style.bottom = (innerHeight - r.top + 6) + "px"; m.style.maxHeight = (r.top - 16) + "px"; }
+  else { m.style.top = (r.bottom + 6) + "px"; m.style.maxHeight = (below - 16) + "px"; }
+  const on = m.querySelector(".on"); if (on) on.scrollIntoView({block: "nearest"});
+}
+function kmClose() { if (KM.open) { KM.open.remove(); KM.open = null; } }
+for (const p of ["value", "selectedIndex"]) {   // 코드에서 값을 바꿔도 버튼 글자가 따라오게
+  const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, p);
+  Object.defineProperty(HTMLSelectElement.prototype, p, {get: d.get, set(v) { d.set.call(this, v); if (this._kmLabel) this._kmLabel(); }, configurable: true});
+}
+document.addEventListener("click", e => { if (KM.open && !KM.open.contains(e.target)) kmClose(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && KM.open) { e.stopPropagation(); kmClose(); } }, true);
+window.addEventListener("resize", kmClose); document.addEventListener("scroll", e => { if (KM.open && !KM.open.contains(e.target)) kmClose(); }, true);
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) (n.tagName === "SELECT" ? [n] : n.querySelectorAll("select")).forEach(kmEnhance); }).observe(document.documentElement, {childList: true, subtree: true});
+document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("select").forEach(kmEnhance));
 </script>
 </body>
 </html>
