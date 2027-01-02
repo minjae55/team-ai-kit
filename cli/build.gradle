@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'kit'
-version = '0.77.4'
+version = '0.77.5'
 
 java {
     // 개발은 JDK 17로 한다
