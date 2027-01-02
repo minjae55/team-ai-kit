@@ -30,13 +30,22 @@ public final class WindowsShortcut {
         return appData == null ? null : Paths.get(appData, "Microsoft", "Windows", "Start Menu", "Programs", NAME);
     }
 
+    /** 가짜 홈(KIT_HOME_DIR 시험 설치)이면 이 PC의 시작 메뉴를 건드리지 않는다 */
+    static Path path(KitEnv env) {
+        Path realHome = Paths.get(System.getProperty("user.home")).toAbsolutePath().normalize();
+        if (pathOverride == null && !env.home().toAbsolutePath().normalize().equals(realHome)) {
+            return null;
+        }
+        return path();
+    }
+
     /** 마지막으로 만들기에 실패한 이유 (없으면 null) */
     public static String lastError;
 
     /** 없으면 만든다. 만들었으면 true. 실패하면 lastError 에 이유를 남긴다 */
     public static boolean ensure(KitEnv env) {
         lastError = null;
-        Path lnk = path();
+        Path lnk = path(env);
         Path cmd = env.kitDir().resolve("bin").resolve("kit.cmd");
         if (!isWindows() || lnk == null || !Files.exists(cmd)) {
             return false;
@@ -75,8 +84,8 @@ public final class WindowsShortcut {
         }
     }
 
-    public static Path remove(boolean dryRun) throws java.io.IOException {
-        Path lnk = path();
+    public static Path remove(KitEnv env, boolean dryRun) throws java.io.IOException {
+        Path lnk = path(env);
         if (!isWindows() || lnk == null || !Files.exists(lnk)) {
             return null;
         }

@@ -7,6 +7,13 @@
 set -euo pipefail
 
 home="${KIT_HOME_DIR:-$HOME}"
+# Windows: HOME이 Cygwin·MSYS 폴더로 잡힌 PC가 있다. kit(Java)은 Windows 사용자 폴더를 쓰므로 그쪽에 맞춘다
+case "$(uname -s 2>/dev/null)" in
+  MINGW*|MSYS*|CYGWIN*)
+    if [ -z "${KIT_HOME_DIR:-}" ] && [ -n "${USERPROFILE:-}" ] && command -v cygpath >/dev/null 2>&1; then
+      home="$(cygpath -u "$USERPROFILE")"
+    fi ;;
+esac
 # Windows(Git Bash)에서는 Java에 넘기는 홈 경로를 C:/Users/... 형식으로 바꾼다 (/c/Users/... 는 Java가 못 알아봄)
 kit_home="$home"
 case "$(uname -s 2>/dev/null)" in
