@@ -64,6 +64,17 @@ class ProjectRolesTest {
     }
 
     @Test
+    void GitHub로_초대한_팀원은_역할이_비어도_남고_이름만_적은_빈_줄은_빠진다() throws Exception {
+        List<Map<String, String>> roles = new ArrayList<Map<String, String>>();
+        roles.add(role("@jisu-dev", "", ""));
+        roles.add(role("빈줄", "", ""));
+        ProjectRoles.save(tmp, roles);
+        String md = new String(Files.readAllBytes(tmp.resolve("AGENTS.md")), StandardCharsets.UTF_8);
+        assertEquals(1, ProjectRoles.read(md).size(), md);
+        assertEquals("@jisu-dev", ProjectRoles.read(md).get(0).get("name"));
+    }
+
+    @Test
     void 규칙_파일이_없으면_AGENTS_md를_만든다() throws Exception {
         List<Map<String, String>> roles = new ArrayList<Map<String, String>>();
         roles.add(role("민재", "프론트", ""));

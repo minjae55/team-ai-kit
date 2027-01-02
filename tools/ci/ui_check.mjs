@@ -179,6 +179,8 @@ async function main() {
       box.querySelector('button[data-v="1"]').click(); await p; await new Promise(r => setTimeout(r, 1200)); $("homeTasks").dataset.k = ""; hmTasks();
       const cards = [...document.querySelectorAll("#homeTasks .ov-proj")].map(e => e.textContent), tabs = [...document.querySelectorAll("#alertsWrap .mon-tabs button")].map(e => e.textContent);
       await load(); return !cards.some(t => t.includes("pcshop")) && cards.length === 1 && !tabs.some(t => t.includes("pcshop")) && !WS.list.some(s => /pcshop/.test(s.config.workingDirectory)) && /pcshop/.test(S.uiPrefs.tkHidden || "");`],
+    ["팀 만들기 창: 프로젝트를 고르고 GitHub 아이디로 팀원을 넣는 칸이 있다", `tcOpen(); await new Promise(r => setTimeout(r, 300)); const ok = $("tmTitle").textContent === "팀 만들기" && document.querySelectorAll("#tcProjs .tc-row").length >= 1 && !!$("tmQ") && !!$("tcGo"); tmClose(); return ok;`],
+    ["프로젝트 팀원·규칙의 ＋ 새 팀원이 팀 만들기 창을 그 프로젝트를 고른 채로 연다", `TK.proj = pjDirs()[0]; go("pteam"); await new Promise(r => setTimeout(r, 1200)); const b = [...document.querySelectorAll(".nt-new")].find(x => /새 팀원/.test(x.textContent)); if (!b) return false; b.click(); await new Promise(r => setTimeout(r, 300)); const ok = $("tmTitle").textContent === "팀 만들기" && TC.pick.has(tkKey(pjDirs()[0])); tmClose(); go("home"); return ok;`],
     ["프로젝트 카드에 ⋯ 메뉴(아이콘 바꾸기·목록에서 빼기)가 있다", `const d = pjDirs()[0]; OV.pmenu = tkKey(d); ovProjRedraw(); const m = document.querySelector("#homeTasks .ov-menu"); const ok = !!m && /목록에서 빼기/.test(m.textContent); OV.pmenu = null; ovProjRedraw(); return ok;`],
     ["화면 오류가 없다", `return !window.__uiErr;`],
   ];

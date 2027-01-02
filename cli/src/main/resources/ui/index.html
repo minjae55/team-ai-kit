@@ -831,6 +831,10 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 .tm-sec{margin-top:14px}.tm-sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .tm-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line2);font-size:13px}.tm-row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tm-ico{width:26px;text-align:center;color:var(--blue)}.tm-path{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm-gh{width:120px;text-align:right}
+.tc-h{font-size:13px;color:var(--mut);margin:14px 0 6px}.tc-h:first-of-type{margin-top:0}.tc-box{border:1px solid var(--line2);border-radius:8px}
+.tc-row{display:flex;align-items:center;gap:10px;padding:9px 12px;font-size:13px;cursor:pointer}.tc-row+.tc-row{border-top:1px solid var(--line2)}.tc-row .t{flex:1;min-width:0}.tc-row.off{color:var(--mut);cursor:default}#tmBody .tc-row input{width:16px;height:16px;padding:0;border:0;flex:none;margin:0}#tmBody .tc-row input[aria-disabled]{cursor:default}.tc-row .mut{font-size:12px;text-align:right}
+.tc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tc-chip{display:inline-flex;align-items:center;gap:4px;background:#edf1fc;color:#324ca5;border-radius:6px;padding:3px 4px 3px 9px;font-size:13px}.tc-chip button{border:0;background:none;color:inherit;padding:0 4px;cursor:pointer}
+.tc-foot{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line2)}#tcSum.warn{color:#b42318}.tc-more{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line2);border-radius:0 0 8px 8px;background:none;padding:9px 12px;font-size:13px;color:#324ca5;cursor:pointer}.tc-more:hover{background:#f6f8fd}
 .tm-res{margin-top:10px;min-height:60px}#tmBody input{width:100%;border:1px solid #d9dee7;border-radius:7px;padding:9px 10px}
 #tmBody .with-btn input{width:auto;flex:1}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 /* 최초 실행 온보딩 (시안: 실제 GitHub 연동 없이 화면 흐름만) */
@@ -1363,7 +1367,7 @@ input,textarea,select,button{font-family:inherit}
   <div class="modal-footer"><button id="wsExportBtn" onclick="wsExport([wsDraftSync()], WS.draft.id + '.json')" title="이 세션 설정을 파일로 받아 팀원이 '설정 가져오기'로 같은 Task를 만들게 해요">JSON 내보내기</button><button onclick="wsTplSave(this)" title="지금 설정(폴더 제외)을 템플릿으로 저장해 다음에 바로 쓰거나 팀에 공유해요">템플릿으로 저장</button><button id="wsDeleteBtn" class="danger" onclick="wsDelete()">세션 삭제</button><div class="spacer"></div><button onclick="wsClose()">취소</button><button class="primary" id="wsSaveBtn" onclick="wsSave(this)">설정 완료</button></div>
 </section></div>
 <div class="overlay" id="tmOverlay" hidden onclick="if(event.target===this)tmClose()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="tmTitle" style="width:min(520px,100%)">
-  <div class="modal-header"><div><div class="session-id">팀</div><h2 id="tmTitle"></h2></div><button class="icon-btn" onclick="tmClose()" aria-label="닫기">×</button></div>
+  <div class="modal-header"><div><h2 id="tmTitle"></h2></div><button class="icon-btn" onclick="tmClose()" aria-label="닫기">×</button></div>
   <div class="modal-body" id="tmBody"></div></section></div>
 <div class="overlay" id="apOverlay" hidden onclick="if(event.target===this)apClose()"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="apTitle" style="width:min(520px,100%)">
   <div class="modal-header"><div><div class="session-id">프로젝트</div><h2 id="apTitle">프로젝트 추가</h2></div><button class="icon-btn" onclick="apClose()" aria-label="닫기">×</button></div>
@@ -1623,7 +1627,7 @@ function teamChoice(first) {
   if (!first) return "";
   const t = S.team;
   if (!t) return `<div class="sub" style="margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px">
-      <b>개인으로 쓰고 있어요</b> (팀 없음)<br>팀으로 쓰려면 팀 관리자에게 팀 키트 저장소 주소를 받아 그 주소로 다시 설치하세요. 설정 → 내 팀에서 방법을 볼 수 있어요.</div>`;
+      <b>개인으로 쓰고 있어요</b> (팀 없음)<br>프로젝트에 팀원을 GitHub 아이디로 초대하면 팀 프로젝트가 돼요. 설정 → 내 팀의 <b>팀 만들기</b>에서 시작하세요.</div>`;
   if (t.joined) return `<div class="sub" style="margin-top:14px"><b>${esc(t.name || "팀")}</b> 키트예요. 이미 팀원 목록에 있어요.</div>`;
   return `<div class="sub" style="margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px">
       <b>${esc(t.name || "팀")}</b> 키트예요. 관리자: ${esc(t.members.filter(m => m.admin).map(m => m.name).join(", ") || "-")}<br>
@@ -1633,7 +1637,7 @@ function teamChoice(first) {
 function renderTeam() {
   const el = $("team"); if (!el) return;
   const t = S.team;
-  if (!t) { el.innerHTML = `<div class="sub"><b>개인으로 쓰는 중이에요</b> (팀 없음)<br>팀을 만들거나 초대받은 팀에 참여하면 팀 공통 스킬·규칙을 함께 써요.</div><div style="margin-top:8px"><button class="primary" onclick="obStart()">팀 만들기 · 참여하기</button></div>`; return; }
+  if (!t) { el.innerHTML = `<div class="sub"><b>개인으로 쓰는 중이에요</b> (팀 없음)<br>팀을 만들거나 초대받은 팀에 참여하면 팀 공통 스킬·규칙을 함께 써요.</div><div style="margin-top:8px"><button class="primary" onclick="tcOpen()">팀 만들기</button></div>`; return; }
   const admins = t.members.filter(m => m.admin);
   const row = m => `<div style="display:flex;gap:8px;align-items:center;padding:4px 0"><div class="av" style="width:26px;height:26px;font-size:12px">${esc((m.name || "?")[0].toUpperCase())}</div>
       <span>${esc(m.name)}${m.me ? " <b>(나)</b>" : ""}</span>${m.admin ? '<span class="mut">관리자</span>' : ""}${m.github ? `<span class="mut">@${esc(m.github)}</span>` : ""}</div>`;
@@ -1817,7 +1821,7 @@ function ptDraw() {
         <div class="nt-td nt-roles" role="cell" tabindex="0" onclick="ptRolePick(${i}, this)" onkeydown="if(event.key==='Enter')ptRolePick(${i}, this)">${x.roles.map(ptTag).join("") || `<span class="nt-ph">비어 있음</span>`}</div>
         <div class="nt-td" role="cell"><input class="nt-in" value="${esc(x.area)}" placeholder="비어 있음" aria-label="${esc(x.name)} 맡은 일" maxlength="80" onkeydown="if(event.key==='Enter')this.blur()" onblur="if(this.value.trim()!==PT.rows[${i}].area){PT.rows[${i}].area=this.value.trim();ptSave()}"></div></div>`).join("")}
       ${PT.adding ? `<div class="nt-tr"><div class="nt-td nt-name"><input class="nt-in" id="ptNew" placeholder="이름" maxlength="30" onkeydown="if(event.key==='Enter')ptAdd(this.value);if(event.key==='Escape'){PT.adding=false;ptDraw()}" onblur="if(this.value.trim())ptAdd(this.value);else{PT.adding=false;ptDraw()}"></div><div class="nt-td"></div><div class="nt-td"></div></div>`
-        : `<button class="nt-new" onclick="PT.adding=true;ptDraw();$('ptNew').focus()">＋ 새 팀원</button>`}
+        : `<button class="nt-new" onclick="tcOpen(PT.dir)">＋ 새 팀원</button>`}
     </div>
     ${PT.owners ? `<h3 class="nt-h">경로별 담당</h3><div class="nt-md">${mdToHtml(PT.owners)}</div>` : ""}`;
 }
@@ -4606,7 +4610,12 @@ function ovProjects() {
     </div>`; };
   /* 팀에 연결돼 있을 때만 팀별·개인으로 묶는다 (개인으로만 쓰면 한 목록) */
   const teams = (S && S.teams) || [];
-  if (!teams.length) { t.innerHTML = `<div class="ov-projs">${dirs.map(card).join("")}</div>`; return; }
+  if (!teams.length) {   // 팀 키트 없이도 GitHub로 초대한 팀원(@아이디)이 있는 프로젝트는 팀 프로젝트
+    const isTeam = d => ((PJR[tkKey(d)] || {}).roles || []).some(r => String(r.name).startsWith("@")), tp = dirs.filter(isTeam), solo = dirs.filter(d => !isTeam(d));
+    const grp = (h, l) => `<div class="ov-pg"><span class="ov-pgh">${h}</span><div class="ov-projs">${l.map(card).join("")}</div></div>`;
+    t.innerHTML = tp.length ? grp("팀 프로젝트", tp) + (solo.length ? grp("개인", solo) : "") : `<div class="ov-projs">${dirs.map(card).join("")}</div>`;
+    return;
+  }
   const groups = teams.map(tm => ({name: tm.name, dirs: []})), mine = [];
   dirs.forEach(d => { const i = pjTeamOf(d); (i < 0 ? mine : groups[i].dirs).push(d); });
   t.innerHTML = groups.filter(g => g.dirs.length).map(g => `<div class="ov-pg"><span class="ov-pgh">팀 · ${esc(g.name)}</span><div class="ov-projs">${g.dirs.map(card).join("")}</div></div>`).join("")
@@ -5762,7 +5771,7 @@ function teamManage() {
     return `<button class="tm-card${tmCur() === t ? " on" : ""}" onclick="tmPick(${jsq(t.repo || "")})" aria-pressed="${tmCur() === t}">
       <b>${esc(t.name)}</b><span class="tm-avs">${t.members.slice(0, 5).map((m, i) => tmAv(m.name, i)).join("")}${t.members.length > 5 ? `<span class="mut">+${t.members.length - 5}</span>` : ""}</span>
       <span class="mut">팀원 ${t.members.length} · 프로젝트 ${t.projects.length}${me ? " · " + (me.admin ? "팀장" : "팀원") : ""}</span></button>`; }).join("");
-  const add = `<button class="tm-card tm-add" onclick="obStart()"><span style="font-size:20px">＋</span><span>팀 만들기 · 참여하기</span></button>`;
+  const add = `<button class="tm-card tm-add" onclick="tcOpen()"><span style="font-size:20px">＋</span><span>팀 만들기</span></button>`;
   return `<div class="tm-cards">${cards}${add}</div>${ts.length ? tmDetail(tmCur()) : `<div class="empty" style="margin-top:14px">아직 팀이 없어요. 팀을 만들거나 초대받은 팀에 참여하면 팀 공통 스킬·규칙을 함께 써요.</div>`}`;
 }
 function tmPick(repo) { TM.sel = repo; localStorage.setItem("kitTeamSel", repo); renderTeamPage(); }
@@ -5842,6 +5851,89 @@ async function tmInvite(login, btn) {
     if (r.code !== 0) { toast("⚠️ 팀원 초대", r.output, -1); btn.disabled = false; btn.textContent = "초대 보내기"; return; }
     btn.outerHTML = `<span class="mut">초대 대기 중</span>`; delete TM.pending[t.repo]; toast("👥 팀원 초대", r.output);
   } catch (e) { toast("⚠️ 팀원 초대", e.message); btn.disabled = false; btn.textContent = "초대 보내기"; }
+}
+/* 팀 만들기: 같이 할 프로젝트를 고르고 팀원을 GitHub 아이디로 넣으면, 고른 프로젝트 저장소마다 협업자로 초대한다.
+   따로 팀 저장소를 만들지 않는다. 초대한 사람은 프로젝트 팀원 표(AGENTS.md)에 @아이디로 들어가고, 그 프로젝트는 팀 프로젝트로 보인다 */
+const TC = {dir: "", more: false, pick: new Set(), chk: {}, people: [], tmr: 0, busy: false};
+async function tcOpen(dir) {   // dir: 들어온 프로젝트. 기본으로 골라 두고, 다른 프로젝트는 "추가"로 펼친다
+  TC.dir = dir || ""; TC.more = false; TC.pick = new Set(dir ? [tkKey(dir)] : []); TC.chk = {}; TC.people = []; TC.busy = false;
+  const dirs = pjDirs();
+  tmModal("팀 만들기", `<div id="tcGh"></div>
+    <div class="tc-h">1. 같이 할 프로젝트</div><div id="tcProjs" class="tc-box"></div>
+    <div class="tc-h">2. 팀원 GitHub 아이디</div>
+    <input id="tmQ" placeholder="아이디 앞부분을 적으면 찾아요" aria-label="GitHub 사용자 이름" autocomplete="off" oninput="tcSearch(this.value)">
+    <div id="tmRes" class="tm-res" style="min-height:0"></div><div id="tcChips" class="tc-chips"></div>
+    <div class="tc-foot"><span class="mut" id="tcSum" aria-live="polite"></span><span style="flex:1"></span><button onclick="tmClose()">취소</button><button class="primary" id="tcGo" onclick="tcSend(this)">초대 보내기</button></div>`);
+  tcDraw();
+  const g = await obGhLoad();
+  if (!g || !g.login) { $("tcGh").innerHTML = obGhCard("팀원을 GitHub 아이디로 초대하려면 이 PC에서 GitHub 계정을 연결해야 해요."); return; }
+  await Promise.all(dirs.map(async d => {
+    try { const r = await api("/api/team/proj-check", {path: d}); TC.chk[tkKey(d)] = r.code === 0 ? r : {why: r.output}; }
+    catch (e) { TC.chk[tkKey(d)] = {why: e.message}; }
+    if (TC.chk[tkKey(d)].admin === false) TC.pick.delete(tkKey(d));
+    tcDraw();
+  }));
+}
+function tcWhy(c) {
+  if (!c) return "확인 중…";
+  if (c.why) return /GitHub 저장소가 아니|origin/.test(c.why) ? "GitHub 저장소 아님" : "저장소를 볼 수 없음";
+  return c.admin ? "" : "관리자만 초대 가능";
+}
+function tcDraw() {
+  if (!$("tcProjs")) return;
+  const all = pjDirs(), cur = TC.dir && all.find(d => tkKey(d) === tkKey(TC.dir)), others = all.filter(d => d !== cur);
+  const row = d => { const k = tkKey(d), c = TC.chk[k], ok = !!(c && c.admin), why = tcWhy(c), here = d === cur;
+    if (here && ok) return `<div class="tc-row"><input type="checkbox" checked aria-disabled="true" aria-label="${esc(tkName(d))} (이 프로젝트, 항상 포함)" onclick="return false"><span class="t">${esc(tkName(d))} <span class="mut">이 프로젝트</span></span><span class="mut">${esc(c.repo)}</span></div>`;   // 들어온 프로젝트는 빼지 못한다 (회색 disabled 대신 체크된 모양)
+    return `<label class="tc-row${ok ? "" : " off"}"><input type="checkbox" ${TC.pick.has(k) && ok ? "checked" : ""} ${ok && !here ? "" : "disabled"} onchange="this.checked?TC.pick.add(${jsq(k)}):TC.pick.delete(${jsq(k)});tcDraw()"><span class="t">${esc(tkName(d))}${here ? ` <span class="mut">이 프로젝트</span>` : ""}</span><span class="mut">${ok ? esc(c.repo) : esc(why)}</span></label>`; };
+  const list = cur ? [cur].concat(TC.more ? others : []) : all;
+  $("tcProjs").innerHTML = (list.map(row).join("") || `<div class="hint">프로젝트가 없어요. 먼저 Overview에서 프로젝트를 추가하세요.</div>`)
+    + (cur && !TC.more && others.length ? `<button class="tc-more" onclick="TC.more=true;tcDraw()">＋ 다른 프로젝트도 초대</button>` : "");
+  $("tcChips").innerHTML = TC.people.map(l => `<span class="tc-chip">@${esc(l)}<button aria-label="@${esc(l)} 빼기" onclick="TC.people=TC.people.filter(x=>x!==${jsq(l)});tcDraw()">×</button></span>`).join("");
+  const n = [...TC.pick].filter(k => (TC.chk[k] || {}).admin).length; $("tcSum").classList.remove("warn");
+  $("tcSum").textContent = TC.people.length && n ? `${TC.people.length}명 · 프로젝트 ${n}개에 초대` : !n ? "프로젝트를 골라 주세요" : "팀원을 추가해 주세요";
+}
+function tcSearch(q) {
+  clearTimeout(TC.tmr); const v = q.trim().replace(/^@/, "");
+  if (v.length < 2) { $("tmRes").innerHTML = ""; return; }
+  TC.tmr = setTimeout(async () => {
+    $("tmRes").innerHTML = `<div class="hint">찾는 중…</div>`;
+    try {
+      const r = await api("/api/team/search", {q: v}); if (!$("tmQ") || $("tmQ").value.trim().replace(/^@/, "") !== v) return;
+      const me = ((OB.gh && OB.gh.login) || "").toLowerCase();
+      $("tmRes").innerHTML = r.code !== 0 ? `<div class="hint warn">${esc(r.output)}</div>` : (r.users || []).filter(u => u.login.toLowerCase() !== me).map((u, k) => `<div class="tm-row">${tmAv(u.login, k)}<span class="t">@${esc(u.login)}</span>${TC.people.includes(u.login) ? `<span class="mut">추가됨</span>` : `<button onclick="tcAdd(${jsq(u.login)})">추가</button>`}</div>`).join("") || `<div class="hint">찾는 아이디가 없어요</div>`;
+    } catch (e) { $("tmRes").innerHTML = `<div class="hint warn">${esc(e.message)}</div>`; }
+  }, 300);
+}
+function tcAdd(login) { if (!TC.people.includes(login)) TC.people.push(login); $("tmQ").value = ""; $("tmRes").innerHTML = ""; $("tmQ").focus(); tcDraw(); }
+async function tcSend(btn) {
+  if (TC.busy) return;
+  const dirs = pjDirs().filter(d => TC.pick.has(tkKey(d)) && (TC.chk[tkKey(d)] || {}).admin);
+  if (!dirs.length || !TC.people.length) { tcDraw(); $("tcSum").classList.add("warn"); return; }
+  if (!await kitConfirm(`${TC.people.map(l => "@" + l).join(", ")} 님을 ${dirs.map(tkName).join(", ")}에 초대할까요?\nGitHub에서 초대 알림이 가고, 수락하면 그 저장소에 푸시할 수 있어요 (쓰기 권한).`)) return;
+  TC.busy = true; btn.disabled = true; btn.textContent = "보내는 중…";
+  const fail = []; let sent = 0;
+  for (const d of dirs) {
+    const ok = [];
+    for (const l of TC.people) {
+      try { const r = await api("/api/team/proj-invite", {path: d, user: l}); if (r.code === 0) { ok.push(l); sent++; } else fail.push(`${tkName(d)} @${l}: ${r.output}`); }
+      catch (e) { fail.push(`${tkName(d)} @${l}: ${e.message}`); }
+    }
+    if (ok.length) await tcRecord(d, ok);
+  }
+  TC.busy = false; tmClose();
+  toast(fail.length ? "⚠️ 팀원 초대" : "👥 팀원 초대", `초대 ${sent}건을 보냈어요.${fail.length ? "\n못 보낸 것:\n" + fail.join("\n") : " 상대가 GitHub에서 수락하면 함께 작업할 수 있어요."}`, fail.length ? -1 : undefined);
+  if ($("homeTasks")) { $("homeTasks").dataset.k = ""; ovProjects(); }
+  if (PT.dir && dirs.some(d => tkKey(d) === tkKey(PT.dir))) pjTeamRender();
+}
+/* 초대한 사람을 프로젝트 팀원 표(AGENTS.md)에 @아이디로 남긴다. 커밋은 사람이 한다 */
+async function tcRecord(dir, logins) {
+  try {
+    const r = await api("/api/project-rules", {dir}); if (r.code !== 0) return;
+    const roles = (r.roles || []).map(x => ({name: x.name, role: x.role || "", area: x.area || ""}));
+    logins.forEach(l => { if (!roles.some(x => x.name.toLowerCase() === "@" + l.toLowerCase())) roles.push({name: "@" + l, role: "", area: ""}); });
+    const s = await api("/api/project-roles", {dir, roles: JSON.stringify(roles)});
+    if (s.code === 0) PJR[tkKey(dir)] = {at: Date.now(), roles: s.roles || roles};
+  } catch (e) { /* 초대는 갔다. 표는 팀원·규칙에서 다시 적을 수 있다 */ }
 }
 async function tmCancel(repo, id, login, btn) {
   if (!await kitConfirm(`@${login} 님에게 보낸 초대를 취소할까요?`)) return;

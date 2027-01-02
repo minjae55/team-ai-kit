@@ -326,6 +326,30 @@ class TeamSetupTest {
     }
 
     @Test
+    void projectInviteUsesFolderOriginAndOnlyRepoAdmin() throws Exception {
+        Path proj = Files.createDirectories(tmp.resolve("shop"));
+        assertThrows(IllegalArgumentException.class, () -> TeamSetup.projectRepo(proj.toString()), "git 저장소가 아니면 초대할 곳이 없음");
+        new ProcessBuilder("git", "init", "--quiet").directory(proj.toFile()).start().waitFor();
+        new ProcessBuilder("git", "remote", "add", "origin", "git@gitlab.com:acme/shop.git").directory(proj.toFile()).start().waitFor();
+        assertThrows(IllegalArgumentException.class, () -> TeamSetup.projectRepo(proj.toString()), "GitHub 저장소만");
+        new ProcessBuilder("git", "remote", "set-url", "origin", "git@github.com:acme/shop.git").directory(proj.toFile()).start().waitFor();
+        assertEquals("acme/shop", TeamSetup.projectRepo(proj.toString()));
+
+        FakeGh gh = new FakeGh();
+        gh.repos.put("acme/shop", "{\"permissions\":{\"admin\":true}}");
+        assertTrue(setup(gh).projectAdmin("acme/shop"));
+        setup(gh).inviteToProject("acme/shop", "@kim");
+        assertTrue(gh.calls.contains("api -X PUT repos/acme/shop/collaborators/kim -f permission=push"));
+        assertThrows(IllegalArgumentException.class, () -> setup(gh).projectAdmin("acme/none"), "볼 수 없는 저장소");
+
+        FakeGh member = new FakeGh();
+        member.repos.put("acme/shop", "{\"permissions\":{\"admin\":false,\"push\":true}}");
+        assertFalse(setup(member).projectAdmin("acme/shop"));
+        assertThrows(IllegalArgumentException.class, () -> setup(member).inviteToProject("acme/shop", "kim"));
+        assertFalse(member.calls.stream().anyMatch(c -> c.contains("-X PUT")), "관리자가 아니면 GitHub에 초대를 보내지 않음");
+    }
+
+    @Test
     void projectInfoReadsOriginFromFolder() throws Exception {
         Path proj = Files.createDirectories(tmp.resolve("stylehub-web"));
         Map<String, Object> plain = TeamSetup.projectInfo(proj.toString());

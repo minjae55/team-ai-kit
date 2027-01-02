@@ -662,6 +662,20 @@ public final class UiServer {
                 case "project-info":
                     res.putAll(TeamSetup.projectInfo(form.get("path")));
                     return res;
+                // 프로젝트 팀원: 저장소는 화면이 준 주소가 아니라 그 폴더의 git origin 으로 정한다 (다른 저장소에 초대하지 않게)
+                case "proj-check": {   // 팀 만들기 창: 이 프로젝트에 초대할 수 있는지 (GitHub 저장소이고 내가 관리자인지)
+                    String full = TeamSetup.projectRepo(form.get("path"));
+                    res.put("repo", full);
+                    res.put("admin", ts.projectAdmin(full));
+                    return res;
+                }
+                case "proj-invite": {
+                    String full = TeamSetup.projectRepo(form.get("path"));
+                    ts.inviteToProject(full, form.get("user"));
+                    res.put("repo", full);
+                    res.put("output", "@" + form.get("user").trim().replaceFirst("^@", "") + " → " + full + " 초대를 보냈어요");
+                    return res;
+                }
                 case "project":
                     ts.requireAdmin(ts.requireConnected(form.get("repo")), (String) ts.github().get("login"));
                     res.put("output", linkProject(ts, ts.requireConnected(form.get("repo")), form.get("url"), form.get("path")));

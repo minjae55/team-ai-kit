@@ -60,7 +60,8 @@ public final class ProjectRoles {
         StringBuilder b = new StringBuilder();
         for (Map<String, String> r : roles) {
             String name = cell(r.get("name")), role = cell(r.get("role")), area = cell(r.get("area"));
-            if (!name.isEmpty() && !(role.isEmpty() && area.isEmpty())) {
+            // 이름만 적고 비워 둔 줄은 남기지 않는다. GitHub로 초대한 @아이디는 실제 팀원이라 비어 있어도 남긴다
+            if (!name.isEmpty() && (name.startsWith("@") || !(role.isEmpty() && area.isEmpty()))) {
                 b.append("| ").append(name).append(" | ").append(role).append(" | ").append(area).append(" |\n");
             }
         }

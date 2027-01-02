@@ -315,6 +315,33 @@ public class TeamSetup {
         }
     }
 
+    /** 프로젝트 폴더의 GitHub 저장소(owner/name). 화면이 준 주소가 아니라 그 폴더의 git origin 에서 읽는다 */
+    public static String projectRepo(String dir) {
+        String url = (String) projectInfo(dir).get("url");
+        String f = url.isEmpty() ? null : fullName(url);
+        if (f == null || FULL.matcher(url.trim()).matches()) {
+            throw new IllegalArgumentException(url.isEmpty() ? "git 저장소가 아니거나 origin 주소가 없는 프로젝트예요" : "GitHub 저장소가 아니에요: " + url);
+        }
+        return f;
+    }
+
+    /** 내가 이 저장소의 관리자인지 (협업자 초대는 관리자만 할 수 있다) */
+    public boolean projectAdmin(String full) throws IOException {
+        GitHubWork.Out info = hub.gh(null, "api", "repos/" + full);
+        if (!info.ok()) {
+            throw new IllegalArgumentException("저장소를 볼 수 없어요 (gh 로그인과 저장소 권한을 확인해 주세요): " + firstLine(info.text));
+        }
+        return WorkspaceStore.JSON.readTree(info.text).path("permissions").path("admin").asBoolean(false);
+    }
+
+    /** (저장소 관리자) 프로젝트 저장소에 GitHub 사용자를 쓰기 권한으로 초대한다 */
+    public void inviteToProject(String full, String user) throws IOException {
+        if (!projectAdmin(full)) {
+            throw new IllegalArgumentException("이 저장소(" + full + ")의 관리자만 팀원을 초대할 수 있어요");
+        }
+        invite(full, user);
+    }
+
     /** 고른 폴더의 저장소 주소(git origin)와 이름. 주소를 사람이 치지 않게 한다 */
     public static Map<String, Object> projectInfo(String dir) {
         java.nio.file.Path p = java.nio.file.Paths.get(dir == null ? "" : dir.trim()).toAbsolutePath().normalize();
