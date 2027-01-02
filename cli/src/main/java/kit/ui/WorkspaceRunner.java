@@ -2845,7 +2845,42 @@ public final class WorkspaceRunner {
             }
         }
         r.talk = new ArrayList<Map<String, String>>(talk.subList(Math.max(0, talk.size() - TaskSync.TALK_MAX), talk.size()));
+        boolean asking = "waiting".equals(s.state.status) && s.state.askText != null && !s.state.askPerm;
+        r.ask = asking ? cut(s.state.askText, 500) : "";
+        r.replies = new ArrayList<String>();
+        Object rs = s.state.summary == null ? null : s.state.summary.get("replies");
+        if (rs instanceof List) {
+            for (Object o : (List<?>) rs) {
+                if (o != null && r.replies.size() < 3) {
+                    r.replies.add(cut(String.valueOf(o), 80));
+                }
+            }
+        }
+        r.review = !asking && s.state.summary != null && !s.state.reviewed;
         return r;
+    }
+
+    /** 그 PC에서 AI가 물은 질문·예상 답·검토 대기를 여기서도 바로 답할 수 있게 옮긴다. 옛 버전(값 없음)이면 그대로 둔다 */
+    private static void applyWait(Session s, TaskSync.Rec r) {
+        if (r.ask == null || "running".equals(s.state.status)) {
+            return;
+        }
+        if (!r.ask.isEmpty()) {
+            s.state.status = "waiting";
+            s.state.askText = r.ask;
+            s.state.askChat = true;   // 답하면 대화로 이어 간다 (단계 재실행 아님)
+            s.state.askPerm = false;
+        } else if ("waiting".equals(s.state.status) && !s.state.askPerm && s.state.askChat) {
+            s.state.status = "idle";   // 그 PC에서 이미 답했다
+            s.state.askText = null;
+            s.state.askChat = false;
+        }
+        if (s.state.summary != null && r.replies != null) {
+            s.state.summary.put("replies", new ArrayList<String>(r.replies));
+        }
+        if (r.review != null && s.state.summary != null) {
+            s.state.reviewed = !r.review;
+        }
     }
 
     /** 다른 PC가 올린 태스크를 받는다: 없으면 새로 만들고, 있으면 더 나중 것만 적용한다. 받은 것은 다시 올리지 않는다 */
@@ -2874,6 +2909,7 @@ public final class WorkspaceRunner {
             synchronized (s) {
                 remember(s, r);
                 appendTalk(s, r.talk);
+                applyWait(s, r);
                 if (sessions.putIfAbsent(r.id, s) != null) {
                     return;   // 그사이 다른 쪽이 만들었다
                 }
@@ -2913,6 +2949,7 @@ public final class WorkspaceRunner {
                 log(s, "sync", "💻 " + r.device + "에서 이어 한 대화예요. 여기서 지시하면 요약해서 새 대화로 이어 가요.");
                 appendTalk(s, fresh);
             }
+            applyWait(s, r);
             saveQuiet(s);
         }
     }
@@ -3030,7 +3067,7 @@ public final class WorkspaceRunner {
 
     // ---- 도움 ----
 
-    private Session get(String id) {
+    Session get(String id) {
         Session s = WorkspaceStore.validId(id) ? sessions.get(id) : null;
         if (s == null) {
             throw new IllegalArgumentException("없는 세션이에요");

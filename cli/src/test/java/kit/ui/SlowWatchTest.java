@@ -69,7 +69,9 @@ class SlowWatchTest {
         write(pg.resolve("AGENTS.md"), "- `INCIDENT_DB_CNF=db.cnf`\n- `INCIDENT_DB_NAME=shop`\n");
         assertTrue(((List<String>) SlowWatch.status(env, pg).get("missing")).isEmpty());
 
-        assertNull(SlowWatch.status(env, project("plain")), "DB를 안 쓰는 프로젝트는 보이지 않는다");
+        Map<String, Object> plain = SlowWatch.status(env, project("plain"));
+        assertNull(plain.get("db"), "DB 흔적이 없어도 탭·스위치는 보인다");
+        assertTrue(((List<String>) plain.get("missing")).contains("type"));
     }
 
     @Test

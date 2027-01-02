@@ -235,6 +235,44 @@ class TaskSyncTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void 다른_PC에서_AI가_물은_질문과_예상_답이_여기서도_바로_답할_수_있게_보인다() throws Exception {
+        agentA.outcomes.add("ask:재고 복구를 언제 할까요? | 결제 실패 즉시 | 5분마다 배치로");
+        String id = newTask(a, repoA, "재고 복구");
+        assertEquals("waiting", await(a, id, "waiting"));
+        Thread.sleep(50);
+        a.sync.flush();
+        pullB();
+        Map<String, Object> v = b.poll(id, 0);
+        assertEquals("waiting", v.get("status"), "여기서도 내 차례");
+        assertEquals("재고 복구를 언제 할까요?", v.get("askText"));
+        assertEquals(java.util.Arrays.asList("결제 실패 즉시", "5분마다 배치로"), ((Map<String, Object>) v.get("summary")).get("replies"));
+
+        b.send(id, "결제 실패 즉시");
+        await(b, id, "idle");
+        Thread.sleep(50);
+        assertTrue(agentB.prompts.get(0).contains("결제 실패 즉시"), "답이 대화로 이어진다");
+        b.sync.flush();
+        pullA();
+        assertEquals("idle", a.poll(id, 0).get("status"), "다른 PC에서 답하면 원래 PC의 질문도 풀린다");
+        assertEquals(Boolean.FALSE, a.poll(id, 0).get("reviewed"), "결과 확인 대기도 따라간다");
+    }
+
+    @Test
+    void 옛_버전이_올린_레코드는_질문_상태를_건드리지_않는다() throws Exception {
+        agentA.outcomes.add("ask:이대로 할까요?");
+        String id = newTask(a, repoA, "옛 버전");
+        assertEquals("waiting", await(a, id, "waiting"));
+        TaskSync.Rec r = a.record(a.get(id));
+        r.ask = null;
+        r.replies = null;
+        r.review = null;
+        r.at = System.currentTimeMillis() + 1000;
+        a.applyRemote(repoA, r);
+        assertEquals("waiting", a.poll(id, 0).get("status"));
+    }
+
+    @Test
     void 다른_PC에서_실행_중이면_여기서_지시하지_못하게_막는다() throws Exception {
         String id = newTask(a, repoA, "큰 리팩터링");
         await(a, id, "idle");

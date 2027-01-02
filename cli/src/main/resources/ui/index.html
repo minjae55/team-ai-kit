@@ -289,6 +289,13 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6
 .tk-more{position:absolute;top:5px;right:5px;width:26px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);font-size:16px;line-height:1;cursor:pointer;opacity:0}
 .tk-card:hover .tk-more,.tk-card:focus-within .tk-more,.tk-more[aria-expanded=true]{opacity:1}.tk-more:hover{background:var(--line2);color:var(--ink)}
 @media (hover:none){.tk-more{opacity:1}}
+.tk-skill{display:inline-block;font-size:12px;font-weight:650;color:var(--violet);background:var(--violet-bg);border-radius:5px;padding:1px 7px;margin-right:6px}
+.tk-fold{display:block;margin-top:6px;font-size:13px;color:var(--muted)}.tk-fold summary{display:inline-block;cursor:pointer;font-size:12px;color:var(--blue-ink);list-style:none}.tk-fold[open] summary{margin-bottom:4px}.tk-fold summary::-webkit-details-marker{display:none}
+.tk-perm summary{cursor:pointer;list-style:none}.tk-perm summary::-webkit-details-marker{display:none}.tk-perm code{display:block;margin-top:6px;white-space:pre-wrap;word-break:break-all;font-size:12px;text-align:left}
+.kc-back{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.32);display:flex;align-items:center;justify-content:center}
+.kc{background:#fff;border-radius:12px;box-shadow:0 18px 48px rgba(15,23,42,.22);padding:20px 22px 16px;width:min(420px,calc(100vw - 32px))}
+.kc b{display:block;font-size:15px;line-height:1.5}.kc p{margin:8px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6}
+.kc-f{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.kc-f .danger{background:var(--red);border-color:var(--red);color:#fff}
 .tk-menu{position:absolute;top:30px;right:5px;z-index:5;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(20,30,60,.12);padding:4px;display:flex;flex-direction:column}
 .tk-menu button{border:0;background:none;text-align:left;padding:7px 10px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer}.tk-menu button:hover{background:var(--line2)}.tk-menu .del{color:var(--red)}
 .tk-card.flash{animation:tkflash 1.4s}
@@ -892,6 +899,8 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 .pj-ic svg{width:72%;height:72%}
 .pj-ic.sm{width:18px;height:18px;border-radius:5px;font-size:11px;margin-right:5px;vertical-align:-4px}
 .pj-ic.t0{background:#e8efff;color:#3461d1}.pj-ic.t1{background:#e3f6ee;color:#1d8a63}.pj-ic.t2{background:#fdeee3;color:#c2570c}.pj-ic.t3{background:#f1e9fd;color:#7145c7}.pj-ic.t4{background:#e6f4f8;color:#1b7d99}.pj-ic.none{background:var(--line2);color:var(--mut)}
+.wg-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c7ccd6;margin-right:6px;vertical-align:1px}.wg-st.on .wg-dot{background:var(--green)}
+.ov-pg+.ov-pg{margin-top:14px}.ov-pgh{display:block;font-size:12px;font-weight:650;color:var(--muted);margin:0 0 7px 2px}
 .ov-pbody{flex:1;min-width:0}.ov-pn{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ov-pst{display:flex;gap:6px;margin-top:3px;font-size:12px}
 .st-wait{color:#c2410c;font-weight:650}.st-run{color:var(--blue-ink);font-weight:650}
@@ -913,8 +922,13 @@ body.personal #nav [data-g=team],body:not(.personal) #nav [data-g=solo]{display:
 .ov-run-i{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font:inherit;text-align:left;cursor:pointer;min-width:0}
 .ov-run-i b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ov-run-i .mut{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .ov-run-i:hover{border-color:var(--blue2)}
-.ov-wait{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ov-wait{background:#fff;border:1px solid var(--line);border-radius:12px}.ov-w:first-child,.ov-w:first-child .ov-wh{border-radius:12px 12px 0 0}.ov-w:last-child,.ov-w:last-child .ov-wh{border-radius:0 0 12px 12px}.ov-w:only-child .ov-wh{border-radius:12px}
 .ov-w+.ov-w{border-top:1px solid var(--line2)}
+.ov-w,.ov-row{position:relative}.ov-row{display:flex;min-width:0}.ov-row .ov-run-i{flex:1;padding-right:40px}.ov-w .ov-wh{padding-right:44px}
+.ov-more-b{position:absolute;right:8px;top:7px;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;opacity:0}
+.ov-w:hover .ov-more-b,.ov-row:hover .ov-more-b,.ov-more-b:focus-visible,.ov-more-b[aria-expanded="true"]{opacity:1}.ov-more-b:hover{background:var(--line2);color:var(--ink)}
+.ov-menu{top:36px;right:8px;z-index:20}
+.pj-ic.xs{width:16px;height:16px;border-radius:4px;font-size:9px;margin-right:5px;vertical-align:-3px;display:inline-flex}.pj-ic.xs svg{width:11px;height:11px}
 .ov-wh{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;background:none;padding:11px 14px;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
 .ov-wh:hover{background:var(--soft)}.ov-w.on .ov-wh{background:#f7f9ff}
 .ov-wh b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%;flex:none}
@@ -1303,6 +1317,9 @@ function ago(t) {
   if (m < 1) return "방금"; if (m < 60) return m + "분 전"; if (m < 1440) return Math.round(m / 60) + "시간 전";
   const days = Math.round(m / 1440); return days < 7 ? days + "일 전" : (d.getMonth() + 1) + "월 " + d.getDate() + "일";
 }
+/* 포트가 바뀌면 브라우저 저장소가 비므로, 잃으면 처음부터가 되는 설정은 키트(~/.kit/ui-prefs.json)에도 둔다 */
+function lsSet(k, v) { localStorage.setItem(k, v); api("/api/ui-prefs", {key: k, value: v}).catch(() => {}); }
+function lsRestore(p) { Object.entries(p || {}).forEach(([k, v]) => { if (localStorage.getItem(k) == null) localStorage.setItem(k, v); }); }
 async function api(path, body) {
   const opt = { method: body ? "POST" : "GET", headers: { "X-Kit-Token": TOKEN } };
   if (body) { opt.headers["Content-Type"] = "application/x-www-form-urlencoded"; opt.body = new URLSearchParams(body).toString(); }
@@ -1400,7 +1417,7 @@ async function saveArchive(btn) {
     toast((r.code === 0 ? "✅ " : "⚠️ ") + "오류 아카이브", r.output || r.error);
     if (r.code === 0) {
       $("modal").style.display = "none";
-      if (r.issueUrl && confirm("팀 저장소에 이슈로 공유할까요?\n\n브라우저에 양식이 열려요. 회사 내부 정보·개인정보가 없는지 확인한 뒤 직접 제출하세요.")) window.open(r.issueUrl, "_blank");
+      if (r.issueUrl && await kitConfirm("팀 저장소에 이슈로 공유할까요?\n\n브라우저에 양식이 열려요. 회사 내부 정보·개인정보가 없는지 확인한 뒤 직접 제출하세요.")) window.open(r.issueUrl, "_blank");
     }
   } catch (e) { toast("⚠️ 오류 아카이브", e.message); }
   finally { btn.disabled = false; load(); }
@@ -1470,7 +1487,7 @@ function renderTeam() {
       <div style="margin-top:8px"><button onclick="joinTeam(this)">팀 가입 요청…</button></div>`}`;
 }
 async function joinTeam(btn, name) {
-  if (btn && !confirm("팀 저장소에 가입 요청 이슈를 올릴까요? (이름: " + (S.user || "") + ")")) return;
+  if (btn && !await kitConfirm("팀 저장소에 가입 요청 이슈를 올릴까요? (이름: " + (S.user || "") + ")")) return;
   if (btn) btn.disabled = true;
   try {
     const r = await api("/api/team-join", {name: name || S.user || ""});
@@ -1518,6 +1535,18 @@ async function saveProfile(btn) {
   finally { btn.disabled = false; }
 }
 function toggle(el, e) { if (e && e.target.closest("button,.sw,a,input,code")) return; el.classList.toggle("open"); }
+/* 브라우저 확인창(confirm) 대신 화면 안 창. 첫 줄은 제목, 나머지는 본문. 지우기·끊기처럼 되돌리기 어려운 건 빨간 버튼 */
+function kitConfirm(msg) {
+  return new Promise(done => {
+    const [head, ...rest] = String(msg).split("\n"), danger = /지울|지워|삭제|끊을|거절|취소할까요|버리고/.test(msg), prev = document.activeElement;
+    const box = document.createElement("div"); box.className = "kc-back";
+    box.innerHTML = `<div class="kc" role="alertdialog" aria-modal="true" aria-labelledby="kcH"><b id="kcH">${esc(head)}</b>${rest.join("\n").trim() ? `<p>${esc(rest.join("\n").trim()).replace(/\n/g, "<br>")}</p>` : ""}<div class="kc-f"><button data-v="0">취소</button><button data-v="1" class="${danger ? "danger" : "primary"}">확인</button></div></div>`;
+    const end = v => { box.remove(); document.removeEventListener("keydown", key, true); if (prev && prev.focus) prev.focus(); done(v); };
+    const key = e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(false); } };
+    box.addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) end(b.dataset.v === "1"); else if (e.target === box) end(false); });
+    document.addEventListener("keydown", key, true); document.body.appendChild(box); box.querySelector('button[data-v="1"]').focus();
+  });
+}
 function modal(html) { $("modalBody").innerHTML = html + `<div style="text-align:right;margin-top:16px"><button onclick="$('modal').style.display='none'">닫기</button></div>`; $("modal").style.display = "flex"; }
 async function resetKit(btn, purge) {
   btn.disabled = true;
@@ -1558,7 +1587,7 @@ function ctxRender() {
   sel.value = ctxMode(); document.body.classList.toggle("personal", ctxMode() === "personal");
 }
 function ctxSet(v) {
-  localStorage.setItem("kitCtx", v); ctxRender();
+  lsSet("kitCtx", v); ctxRender();
   const on = document.querySelector("#nav a.on"); if (on && on.dataset.p === "team" && v === "personal") go("home"); else topSub();
 }
 function sideFold(set) {
@@ -1585,16 +1614,16 @@ function pjTabs(cur) {
 /* 프로젝트 고르기: 태스크에서 고른 프로젝트와 같은 값(TK.proj)을 써서 두 메뉴를 오가도 같은 프로젝트가 열린다 */
 function pjDirs() {
   const seen = new Set();
-  return [TK.proj, ...tkProjects().map(p => p.dir), ...((S && S.projects) || []).map(p => p.path)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));
+  return [TK.proj, ...tkProjects().map(p => p.dir)].filter(d => d && !seen.has(tkKey(d)) && seen.add(tkKey(d)));   // 최근 AI 대화 폴더는 넣지 않는다 (직접 넣은 것·태스크가 있는 것만)
 }
 function pjHead(cur, actions) {
   return `<div class="tk-ph"><button class="ghost" onclick="go('home')" title="Overview로">←</button><button class="ov-ic-btn" title="아이콘 바꾸기" onclick="ovIconPick(TK.proj, this)">${ovIcon(TK.proj)}</button><select class="pj-pick" aria-label="프로젝트" title="${esc(TK.proj)}" onchange="pjPick(this.value)">${pjDirs().map(d => `<option value="${esc(d)}" ${tkKey(d) === tkKey(TK.proj) ? "selected" : ""}>${esc(tkName(d))}</option>`).join("")}</select><span style="flex:1"></span>${actions || ""}</div>${pjTabs(cur)}`;
 }
-function pjPick(dir) { TK.proj = dir; localStorage.setItem("tkProj", dir); TK.open = null; const t = localStorage.getItem("pjTab"); go(PJ_PAGES.includes(t) ? t : "pteam"); }
+function pjPick(dir) { TK.proj = dir; lsSet("tkProj", dir); TK.open = null; const t = localStorage.getItem("pjTab"); go(PJ_PAGES.includes(t) ? t : "pteam"); }
 function pjHeadDocs() { const h = $("pjHeadDocs"); if (h && TK.proj) h.innerHTML = pjHead("docs", `<button class="primary" onclick="docNew()">+ 새 문서</button>`); }
 function pjShow(p) {
   localStorage.setItem("pjTab", p);
-  if (!TK.proj) { const f = pjDirs()[0]; if (!f) { document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-docs")); $("pjHeadDocs").innerHTML = `<div class="tk-ph"><h1>프로젝트</h1></div>`; $("docList").innerHTML = ""; $("docMain").innerHTML = `<div class="empty" style="margin-top:40px">왼쪽 <b>+ 프로젝트</b>로 프로젝트를 넣으면 문서·규칙·팀원을 볼 수 있어요</div>`; return; } TK.proj = f; localStorage.setItem("tkProj", TK.proj); }
+  if (!TK.proj) { const f = pjDirs()[0]; if (!f) { document.querySelectorAll(".page").forEach(x => x.classList.toggle("on", x.id === "p-docs")); $("pjHeadDocs").innerHTML = `<div class="tk-ph"><h1>프로젝트</h1></div>`; $("docList").innerHTML = ""; $("docMain").innerHTML = `<div class="empty" style="margin-top:40px">왼쪽 <b>+ 프로젝트</b>로 프로젝트를 넣으면 문서·규칙·팀원을 볼 수 있어요</div>`; return; } TK.proj = f; lsSet("tkProj", TK.proj); }
   if (p === "docs") { pjHeadDocs(); docInit(); }
   if (p === "prules") { go("pteam"); return; }
   if (p === "pteam") { pjTeamRender(); $("prDir").innerHTML = `<option value="${esc(TK.proj)}"></option>`; $("prDir").value = TK.proj; prLoad(TK.proj); }
@@ -1709,7 +1738,7 @@ window.addEventListener("popstate", e => {
   if (!histSame(st, histView())) {
     HIST.restoring = true;
     try {
-      TK.proj = st.proj || ""; localStorage.setItem("tkProj", TK.proj); TK.arch = !!st.arch;
+      TK.proj = st.proj || ""; lsSet("tkProj", TK.proj); TK.arch = !!st.arch;
       const open = st.open && WS.list.some(s => s.config.id === st.open) ? st.open : null;
       go(st.p || "home");
       if (st.p === "tasks") { if (open) tkOpen(open); else if (TK.open) tkClose(); else tkRender(); tkNav(); }
@@ -1722,7 +1751,7 @@ for (const id of ["apOverlay", "tmOverlay", "wsOverlay", "wsTplOverlay", "modal"
 setTimeout(() => history.replaceState(histView(), ""), 0);
 $("nav").addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return;
   if (a.dataset.addProj !== undefined) { tkAddProj(a); return; }
-  if (a.dataset.proj !== undefined) { TK.proj = a.dataset.proj; localStorage.setItem("tkProj", TK.proj); TK.open = null; }
+  if (a.dataset.proj !== undefined) { TK.proj = a.dataset.proj; lsSet("tkProj", TK.proj); TK.open = null; }
   go(a.dataset.p); });
 
 let S = null, query = "";
@@ -1805,7 +1834,7 @@ const DB_NAME = {mysql: "MySQL", postgres: "PostgreSQL"};
 /* DB·성능 모니터링: 프로젝트마다 탭. 탭 안에 느린 쿼리 분석 스위치 · 지표 · 컨테이너 · 최근 감지 5건(전체 보기) */
 const MON = {dir: localStorage.getItem("monDir") || "", ct: {}, ctAt: {}, busy: {}, picked: {}};
 function renderAlerts() {
-  const week = Date.now() - 7 * 86400000, ws = S.slowWatch || [];
+  const mine = WS.loaded ? new Set(pjDirs().map(tkKey)) : null, week = Date.now() - 7 * 86400000, ws = (S.slowWatch || []).filter(w => !mine || mine.has(tkKey(w.dir)));
   const list = (S.alerts || []).filter(a => !a.time || new Date(a.time).getTime() >= week);   // 홈에는 최근 7일만 (전체는 Settings 화면)
   if (!ws.length && !list.length) { $("alertsWrap").innerHTML = ""; return; }
   if (!ws.find(w => w.dir === MON.dir)) MON.dir = ws.length ? ws[0].dir : "";
@@ -1820,13 +1849,12 @@ function renderAlerts() {
   if (w) { if (w.prom && (S.metrics || {}).selected !== w.dir && !MON.busy.pick && Date.now() - (MON.picked[w.dir] || 0) > 60000) { MON.busy.pick = true; MON.picked[w.dir] = Date.now(); pickMetrics(w.dir).finally(() => MON.busy.pick = false); }
     if (!MON.ct[w.dir] || Date.now() - (MON.ctAt[w.dir] || 0) > 20000) wgCtLoad(w.dir); }
 }
-function wgTab(dir) { MON.dir = dir; localStorage.setItem("monDir", dir); renderAlerts(); }
+function wgTab(dir) { MON.dir = dir; lsSet("monDir", dir); renderAlerts(); }
 function wgPanel(w) {
   const q = jsq(w.dir), found = w.found || [];
-  const st = `<span class="wg-st ${w.running ? "on" : ""}">${w.slowMs}ms 넘으면 분석 · ${w.intervalSec}초마다 확인</span>`;
-  const sw = `<div class="sw ${w.running ? "on" : ""}" role="switch" tabindex="0" aria-checked="${w.running}" aria-label="${esc(tkName(w.dir))} 느린 쿼리 분석" onclick="wgToggle(${q}, this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();this.click()}"></div>`;
+  const st = `<span class="wg-st ${w.running ? "on" : ""}"><i class="wg-dot"></i>${w.running ? `켜짐 · ${w.slowMs}ms 넘으면 분석 · ${w.intervalSec}초마다 확인` : "꺼짐"}</span>`;
   return `<div class="mon-panel">
-    <div class="mon-line"><span class="mon-k">느린 쿼리</span><span class="wg-db">${esc(DB_NAME[w.db] || "DB 모름")}</span>${st}<span style="flex:1"></span><button class="ghost" onclick="wgTargets(${q})">목표·간격</button>${sw}</div>
+    <div class="mon-line"><span class="mon-k">느린 쿼리</span><span class="wg-db">${esc(DB_NAME[w.db] || "DB 모름")}</span>${st}<span style="flex:1"></span><button class="ghost" onclick="wgTargets(${q})">설정</button></div>
     <div class="mon-line"><span class="mon-k">지표</span>${wgMetricsCell(w)}</div>
     <div class="mon-line"><span class="mon-k">컨테이너</span>${wgCtCell(w)}</div>
     ${wgDash(w)}
@@ -1846,14 +1874,16 @@ function wgCard(it, w) {
   const target = /p95/.test(it.label) && w.p95Ms ? w.p95Ms : null, over = target != null && it.value != null && it.value > target;
   return `<div class="wg-chart ${over ? "over" : ""}"><div><span>${esc(it.label)}</span><b>${esc(fmt(it.value, it.unit))}</b></div>${wgSpark(it.points, it.lowerIsBetter, target)}${target != null ? `<small>${over ? "목표 초과" : "목표 이내"} · 목표 ${DB_MS(target)}</small>` : ""}</div>`;
 }
-/* 목표·간격: 느린 쿼리 기준·확인 간격, p95 목표, 그래프 범위·간격. 프로젝트 AGENTS.md 에 저장해서 팀원이 같은 기준을 쓴다 */
+/* 설정: 분석 켜기·끄기, 느린 쿼리 기준·확인 간격, p95 목표, 그래프 범위·간격. 프로젝트 AGENTS.md 에 저장해서 팀원이 같은 기준을 쓴다 */
 function wgTargets(dir) {
   const w = (S.slowWatch || []).find(x => x.dir === dir); if (!w) return;
   const sel = (id, opts, v) => `<select id="${id}">${opts.map(([val, l]) => `<option value="${val}" ${String(val) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
   const num = (id, v, ph) => `<span class="wg-num"><input id="${id}" type="number" min="1" value="${v == null ? "" : v}" placeholder="${ph}"><i>ms</i></span>`;
-  modal(`<h3 style="margin:0 0 14px">${ovIcon(dir, "sm")} ${esc(tkName(dir))} · 목표·간격</h3>
+  const sw = `<div class="sw ${w.running ? "on" : ""}" id="tgSw" role="switch" tabindex="0" aria-checked="${w.running}" aria-label="느린 쿼리 분석" onclick="wgToggle(${jsq(dir)}, this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();this.click()}"></div>`;
+  modal(`<h3 style="margin:0 0 14px">${ovIcon(dir, "sm")} ${esc(tkName(dir))} · 설정</h3>
     <div class="wg-tg">
       <b>느린 쿼리</b>
+      <label><span>분석 켜기</span>${sw}</label>
       <label><span>이 시간을 넘으면 분석</span>${num("tgSlow", w.slowMs, "200")}</label>
       <label><span>확인 간격</span>${sel("tgInt", [[5, "5초"], [15, "15초"], [30, "30초"], [60, "1분"], [300, "5분"]], w.intervalSec)}</label>
       <b>지표</b>
@@ -1868,9 +1898,9 @@ async function wgTargetsSave(dir, btn) {
   btn.disabled = true;
   try {
     const r = await api("/api/project-monitor-settings", {dir, slowMs: $("tgSlow").value, intervalSec: $("tgInt").value, p95Ms: $("tgP95").value, rangeMin: $("tgRange").value, stepSec: $("tgStep").value});
-    if (r.code !== 0) { toast("⚠️ 목표·간격", r.output || "실패"); return; }
+    if (r.code !== 0) { toast("⚠️ 설정", r.output || "실패"); return; }
     $("modal").style.display = "none"; toast("저장했어요", r.restarted ? "감시를 새 기준으로 다시 켰어요" : tkName(dir)); MON.picked[dir] = 0; await pickMetrics(dir);
-  } catch (e) { toast("⚠️ 목표·간격", e.message); } finally { btn.disabled = false; }
+  } catch (e) { toast("⚠️ 설정", e.message); } finally { btn.disabled = false; }
 }
 function wgAll(dir) {
   const w = (S.slowWatch || []).find(x => x.dir === dir); if (!w) return;
@@ -1886,8 +1916,8 @@ async function wgCtLoad(dir) {
 function wgCtCell(w) {
   const c = MON.ct[w.dir], q = jsq(w.dir);
   if (!c) return `<span class="mut">확인 중…</span>`;
-  if (c.docker === false) return `<span class="mut">${esc(c.error || "Docker가 꺼져 있어요")}</span>`;
   const sv = c.services || []; if (!sv.length) return `<span class="mut">compose 파일 없음</span>`;
+  if (c.docker === false && c.installed === false) return `<span class="mut">${esc(c.error || "Docker 없음")}</span>`;
   const off = sv.filter(s => s.state !== "running"), files = [...new Set(off.map(s => s.file))];
   return `<span class="mon-ct">${sv.map(s => { const on = s.state === "running", busy = MON.busy[`${w.dir}|${s.file}|${s.service}`];
     return `<button class="ct ${on ? "on" : ""} ${busy ? "busy" : ""}" title="${esc(s.image || "")} · ${esc(s.file)} · 누르면 ${on ? "끄기" : "켜기"}" ${busy ? "disabled" : ""} onclick="wgCtAct(${q}, ${jsq(s.file)}, ${jsq(s.service)}, '${on ? "stop" : "up"}')"><i></i>${esc(s.service)}${s.ports.length ? `<span>:${esc(s.ports.join(","))}</span>` : ""}</button>`; }).join("")}
@@ -1902,6 +1932,12 @@ async function wgCtAct(dir, file, service, action) {
   if (!service) (MON.ct[dir].services || []).filter(s => s.file === file).forEach(s => MON.busy[`${dir}|${file}|${s.service}`] = true);
   renderAlerts();
   try {
+    if (MON.ct[dir].docker === false) {   // Docker 가 꺼져 있으면 먼저 Docker Desktop 을 띄운다
+      MON.dockerWait = MON.dockerWait || api("/api/project-docker-start", {dir}).finally(() => { MON.dockerWait = null; });
+      const d = await MON.dockerWait;
+      if (d.code !== 0) throw new Error(d.output || "Docker를 켜지 못했어요");
+      MON.ct[dir].docker = true;
+    }
     const r = await api("/api/project-container-act", {dir, file, service, action});
     if (r.code !== 0) toast(`⚠️ ${service || "컨테이너"} ${action === "up" ? "켜기" : "끄기"}`, r.output || "실패");
   } catch (e) { toast("⚠️ 컨테이너", e.message); }
@@ -2298,7 +2334,7 @@ function renderSettings() {
   $("pin").innerHTML = S.pinned
     ? `<div class="sub"><b>${esc(S.pinned)}</b>에 고정돼 있어요. 자동 업데이트도 이 버전에 머물러요.</div><div style="margin-top:10px"><button class="primary" onclick="act('고정 해제', '/api/unpin', {}, this)">고정 풀고 최신으로</button></div>`
     : `<div class="sub">최신 버전을 따라가요.${S.previous ? ` 업데이트 후 문제가 생기면 직전 버전 <b>${esc(S.previous)}</b>로 되돌릴 수 있어요.` : ""}</div>
-       <div style="margin-top:10px">${S.previous ? `<button onclick="if(confirm('${esc(S.previous)}로 되돌리고 고정할까요?')) act('되돌리기', '/api/rollback', {}, this)">${esc(S.previous)}로 되돌리기</button>` : `<span class="mut">되돌릴 직전 버전 기록이 아직 없어요</span>`}</div>`;
+       <div style="margin-top:10px">${S.previous ? `<button onclick="kitConfirm('${esc(S.previous)}로 되돌리고 고정할까요?').then(ok => ok && act('되돌리기', '/api/rollback', {}, this))">${esc(S.previous)}로 되돌리기</button>` : `<span class="mut">되돌릴 직전 버전 기록이 아직 없어요</span>`}</div>`;
   $("news").innerHTML = S.news.map((n, i) => `
     <div class="item" onclick="toggle(this,event)"><div class="row"><span class="chip ${i === 0 ? "blue" : ""}">${esc(n.version)}</span><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px">${inline((n.items[0] || "").replace(/\*\*/g, ""))}</div><span class="chev">▶</span></div>
       <div class="more">${n.items.slice(0, 3).map(inline).join("<br>")}<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="mut">${esc(n.date)}${n.items.length > 3 ? ` · 외 ${n.items.length - 3}개` : ""}</span><button class="ghost" onclick="openNews(${i})">자세히 →</button></div></div></div>`).join("") || `<div class="mut">소식이 없어요</div>`;
@@ -2327,7 +2363,7 @@ async function pickFolder(btn) {
   try {
     const r = await api("/api/pick-folder", {});
     if (r.code !== 0) toast("⚠️ 폴더 고르기", r.output);
-    else if (r.path) { $("chatDir").value = r.path; localStorage.setItem("chatDir", r.path); }
+    else if (r.path) { $("chatDir").value = r.path; lsSet("chatDir", r.path); }
   } catch (e) { toast("⚠️ 폴더 고르기", e.message); }
   finally { btn.disabled = false; btn.textContent = old; }
 }
@@ -2380,7 +2416,7 @@ function chatBusy(on) {
 async function sendChat() {
   const msg = $("chatInput").value.trim(); if (!msg || CHAT.running) return;
   const dir = $("chatDir").value.trim(), mode = $("chatMode").value, tool = $("chatTool").value;
-  localStorage.setItem("chatDir", dir); localStorage.setItem("chatMode", mode); localStorage.setItem("chatTool", tool);
+  lsSet("chatDir", dir); localStorage.setItem("chatMode", mode); localStorage.setItem("chatTool", tool);
   if (!hasAgent(chosenAgent())) { toast("⚠️ 실행", "고른 AI 도구가 이 PC에 없어요. 아래 설치 버튼으로 설치하세요"); return; }
   if (tool !== "screen") {
     const btn = $("chatSend"); btn.disabled = true;
@@ -2507,7 +2543,7 @@ async function prSaveRule(i, form) {
   const bullet = (x.raw.match(/^\s*([-*])/) || [, "-"])[1];
   await prLineApi(x.raw, `${bullet} ${rule}${why ? ` (이유: ${why})` : ""}`);
 }
-async function prDelRule(i, btn) { const x = PR.rules[i]; if (!x || !confirm(`이 규칙을 지울까요?\n\n${x.text}`)) return; btn.disabled = true; await prLineApi(x.raw, ""); }
+async function prDelRule(i, btn) { const x = PR.rules[i]; if (!x || !await kitConfirm(`이 규칙을 지울까요?\n\n${x.text}`)) return; btn.disabled = true; await prLineApi(x.raw, ""); }
 async function prLineApi(old, line) {
   try { const r = await api("/api/project-rule-edit", {dir: TK.proj, old, line}); if (r.code !== 0) toast("⚠️ 규칙", r.output); }
   catch (e) { toast("⚠️ 규칙", e.message); }
@@ -2751,7 +2787,7 @@ async function docFlush() {
   clearTimeout(DOC.timer);
   if (DOC.dirty) await docSave();
   if (DOC.saving) await DOC.saving;
-  if (DOC.dirty && !DOC.conflict && !confirm("제목이 없어서 저장하지 못했어요. 이 내용을 버리고 넘어갈까요?")) return false;
+  if (DOC.dirty && !DOC.conflict && !await kitConfirm("제목이 없어서 저장하지 못했어요. 이 내용을 버리고 넘어갈까요?")) return false;
   DOC.dirty = DOC.conflict = false; return true;
 }
 window.addEventListener("beforeunload", e => { if (DOC.dirty || DOC.saving) { docSave(); e.preventDefault(); e.returnValue = ""; } });
@@ -3380,16 +3416,16 @@ function dbxKey(e, i) {
   const t = dbxS().tables[DBX.sel];
   if (i === t.columns.length - 1) dbxAddCol(); else { const r = document.querySelectorAll("#dbxTable tbody tr")[i + 1]; if (r) r.querySelector("input").focus(); }
 }
-function dbxDelCol(i) {
+async function dbxDelCol(i) {
   const t = dbxS().tables[DBX.sel], c = t.columns[i], ref = t.name + "." + c.name;
   const users = dbxS().tables.flatMap(x => x.columns.filter(y => y.fk === ref).map(y => x.name + "." + y.name));
-  if (users.length && !confirm(`${users.join(", ")} 컬럼이 이 컬럼을 참조해요. 지우면 그 FK도 풀려요. 지울까요?`)) return;
+  if (users.length && !await kitConfirm(`${users.join(", ")} 컬럼이 이 컬럼을 참조해요. 지우면 그 FK도 풀려요. 지울까요?`)) return;
   dbxS().tables.forEach(x => x.columns.forEach(y => { if (y.fk === ref) y.fk = ""; }));
   t.columns.splice(i, 1); dbxChanged();
 }
-function dbxDelTable() {
+async function dbxDelTable() {
   const s = dbxS(), t = s.tables[DBX.sel];
-  if (!confirm(`${t.name} 테이블을 설계에서 지울까요? (파일 저장 전 Ctrl+Z로는 못 되돌려요)`)) return;
+  if (!await kitConfirm(`${t.name} 테이블을 설계에서 지울까요? (파일 저장 전 Ctrl+Z로는 못 되돌려요)`)) return;
   s.tables.forEach(x => x.columns.forEach(c => { if (c.fk && c.fk.startsWith(t.name + ".")) c.fk = ""; }));
   s.tables.splice(DBX.sel, 1); DBX.sel = Math.max(0, DBX.sel - 1); dbxChanged();
 }
@@ -3596,14 +3632,14 @@ function dbxSqlPanel() {
 }
 /* 저장하거나 DB에 반영했다고 표시하면 지금 설계가 다음 비교의 기준이 되고, 이름 바꾼 표시(was)는 지운다 */
 function dbxSetApplied() { const s = dbxS(); s.applied = dbxSnapshot(s); s.tables.forEach(t => { delete t.was; t.columns.forEach(c => delete c.was); }); DBX.view = "alter"; dbxChanged(); }
-function dbxMarkApplied() {
-  if (!confirm("지금 설계를 'DB에 이미 반영된 상태'로 표시할까요? 다음부터는 여기서 바꾼 것만 ALTER로 나와요 (파일은 만들지 않아요)")) return;
+async function dbxMarkApplied() {
+  if (!await kitConfirm("지금 설계를 'DB에 이미 반영된 상태'로 표시할까요? 다음부터는 여기서 바꾼 것만 ALTER로 나와요 (파일은 만들지 않아요)")) return;
   dbxSetApplied(); toast("🗄️ 기준 맞춤", "지금 설계를 DB와 같은 상태로 표시했어요");
 }
 async function dbxSaveMig(btn) {
   const c = DOC.cur, m = dbxMigrate(dbxS()); if (!m.count) return;
   if (!c.path) { await docSave(); if (!c.path) { toast("⚠️ 마이그레이션", "제목을 먼저 써 주세요"); return; } }
-  if (m.warn.some(w => w.lvl === "데이터 삭제") && !confirm("데이터를 지우는 변경이 들어 있어요. 그래도 파일로 저장할까요? (DB에 실행하지는 않아요)")) return;
+  if (m.warn.some(w => w.lvl === "데이터 삭제") && !await kitConfirm("데이터를 지우는 변경이 들어 있어요. 그래도 파일로 저장할까요? (DB에 실행하지는 않아요)")) return;
   btn.disabled = true;
   try {
     const r = await api("/api/docs/migration", {dir: DOC.dir, desc: m.desc, text: m.sql});
@@ -3679,7 +3715,7 @@ ${sample}DOC>>>`;
 }
 async function docGen(ask, ref) {
   const c = DOC.cur; if (!c || DOCGEN.id) return;
-  if (docGenFilled() && !confirm("지금 쓴 본문을 초안으로 바꿀까요? (자동 저장 전이면 되돌릴 수 없어요)")) return;
+  if (docGenFilled() && !await kitConfirm("지금 쓴 본문을 초안으로 바꿀까요? (자동 저장 전이면 되돌릴 수 없어요)")) return;
   const btn = $("docGenBtn"), ed = $("docEd");
   const t0 = Date.now(), mmss = () => { const n = Math.round((Date.now() - t0) / 1000); return n < 60 ? n + "초" : Math.floor(n / 60) + "분 " + (n % 60) + "초"; };
   const busy = on => { const b = $("docGenBtn"); if (b) { b.textContent = on ? "■ 멈추기 · " + mmss() : "✨ 초안 생성"; b.classList.toggle("on", on); } const e = $("docEd"); if (e) e.classList.toggle("dc-gening", on);
@@ -3741,7 +3777,7 @@ async function wsRefresh() {
     // 보관한 태스크는 보드·Workspace·승인 화면 어디에도 안 보이게 따로 둔다 (보관함에서만)
     WS.list = (r.sessions || []).filter(s => !s.archivedAt); WS.arch = (r.sessions || []).filter(s => s.archivedAt);
     for (const s of WS.list) await wsPollOne(s.config.id);
-    WS.loaded = true; wsRender(); wsConflicts();
+    const first = !WS.loaded; WS.loaded = true; wsRender(); wsConflicts(); if (first && S && $("alertsWrap")) renderAlerts();   // 프로젝트 범위가 태스크 목록으로 정해져서
   } catch (e) { /* 다음 주기에 다시 */ }
 }
 async function wsPollOne(id) {
@@ -3926,7 +3962,7 @@ async function wsSendMany(btn) {
   } catch (e) { toast("⚠️ 공통 지시", e.message); } finally { btn.disabled = false; wsSelBar(); }
 }
 async function wsStopMany(btn) {
-  const ids = [...WS.sel].filter(id => (wsFind(id) || {}).status === "running"); if (!ids.length || !confirm(`실행 중인 세션 ${ids.length}개를 중단할까요?`)) return;
+  const ids = [...WS.sel].filter(id => (wsFind(id) || {}).status === "running"); if (!ids.length || !await kitConfirm(`실행 중인 세션 ${ids.length}개를 중단할까요?`)) return;
   btn.disabled = true;
   try { for (const id of ids) await api("/api/ws/stop", {id}); WS.sel.clear(); await wsRefresh(); toast("■ 선택 중단", `${ids.length}개를 중단했어요`); }
   catch (e) { toast("⚠️ 선택 중단", e.message); } finally { btn.disabled = false; wsSelBar(); }
@@ -3941,7 +3977,7 @@ async function wsStartMany(ids, btn) {
       const r = await api("/api/ws/start", {id});
       if (r.code === 0) ok.push(s.config.task); else if (r.code === 2) need.push(s); else fail.push(`${s.config.task}: ${r.output}`);
     }
-    if (need.length && confirm(`승인 없이 파일을 고치는 세션 ${need.length}개예요. 시작할까요?\n\n` + need.map(s => "· " + s.config.task + " (" + (WS_PERM[s.config.permission] || s.config.permission) + ")").join("\n"))) {
+    if (need.length && await kitConfirm(`승인 없이 파일을 고치는 세션 ${need.length}개예요. 시작할까요?\n\n` + need.map(s => "· " + s.config.task + " (" + (WS_PERM[s.config.permission] || s.config.permission) + ")").join("\n"))) {
       for (const s of need) { const r = await api("/api/ws/start", {id: s.config.id, confirm: "1"}); if (r.code === 0) ok.push(s.config.task); else fail.push(`${s.config.task}: ${r.output}`); }
     } else need.forEach(s => skip.push(`${s.config.task}: 확인 안 함`));
     WS.sel.clear(); await wsRefresh();
@@ -3983,9 +4019,9 @@ function tkNav() {
     + `<a class="add" data-add-proj title="GitHub 주소로 프로젝트를 넣어요"><span class="lb">+ Project</span></a>`;
   const all = document.querySelector('#nav a[data-p="tasks"][data-proj=""]'); if (all) all.classList.toggle("on", onTasks && !key);
 }
-function tkSetProj(dir) { TK.proj = dir || ""; localStorage.setItem("tkProj", TK.proj); TK.open = null; TK.arch = false; tkRender(); tkNav(); }
+function tkSetProj(dir) { TK.proj = dir || ""; lsSet("tkProj", TK.proj); TK.open = null; TK.arch = false; tkRender(); tkNav(); }
 function tkPinProj(path) {
-  const l = tkPinned(); if (!l.some(d => tkKey(d) === tkKey(path))) localStorage.setItem("tkProjs", JSON.stringify(l.concat([path])));
+  const l = tkPinned(); if (!l.some(d => tkKey(d) === tkKey(path))) lsSet("tkProjs", JSON.stringify(l.concat([path])));
   $("modal").style.display = "none"; apClose(); go("tasks"); tkSetProj(path);
 }
 function apClose() { $("apOverlay").hidden = true; }
@@ -4052,7 +4088,7 @@ function tkReply(s, ph, extra) {
     <div class="ov-reply"><textarea data-id="${esc(id)}" rows="1" placeholder="${ph}" aria-label="${ph}" oninput="OV.draft[this.dataset.id]=this.value;this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();ovSend(${q}, this)}"></textarea>${extra || ""}</div></div>`;
 }
 /* 카드 안에 승인 버튼이 들어가서 카드 자체는 button이 아니라 div(role=button)로 둔다 */
-const tkCard = s => `<div class="tk-card" id="tkc-${esc(s.config.id)}" role="button" tabindex="0" onclick="tkOpen(${jsq(s.config.id)})" onkeydown="if(event.target===this&&event.key==='Enter')tkOpen(${jsq(s.config.id)})"><span class="t">${esc(s.config.task)}</span><span class="who">${esc(wsAgent(s.config))} · ${esc(tkDir(s))}</span>${tkMeta(s)}${tkMore(s)}</div>`;
+const tkCard = s => `<div class="tk-card" id="tkc-${esc(s.config.id)}" role="button" tabindex="0" onclick="tkOpen(${jsq(s.config.id)})" onkeydown="if(event.target===this&&event.key==='Enter')tkOpen(${jsq(s.config.id)})"><span class="t">${esc(s.config.task)}</span><span class="who">${ovIcon(s.config.workingDirectory, "xs")}${esc(tkDir(s))} · ${esc(wsAgent(s.config))}</span>${tkMeta(s)}${tkMore(s)}</div>`;
 /* 카드 ⋯ 메뉴: 대화를 열지 않고 보관·삭제. 보드를 자주 다시 그리므로 열린 메뉴는 TK.menu로 기억한다. 실행 중이면 서버도 거절하니 숨긴다 */
 function tkMore(s) {
   if (s.status === "running") return "";
@@ -4073,7 +4109,7 @@ const tkLimitWhen = s => { if (s.retryAt) { const d = new Date(s.retryAt); retur
 async function tkSetPerm(id, sel) {
   const s = wsFind(id); if (!s) return;
   const v = sel.value; if (v === s.config.permission) return;
-  if (v === "all" && !confirm("모두 허용: AI가 묻지 않고 파일 수정·명령 실행을 다 해요.\n비밀값 읽기·푸시·rm 삭제는 그래도 막아요. 바꿀까요?")) { sel.value = s.config.permission; return; }
+  if (v === "all" && !await kitConfirm("모두 허용: AI가 묻지 않고 파일 수정·명령 실행을 다 해요.\n비밀값 읽기·푸시·rm 삭제는 그래도 막아요. 바꿀까요?")) { sel.value = s.config.permission; return; }
   if (await wsAct(id, "perm-mode", {mode: v}, sel)) toast("🔐 권한", WS_PERM[v] + " · " + WS_PERM_DESC[v]);
   const n = wsFind(id); if (n) sel.value = n.config.permission;
 }
@@ -4146,7 +4182,7 @@ function tkArchList() {
   const key = tkKey(TK.proj), q = (TK.q || "").trim().toLowerCase();
   const A = WS.arch.filter(s => (!key || tkKey(s.config.workingDirectory) === key) && (!q || s.config.task.toLowerCase().includes(q)))
     .sort((a, b) => String(b.archivedAt).localeCompare(String(a.archivedAt)));
-  el.innerHTML = A.map(s => `<button class="tk-card" onclick="tkOpen(${jsq(s.config.id)})"><span class="t">${esc(s.config.task)}</span><span class="who">${esc(wsAgent(s.config))} · ${esc(tkDir(s))}</span><div class="m">${esc(String(s.archivedAt).slice(0, 10))} 보관</div></button>`).join("")
+  el.innerHTML = A.map(s => `<button class="tk-card" onclick="tkOpen(${jsq(s.config.id)})"><span class="t">${esc(s.config.task)}</span><span class="who">${ovIcon(s.config.workingDirectory, "xs")}${esc(tkDir(s))} · ${esc(wsAgent(s.config))}</span><div class="m">${esc(String(s.archivedAt).slice(0, 10))} 보관</div></button>`).join("")
     || `<div class="empty">${q ? "찾는 태스크가 없어요" : "보관한 태스크가 없어요"}</div>`;
 }
 /* 보관: 기록·대화는 남기고 보드에서만 숨긴다. 작업 폴더(worktree)가 남아 있으면 정리할지 한 번 묻는다 */
@@ -4163,7 +4199,7 @@ async function tkUnarchive(id, btn) {
   if (await wsAct(id, "unarchive", {}, btn)) { TK.arch = false; TK.bodySig = ""; tkRender(); toast("📤 꺼내기", "보드로 꺼냈어요. 이어서 적으면 같은 대화로 이어 가요"); }
 }
 async function tkPurge(id, btn) {
-  const s = wsFind(id); if (!s || !confirm(`"${s.config.task}"를 완전히 지울까요? 대화 기록이 지워지고 되돌릴 수 없어요.${s.worktree ? `\n이 태스크 전용 작업 폴더도 지워져요 (브랜치 ${s.wtBranch || ""}는 저장소에 남아요).` : ""}`)) return;
+  const s = wsFind(id); if (!s || !await kitConfirm(`"${s.config.task}"를 완전히 지울까요? 대화 기록이 지워지고 되돌릴 수 없어요.${s.worktree ? `\n이 태스크 전용 작업 폴더도 지워져요 (브랜치 ${s.wtBranch || ""}는 저장소에 남아요).` : ""}`)) return;
   btn.disabled = true;
   try {
     const r = await api("/api/ws/delete", {id});
@@ -4173,24 +4209,40 @@ async function tkPurge(id, btn) {
   } catch (e) { toast("⚠️ 지우기", e.message); } finally { btn.disabled = false; }
 }
 /* Overview: 나를 기다리는 태스크는 한 줄씩. 누르면 그 자리에서 펼쳐 답하고 정한다 (대화에 들어가지 않아도 되게). 진행 중은 위에 얇게 */
-const OV = {draft: {}, open: new Set(), exp: null, all: false};
+const OV = {draft: {}, open: new Set(), exp: null, all: false, menu: null};
+/* 내 차례·진행 중 줄의 ⋯: 대화를 열지 않고 중단·보관·삭제 */
+function ovMore(s) {
+  const id = s.config.id, q = jsq(id), on = OV.menu === id, run = s.status === "running";
+  return `<button class="ov-more-b" aria-label="${esc(s.config.task)} 더 보기" aria-haspopup="menu" aria-expanded="${on}" onclick="event.stopPropagation();OV.menu=OV.menu===${q}?null:${q};ovRedraw()">⋯</button>`
+    + (on ? `<div class="tk-menu ov-menu" role="menu" onclick="event.stopPropagation()">${run ? `<button role="menuitem" onclick="ovDo(${q}, 'stop', this)">■ 중단</button>` : ""}<button role="menuitem" onclick="ovDo(${q}, 'archive', this)">📦 보관</button><button role="menuitem" class="del" onclick="ovDo(${q}, 'delete', this)">🗑 삭제…</button></div>` : "");
+}
+function ovRedraw() { $("homeWait").dataset.k = ""; $("ovRun").dataset.k = ""; hmTasks(); }
+document.addEventListener("click", e => { if (OV.menu && !e.target.closest(".ov-menu,.ov-more-b")) { OV.menu = null; ovRedraw(); } });
+async function ovDo(id, what, btn) {
+  OV.menu = null; const s = wsFind(id); if (!s) return;
+  if (s.status === "running" && what !== "stop") { if (!await kitConfirm(`"${s.config.task}"는 AI가 일하는 중이에요. 중단하고 ${what === "delete" ? "지울" : "보관할"}까요?`)) { ovRedraw(); return; } await wsAct(id, "stop", {}); }
+  if (what === "stop") await wsAct(id, "stop", {}, btn);
+  else if (what === "archive") await tkArchive(id, btn);
+  else await tkPurge(id, btn);
+  ovRedraw();
+}
 function hmTasks() {
   const w = $("homeWait"); if (!w || !$("p-home").classList.contains("on")) return;
   ovDirs(); ovProjects();
   const mine = WS.list.filter(s => ["ask", "review"].includes(tkCol(s))).sort((a, b) => (tkCol(a) === "ask" ? 0 : 1) - (tkCol(b) === "ask" ? 0 : 1));
   const run = WS.list.filter(s => tkCol(s) === "run" || (s.remote && s.remote.busy));
   $("ovWaitN").textContent = mine.length || ""; $("ovRunN").textContent = run.length || ""; $("ovRunH").hidden = !run.length;
-  const rsig = JSON.stringify([WS.loaded, Math.floor(Date.now() / 30000), run.map(s => [s.config.id, s.current, s.remote && s.remote.busy])]);
+  const rsig = JSON.stringify([WS.loaded, OV.menu, Math.floor(Date.now() / 30000), run.map(s => [s.config.id, s.current, s.remote && s.remote.busy])]);
   if ($("ovRun").dataset.k !== rsig) { $("ovRun").dataset.k = rsig;
     $("ovRun").innerHTML = run.length ? `<div class="ov-run">${run.map(s => { const away = s.status !== "running" && s.remote && s.remote.busy;
-      return `<button class="ov-run-i" onclick="go('tasks');tkOpen(${jsq(s.config.id)})" title="대화 열기"><span class="dot-live"></span><span class="ov-ri"><b>${esc(s.config.task)}</b><span class="mut">${away ? `다른 PC(${esc(s.remote.device)})에서 실행 중` : esc(s.current || "작업 중") + (s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : "")}</span></span><span class="ov-p">${ovIcon(s.config.workingDirectory, "sm")}${esc(tkName(s.config.workingDirectory))}</span></button>`; }).join("")}</div>` : ""; }
+      return `<div class="ov-row"><button class="ov-run-i" onclick="go('tasks');tkOpen(${jsq(s.config.id)})" title="대화 열기"><span class="dot-live"></span><span class="ov-ri"><b>${esc(s.config.task)}</b><span class="mut">${away ? `다른 PC(${esc(s.remote.device)})에서 실행 중` : esc(s.current || "작업 중") + (s.runStart ? " · " + tkMin(Date.now() - s.runStart) + "째" : "")}</span></span><span class="ov-p">${ovIcon(s.config.workingDirectory, "sm")}${esc(tkName(s.config.workingDirectory))}</span></button>${ovMore(s)}</div>`; }).join("")}</div>` : ""; }
   if (w.contains(document.activeElement) && document.activeElement.tagName === "TEXTAREA") return;   // 답을 쓰는 중에는 다시 그리지 않는다
   if (OV.exp && !mine.some(s => s.config.id === OV.exp)) OV.exp = null;
-  const sig = JSON.stringify([WS.loaded, OV.exp, OV.all, [...OV.open], TK.apOpen.size, WS.list.map(s => [s.config.id, s.status, s.reviewed, s.askText, s.config.task, s.permWait && s.permWait.req, s.limit, (s.summary || {}).answer])]);
+  const sig = JSON.stringify([WS.loaded, OV.menu, OV.exp, OV.all, [...OV.open], TK.apOpen.size, WS.list.map(s => [s.config.id, s.status, s.reviewed, s.askText, s.config.task, s.permWait && s.permWait.req, s.limit, (s.summary || {}).answer])]);
   if (w.dataset.k === sig) return; w.dataset.k = sig;
   const MAX = 6, shown = OV.all ? mine : mine.slice(0, MAX);
   w.innerHTML = !WS.loaded ? `<div class="empty">불러오는 중…</div>` : mine.length ? `<div class="ov-wait">${shown.map(s => { const id = s.config.id, on = OV.exp === id;
-      return `<div class="ov-w ${on ? "on" : ""}"><button class="ov-wh" aria-expanded="${on}" onclick="OV.exp=${on ? "null" : jsq(id)};hmTasks()"><span class="tk-pill ${tkCol(s)}">${TK_LABEL[tkCol(s)]}</span><b>${esc(s.config.task)}</b><span class="ov-prev">${esc(ovPreview(s))}</span><span class="ov-p">${ovIcon(s.config.workingDirectory, "sm")}${esc(tkName(s.config.workingDirectory))}</span><span class="car">${on ? "▾" : "▸"}</span></button>
+      return `<div class="ov-w ${on ? "on" : ""}"><button class="ov-wh" aria-expanded="${on}" onclick="OV.exp=${on ? "null" : jsq(id)};hmTasks()"><span class="tk-pill ${tkCol(s)}">${TK_LABEL[tkCol(s)]}</span><b>${esc(s.config.task)}</b><span class="ov-prev">${esc(ovPreview(s))}</span><span class="ov-p">${ovIcon(s.config.workingDirectory, "sm")}${esc(tkName(s.config.workingDirectory))}</span><span class="car">${on ? "▾" : "▸"}</span></button>${ovMore(s)}
         ${on ? `<div class="ov-wb">${ovWaitBody(s)}<div class="ov-open"><button class="linkish" onclick="go('tasks');tkOpen(${jsq(id)})">대화 전체 열기 →</button></div></div>` : ""}</div>`; }).join("")}
       ${mine.length > MAX ? `<button class="ov-more" onclick="OV.all=!OV.all;hmTasks()">${OV.all ? "접기" : `${mine.length - MAX}개 더 보기`}</button>` : ""}</div>`
     : `<div class="ov-empty">없음</div>`;
@@ -4281,15 +4333,21 @@ const PJ_ICONS = {
 /* 우리 캐릭터(프로필 아이콘)도 프로젝트 아이콘으로 */
 for (const [k, svg] of Object.entries(AVATARS)) PJ_ICONS["ch-" + k] = [{lego: "#fff6d6", brick: "#ffe6e6", cat: "#fff0e0", bear: "#f6ece3", robot: "#e8f0ff", ghost: "#f0f1ff", frog: "#e6f7ea", cactus: "#e6f5ec"}[k] || "#eef2fb", svg.replace(/^<svg[^>]*>|<\/svg>$/g, "")];
 function ovIcon(dir, size) {
-  const ic = ((S && S.projectIcons) || {})[dir] || "", n = tkName(dir);
+  const ic = pjIconOf(dir), n = tkName(dir);
   if (tkGeneral(dir)) return `<span class="pj-ic ${size || ""} none">·</span>`;
   if (PJ_ICONS[ic]) return `<span class="pj-ic ${size || ""}" style="background:${PJ_ICONS[ic][0]}"><svg viewBox="0 0 24 24">${PJ_ICONS[ic][1]}</svg></span>`;
   let h = 0; for (const ch of n) h = (h * 31 + ch.codePointAt(0)) >>> 0;
   return ic ? `<span class="pj-ic ${size || ""}">${esc(ic)}</span>` : `<span class="pj-ic ${size || ""} t${h % 5}">${esc((n[0] || "?").toUpperCase())}</span>`;
 }
+/* 저장한 경로와 조금 달라도(끝의 /, 대소문자, 하위 폴더·작업 브랜치 폴더) 같은 프로젝트 아이콘을 쓴다 */
+function pjIconOf(dir) {
+  const m = (S && S.projectIcons) || {}, k = tkKey(dir); let best = "", bl = -1;
+  for (const [p, v] of Object.entries(m)) { const pk = tkKey(p); if (pk === k) return v; if (k.startsWith(pk + "/") && pk.length > bl) { best = v; bl = pk.length; } }
+  return best;
+}
 function ovIconPick(dir, anchor) {
   document.querySelectorAll(".ic-pop").forEach(x => x.remove());
-  const r = anchor.getBoundingClientRect(), pop = document.createElement("div"), q = jsq(dir), cur = ((S && S.projectIcons) || {})[dir] || "";
+  const r = anchor.getBoundingClientRect(), pop = document.createElement("div"), q = jsq(dir), cur = pjIconOf(dir);
   pop.className = "ic-pop"; pop.style.left = (r.left + window.scrollX) + "px"; pop.style.top = (r.bottom + window.scrollY + 6) + "px";
   pop.innerHTML = `<div class="ic-grid">${Object.keys(PJ_ICONS).map(k => `<button class="${cur === k ? "on" : ""}" title="${k}" onclick="ovIconSet(${q}, ${jsq(k)})"><span class="pj-ic" style="background:${PJ_ICONS[k][0]}"><svg viewBox="0 0 24 24">${PJ_ICONS[k][1]}</svg></span></button>`).join("")}</div><button class="ic-none" onclick="ovIconSet(${q}, '')">첫 글자로</button>`;
   document.body.appendChild(pop);
@@ -4297,7 +4355,7 @@ function ovIconPick(dir, anchor) {
 }
 async function ovIconSet(dir, icon) {
   document.querySelectorAll(".ic-pop").forEach(x => x.remove());
-  try { const r = await api("/api/project-icon", {dir, icon}); if (r.code !== 0) { toast("⚠️ 아이콘", r.output); return; } S.projectIcons = r.icons; $("homeTasks").dataset.k = ""; $("ovDir").dataset.k = ""; hmTasks(); if (typeof tkNav === "function") tkNav();
+  try { const r = await api("/api/project-icon", {dir, icon}); if (r.code !== 0) { toast("⚠️ 아이콘", r.output); return; } S.projectIcons = r.icons; $("homeTasks").dataset.k = ""; $("ovDir").dataset.k = ""; $("homeWait").dataset.k = ""; $("ovRun").dataset.k = ""; hmTasks(); if (typeof tkNav === "function") tkNav(); TK.sig = ""; TK.bodySig = ""; tkRender();
     const pg = document.querySelector(".page.on"); if (pg && PJ_PAGES.includes(pg.id.slice(2))) pjShow(pg.id.slice(2)); }
   catch (e) { toast("⚠️ 아이콘", e.message); }
 }
@@ -4316,10 +4374,10 @@ function ovProjects() {
   const t = $("homeTasks"); if (!t) return;
   const dirs = pjDirs().filter(d => !tkGeneral(d)).slice(0, 8), tasks = tkProjects();
   dirs.forEach(d => { const c = PJR[tkKey(d)]; if (!c || (!c.busy && Date.now() - c.at > 60000)) pjRoles(d).then(() => { t.dataset.k = ""; ovProjects(); }); });
-  const sig = JSON.stringify([dirs, (S && S.projectIcons) || {}, tasks.map(p => [p.dir, p.tasks.map(s => tkCol(s))]), dirs.map(d => (PJR[tkKey(d)] || {}).roles)]);
+  const sig = JSON.stringify([dirs, (S && S.projectIcons) || {}, ((S && S.teams) || []).map(t => t.name), (S && S.projectRepos) || {}, tasks.map(p => [p.dir, p.tasks.map(s => tkCol(s))]), dirs.map(d => (PJR[tkKey(d)] || {}).roles)]);
   if (t.dataset.k === sig) return; t.dataset.k = sig;
   if (!dirs.length) { t.innerHTML = `<div class="ov-projs"><button class="ov-proj add" onclick="go('tasks');tkAddProj()">+ 프로젝트 추가</button></div>`; return; }
-  t.innerHTML = `<div class="ov-projs">${dirs.map(d => {
+  const card = d => {
     const p = tasks.find(x => tkKey(x.dir) === tkKey(d)), ts = p ? p.tasks : [], n = k => ts.filter(s => tkCol(s) === k).length;
     const roles = (PJR[tkKey(d)] || {}).roles || [], members = [...new Set([...docMembers(d), ...roles.map(r => r.name)])];
     const roleOf = m => (roles.find(r => r.name === m) || {}).role || "", q = jsq(d), wait = n("ask") + n("review"), runN = n("run");
@@ -4328,7 +4386,26 @@ function ovProjects() {
       <div class="ov-pbody"><b class="ov-pn">${esc(tkName(d))}</b>
         <div class="ov-pst">${wait ? `<span class="st-wait">기다림 ${wait}</span>` : ""}${runN ? `<span class="st-run">진행 ${runN}</span>` : ""}${!wait && !runN ? `<span class="mut">태스크 ${ts.length}개</span>` : ""}</div></div>
       <div class="ov-faces">${members.slice(0, 4).map(m => `<span title="${esc(m)}${roleOf(m) ? " · " + esc(roleOf(m)) : ""}">${docAv(m)}</span>`).join("")}${members.length > 4 ? `<span class="more">+${members.length - 4}</span>` : ""}</div>
-    </div>`; }).join("")}</div>`;
+    </div>`; };
+  /* 팀에 연결돼 있을 때만 팀별·개인으로 묶는다 (개인으로만 쓰면 한 목록) */
+  const teams = (S && S.teams) || [];
+  if (!teams.length) { t.innerHTML = `<div class="ov-projs">${dirs.map(card).join("")}</div>`; return; }
+  const groups = teams.map(tm => ({name: tm.name, dirs: []})), mine = [];
+  dirs.forEach(d => { const i = pjTeamOf(d); (i < 0 ? mine : groups[i].dirs).push(d); });
+  t.innerHTML = groups.filter(g => g.dirs.length).map(g => `<div class="ov-pg"><span class="ov-pgh">팀 · ${esc(g.name)}</span><div class="ov-projs">${g.dirs.map(card).join("")}</div></div>`).join("")
+    + (mine.length ? `<div class="ov-pg"><span class="ov-pgh">개인</span><div class="ov-projs">${mine.map(card).join("")}</div></div>` : "");
+}
+/* 이 폴더가 몇 번째 팀의 프로젝트인지: 팀에 등록된 프로젝트 주소·경로와 같거나, 팀 저장소와 같은 GitHub 조직. 아니면 -1 */
+function pjTeamOf(dir) {
+  const teams = (S && S.teams) || [], repo = String(((S && S.projectRepos) || {})[dir] || "").toLowerCase(), k = tkKey(dir);
+  const full = u => { const m = String(u || "").match(/github\.com[:/]+([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/i); return m ? m[1].toLowerCase() : ""; };
+  let byOrg = -1;
+  for (let i = 0; i < teams.length; i++) {
+    if ((teams[i].projects || []).some(p => (p.path && tkKey(p.path) === k) || (repo && full(p.url) === repo))) return i;
+    const org = String(teams[i].repo || "").split("/")[0].toLowerCase();
+    if (byOrg < 0 && repo && org && repo.split("/")[0] === org) byOrg = i;
+  }
+  return byOrg;
 }
 async function ovCreate(btn) {
   const goal = $("ovAsk").value.trim(), dir = $("ovDir").value; $("ovErr").textContent = "";
@@ -4337,7 +4414,7 @@ async function ovCreate(btn) {
   try {
     const r = await api("/api/ws/task", {dir, title: "", goal, agent: "claude"});
     if (r.code !== 0) { $("ovErr").textContent = r.output; return; }
-    localStorage.setItem("chatDir", dir); $("ovAsk").value = ""; $("ovAsk").style.height = "";
+    lsSet("chatDir", dir); $("ovAsk").value = ""; $("ovAsk").style.height = "";
     await wsRefresh(); hmTasks(); toast("시작했어요", r.session.config.task);
   } catch (e) { $("ovErr").textContent = e.message; } finally { btn.disabled = false; }
 }
@@ -4376,11 +4453,11 @@ function tkSyncBtn() {
 }
 async function tkSyncToggle(btn) {
   const on = !(TK.sync && TK.sync.on), dir = TK.proj;
-  if (on && !confirm("이 프로젝트의 태스크를 내 다른 PC와 맞출까요?\n\n태스크 제목·본문·상태와 최근 대화 몇 개가 이 저장소의 kit-team 브랜치에 올라가요. 저장소를 볼 수 있는 팀원도 볼 수 있어요. 공개 저장소에서는 켜지 않아요.\n\n다른 PC에서도 같은 저장소를 열고 동기화를 켜면 보여요.")) return;
+  if (on && !await kitConfirm("이 프로젝트의 태스크를 내 다른 PC와 맞출까요?\n\n태스크 제목·본문·상태와 최근 대화 몇 개가 이 저장소의 kit-team 브랜치에 올라가요. 저장소를 볼 수 있는 팀원도 볼 수 있어요. 공개 저장소에서는 켜지 않아요.\n\n다른 PC에서도 같은 저장소를 열고 동기화를 켜면 보여요.")) return;
   btn.disabled = true;
   try {
     let r = await api("/api/ws/sync", {dir, on: on ? "1" : "0"});
-    if (r.code === 0 && r.confirm) { if (!confirm(r.confirm)) return; r = await api("/api/ws/sync", {dir, on: "1", confirm: "1"}); }
+    if (r.code === 0 && r.confirm) { if (!await kitConfirm(r.confirm)) return; r = await api("/api/ws/sync", {dir, on: "1", confirm: "1"}); }
     if (r.code !== 0) { toast("⚠️ PC 동기화", r.output); return; }
     TK.sync = {k: tkKey(dir), t: Date.now(), on: r.on, device: r.device, error: r.error}; toast("🔄 PC 동기화", r.output); tkRender();
     setTimeout(wsRefresh, 5000);
@@ -4420,6 +4497,24 @@ async function aiSave(tool, btn) {
     $("modal").style.display = "none"; TK.bodySig = ""; if ($("tkHead")) $("tkHead").dataset.k = ""; wsRender(); if (TK.open) tkRender(); toast("✅ AI 설정", r.output);
   } catch (e) { $("aiErr").textContent = e.message; } finally { btn.disabled = false; }
 }
+/* "명령 실행: cd a; cat b | head" → "cd · cat · head" (긴 명령 줄 대신 무엇을 하는지만). 명령이 아니면 앞부분 */
+function tkCmdBrief(t) {
+  const x = String(t || ""), m = x.match(/^명령 실행:\s*([\s\S]*)$/);
+  if (!m) return x.length > 60 ? x.slice(0, 60) + "…" : x;
+  const words = [];
+  for (const part of m[1].replace(/"[^"]*"|'[^']*'/g, "''").split(/;|&&|\|\||\||\n/)) {
+    const w = part.trim().split(/\s+/).filter(t => !/^[A-Z_]+=/.test(t) && t !== "sudo")[0];
+    if (w && !words.includes(w)) words.push(w.replace(/^.*\//, ""));
+  }
+  return words.length > 5 ? words.slice(0, 5).join(" · ") + ` 외 ${words.length - 5}개` : words.join(" · ") || "명령";
+}
+/* 키트 버튼이 만든 지시("incident-analysis 스킬로 …")는 스킬 표시 + 첫 문장만, 나머지는 접어 둔다 */
+function tkMeText(t) {
+  const m = String(t || "").match(/^([a-z][a-z0-9-]+) 스킬로 ([\s\S]*)$/);
+  if (!m) return esc(t);
+  const rest = m[2], cut = rest.search(/[.?!。]\s|\n/), head = cut < 0 ? rest : rest.slice(0, cut + 1), more = cut < 0 ? "" : rest.slice(cut + 1).trim();
+  return `<span class="tk-skill">${esc(m[1])}</span>${esc(head)}${more ? `<details class="tk-fold"><summary>자세히</summary>${esc(more)}</details>` : ""}`;
+}
 /* 이벤트 로그를 대화로: 내 지시 → 말풍선, 실행 요약 → AI 답 카드(그 사이 도구 로그는 접어서), 질문·오류 → 한 줄 */
 function tkMessages(s) {
   const out = [], raw = [], c = s.config, perms = {};
@@ -4435,7 +4530,7 @@ function tkMessages(s) {
     else if (e.kind === "error") out.push({k: "sys", e: true, text: e.text});
     else if (e.kind === "limit") out.push({k: "sys", e: true, text: e.text});
     else if (e.kind === "perm") { raw.push(e); perms[e.req] = e.text; }
-    else if (e.kind === "permdone") out.push({k: "sys", text: (e.ok ? "🔓 " : "🚫 ") + e.text + (perms[e.req] ? ": " + String(perms[e.req]).replace(/^명령 실행: /, "") : "")});
+    else if (e.kind === "permdone") out.push({k: "sys", text: (e.ok ? "🔓 " : "🚫 ") + e.text, cmd: perms[e.req] || ""});
     else if (e.kind === "approved") out.push({k: "sys", text: "승인했어요"});
     else if (e.kind === "sync") out.push({k: "sys", text: e.text});
     else if (e.kind === "step") out.push({k: "sys", text: "▶ " + e.text});
@@ -4455,7 +4550,7 @@ function tkThread(s) {
   if (!TK.titleEdit && $("tkHead").dataset.k !== headSig) { $("tkHead").dataset.k = headSig;
     $("tkHead").innerHTML = `<button class="back" onclick="tkClose()">← ${TK.arch ? "보관함" : TK.proj ? esc(tkName(TK.proj)) : "All Tasks"}</button>
       <div style="display:flex;align-items:center;gap:8px"><h2 id="tkTitle" class="tk-title" role="button" tabindex="0" title="눌러서 제목 고치기${c.titleAuto ? " · AI가 첫 답에서 제목을 정해요" : ""}" onclick="tkTitleEdit()" onkeydown="if(event.key==='Enter')tkTitleEdit()">${esc(c.task)}</h2>${arch ? `<span class="tk-pill">보관됨</span>` : `<span class="tk-pill ${col}">${TK_LABEL[col]}</span><button class="icon-btn" aria-label="설정" title="설정 (도구·권한·작업 방식)" onclick="wsOpen(${q})">⚙</button><button class="icon-btn" aria-label="미리보기" title="미리보기: 오른쪽에 개발 서버 화면을 띄워요 (.claude/launch.json)" onclick="TK.pv ? tkPvClose() : tkPvOpen(${q})">🖼</button>${s.status === "running" ? "" : `<button class="icon-btn" aria-label="보관" title="보관: 보드에서 숨기고 기록은 남겨요. 보관함에서 꺼낼 수 있어요" onclick="tkArchive(${q}, this)">📦</button><button class="icon-btn" aria-label="삭제" title="삭제: 대화 기록까지 지워요 (되돌릴 수 없어요)" onclick="tkPurge(${q}, this)">🗑</button>`}`}</div>
-      <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><span class="tk-chip" title="${esc(c.workingDirectory)}">프로젝트 ${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}${rm.busy ? `<span class="tk-chip" title="다른 PC가 마지막으로 올린 상태예요">💻 ${esc(rm.device)}에서 실행 중</span>` : rm.from ? `<span class="tk-chip" title="다른 PC에서 만든 태스크예요">💻 ${esc(rm.from)}에서 만듦</span>` : ""}</div>`; }
+      <div class="tk-chips"><span class="tk-chip">${esc(wsAgent(c))}</span><span class="tk-chip" title="${esc(c.workingDirectory)}">${ovIcon(c.workingDirectory, "xs")}${esc(tkDir(s))}</span>${s.wtBranch ? `<span class="tk-chip" title="원래 폴더를 건드리지 않고 이 태스크 전용 브랜치에서 작업해요">⎇ ${esc(s.wtBranch)}</span>` : ""}${c.issueNumber ? `<span class="tk-chip">Issue #${c.issueNumber}</span>` : ""}${rm.busy ? `<span class="tk-chip" title="다른 PC가 마지막으로 올린 상태예요">💻 ${esc(rm.device)}에서 실행 중</span>` : rm.from ? `<span class="tk-chip" title="다른 PC에서 만든 태스크예요">💻 ${esc(rm.from)}에서 만듦</span>` : ""}</div>`; }
   const log = WS.logs[c.id] || [], bodySig = [c.id, s.status, log.length, s.reviewed, s.askText, s.archivedAt, s.runStart ? Math.floor((Date.now() - s.runStart) / 60000) : ""].join("|");
   const inp = $("tkInput"), running = s.status === "running";
   inp.disabled = running || arch; $("tkSendBtn").disabled = running || arch; modelFill($("tkModel"), c); permFill($("tkPerm"), c); $("tkPerm").disabled = arch;
@@ -4475,10 +4570,11 @@ function tkThread(s) {
   const waiting = s.status === "waiting" && !arch;   // 보관한 태스크는 승인·답 버튼 없이 읽기만
   let html = out.map((m, i) => {
     if (m.k === "me") { const a = tkAttSplit(m.text);
-      return `<div class="tk-msg mine"><div title="${esc(m.at || "")}"><div class="tx">${esc(a.text)}</div>${a.n ? `<span class="att">🖼 이미지 ${a.n}장</span>` : ""}</div>${tkMe()}</div>`; }
+      return `<div class="tk-msg mine"><div title="${esc(m.at || "")}"><div class="tx">${tkMeText(a.text)}</div>${a.n ? `<span class="att">🖼 이미지 ${a.n}장</span>` : ""}</div>${tkMe()}</div>`; }
     if (m.k === "ai") return tkAiCard(c, m);
     if (m.k === "ask") return i === lastAsk && waiting ? askBox(m.text) : `<div class="tk-sys">🙋 AI가 물었어요: ${esc(m.text)}</div>`;
     if (m.k === "gate") return i === lastGate && waiting && !s.askText ? gateBox() : "";
+    if (m.cmd) return `<details class="tk-sys tk-perm"><summary>${esc(m.text)} · ${esc(tkCmdBrief(m.cmd))}</summary><code>${esc(String(m.cmd).replace(/^명령 실행: /, ""))}</code></details>`;
     return `<div class="tk-sys ${m.e ? "e" : ""}">${esc(m.text)}</div>`;
   }).join("");
   if (waiting && s.askText && lastAsk < 0) html += askBox(s.askText);
@@ -4569,7 +4665,7 @@ async function tkCreate(btn) {
   try {
     const r = await api("/api/ws/task", {dir, title: "", goal, agent: $("ntAgent").value});
     if (r.code !== 0) { $("ntErr").textContent = r.output; return; }
-    localStorage.setItem("chatDir", dir); $("modal").style.display = "none";
+    lsSet("chatDir", dir); $("modal").style.display = "none";
     await wsRefresh(); tkOpen(r.session.config.id);
   } catch (e) { $("ntErr").textContent = e.message; } finally { btn.disabled = false; }
 }
@@ -4670,7 +4766,7 @@ async function wsAct(id, action, extra, btn) {
   if (btn) btn.disabled = true;
   try {
     let r = await api("/api/ws/" + action, Object.assign({id}, extra || {}));
-    if (r.code === 2 && confirm(r.output)) r = await api("/api/ws/" + action, Object.assign({id, confirm: "1"}, extra || {}));
+    if (r.code === 2 && await kitConfirm(r.output)) r = await api("/api/ws/" + action, Object.assign({id, confirm: "1"}, extra || {}));
     if (r.code === 1) toast("⚠️ Workspace", r.output);
     await wsPollOne(id); wsRender(); return r.code === 0;
   } catch (e) { toast("⚠️ Workspace", e.message); return false; }
@@ -4891,14 +4987,14 @@ async function wsTplUse(btn) {
     wsTplClose(); await wsRefresh(); wsOpen(r.session.config.id, "perm");
   } catch (e) { toast("⚠️ 템플릿", e.message); } finally { btn.disabled = false; }
 }
-async function wsTplDel(btn) { if (!confirm(`템플릿 '${btn.dataset.n}'을 지울까요?`)) return; const r = await api("/api/ws/template-delete", {name: btn.dataset.n}); if (r.code !== 0) toast("⚠️ 템플릿", r.output); wsTplOpen(); }
+async function wsTplDel(btn) { if (!await kitConfirm(`템플릿 '${btn.dataset.n}'을 지울까요?`)) return; const r = await api("/api/ws/template-delete", {name: btn.dataset.n}); if (r.code !== 0) toast("⚠️ 템플릿", r.output); wsTplOpen(); }
 async function wsTplSave(btn) {
   const d = WS.draft; if (!d) return;
   const name = (prompt("템플릿 이름 (같은 이름이 있으면 덮어써요)", d.task) || "").trim(); if (!name) return;
   btn.disabled = true;
   try {
     const r = await api("/api/ws/template-save", {id: d.id, name}); if (r.code !== 0) { toast("⚠️ 템플릿", r.output); return; }
-    if (confirm(`템플릿 '${name}'을 저장했어요. 저장된 설정 기준이에요(저장 안 한 변경은 빠져요).\n\n팀에 공유할 JSON 파일도 받을까요?`)) {
+    if (await kitConfirm(`템플릿 '${name}'을 저장했어요. 저장된 설정 기준이에요(저장 안 한 변경은 빠져요).\n\n팀에 공유할 JSON 파일도 받을까요?`)) {
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([r.json], {type: "application/json"})); a.download = name + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
   } catch (e) { toast("⚠️ 템플릿", e.message); } finally { btn.disabled = false; }
@@ -4948,7 +5044,7 @@ async function wsPr(btn) {
   btn.disabled = true;
   try {
     let r = await api("/api/ws/pr", form);
-    if (r.code === 2) { if (!confirm(r.output)) return; r = await api("/api/ws/pr", Object.assign({confirm: "1"}, form)); }
+    if (r.code === 2) { if (!await kitConfirm(r.output)) return; r = await api("/api/ws/pr", Object.assign({confirm: "1"}, form)); }
     if (r.code !== 0) { $("wsError").textContent = r.output; await wsPollOne(d.id); wsRender(); return; }
     if (r.link && /^https:\/\/github\.com\//.test(r.link)) { window.open(r.link, "_blank", "noopener"); toast("🔗 PR", "브랜치를 푸시했어요. 열린 페이지에서 내용을 확인하고 PR을 만드세요"); }
     else toast("✅ PR", r.session.prUrl ? `PR: ${r.session.prUrl}\n리뷰와 병합은 GitHub에서 해요` : "푸시했어요");
@@ -4985,14 +5081,14 @@ async function wsMerge(btn) {
   btn.disabled = true;
   try {
     let r = await api("/api/ws/merge", {id: d.id, message: msg});
-    if (r.code === 2) { if (!confirm(r.output)) return; r = await api("/api/ws/merge", {id: d.id, message: msg, confirm: "1"}); }
+    if (r.code === 2) { if (!await kitConfirm(r.output)) return; r = await api("/api/ws/merge", {id: d.id, message: msg, confirm: "1"}); }
     if (r.code !== 0) { $("wsError").textContent = r.output; await wsPollOne(d.id); wsRender(); return; }
     toast("✅ 합치기", `${r.session.mergedInto}에 합쳤어요. 푸시는 하지 않았어요`);
     await wsPollOne(d.id); wsRender(); WS.confAt = 0; wsConflicts(); if (WS.draft && WS.draft.id === d.id) wsModal();
   } catch (e) { $("wsError").textContent = e.message; } finally { btn.disabled = false; }
 }
 async function wsCleanup(btn) {
-  const d = WS.draft; if (!confirm("worktree 폴더를 지울까요? 브랜치는 남고, 커밋하지 않은 변경이 있으면 지우지 않아요.")) return;
+  const d = WS.draft; if (!await kitConfirm("worktree 폴더를 지울까요? 브랜치는 남고, 커밋하지 않은 변경이 있으면 지우지 않아요.")) return;
   btn.disabled = true;
   try {
     const r = await api("/api/ws/cleanup", {id: d.id});
@@ -5019,7 +5115,7 @@ async function wsSave(btn) {
   } catch (e) { $("wsError").textContent = e.message; } finally { btn.disabled = false; }
 }
 async function wsDelete() {
-  const d = WS.draft; if (!confirm(`"${d.task}" 세션을 지울까요? 이 PC에 저장된 설정과 로그가 지워져요.`)) return;
+  const d = WS.draft; if (!await kitConfirm(`"${d.task}" 세션을 지울까요? 이 PC에 저장된 설정과 로그가 지워져요.`)) return;
   const r = await api("/api/ws/delete", {id: d.id});
   if (r.code !== 0) { toast("⚠️ 세션 삭제", r.output); return; }
   wsClose(); WS.list = WS.list.filter(s => s.config.id !== d.id); delete WS.logs[d.id]; delete WS.next[d.id]; wsRender();
@@ -5091,9 +5187,9 @@ function obTeam() { try { return (JSON.parse(localStorage.getItem("kitOnboard"))
 function obShow(html, start) { $("obBody").innerHTML = html; $("obBody").classList.toggle("ob-start", !!start); $("onboard").hidden = false; window.scrollTo(0, 0); }
 function obClose() { $("onboard").hidden = true; }
 function obDone(kind, team) {
-  localStorage.setItem("kitOnboard", JSON.stringify({kind, team: team || "", at: Date.now()}));
+  lsSet("kitOnboard", JSON.stringify({kind, team: team || "", at: Date.now()}));
   $("onboard").hidden = true;
-  localStorage.setItem("kitCtx", kind === "personal" ? "personal" : "team"); ctxRender();
+  lsSet("kitCtx", kind === "personal" ? "personal" : "team"); ctxRender();
   if (S && !S.profileSet && !window._profAsked) { window._profAsked = true; openProfile(true); }
   if (kind === "personal") { go("home"); return; }
   load().then(() => go("team"));
@@ -5219,7 +5315,7 @@ async function obCreateDone(btn) {
   const team = obVal("obName").trim(), isNew = OB.repo === "new", ck = isNew ? OB.ck.obRepo : OB.ck.obRepoUrl;
   const msg = (isNew ? `GitHub에 비공개 저장소 ${ck.repo}를 만들고 팀 정보·팀 원칙 틀을 올려요. 나는 팀장이 돼요.` : `${ck.repo}를 팀 공유 공간으로 연결해요.`)
     + (OB.projects.length ? `\n프로젝트 ${OB.projects.length}개를 팀 목록에 적어요 (프로젝트 코드는 건드리지 않아요).` : "") + "\n\n진행할까요?";
-  if (!confirm(msg)) return;
+  if (!await kitConfirm(msg)) return;
   OB.busy = true; btn.disabled = true; btn.textContent = isNew ? "만드는 중…" : "연결하는 중…";
   try {
     const r = await api(isNew ? "/api/team/create" : "/api/team/link", {team, repo: ck.repo, url: ck.url || ck.repo});
@@ -5230,7 +5326,7 @@ async function obCreateDone(btn) {
       if (pr.code !== 0) failed.push(p.repo + ": " + pr.output);
     }
     if (r.repo) { TM.sel = r.repo; localStorage.setItem("kitTeamSel", r.repo); }
-    localStorage.setItem("kitOnboard", JSON.stringify({kind: "create", team, at: Date.now()})); localStorage.setItem("kitCtx", "team"); ctxRender();
+    lsSet("kitOnboard", JSON.stringify({kind: "create", team, at: Date.now()})); lsSet("kitCtx", "team"); ctxRender();
     obCreated({team, repo: r.repo, projects: OB.projects.map(p => p.repo), failed, sync: r.sync});
     OB.projects = []; OB.ck = {};
   } catch (e) { toast("⚠️ 팀 만들기", e.message + "\n다시 누르면 이어서 진행해요"); }
@@ -5304,7 +5400,7 @@ async function obJoinRun(btn, path, body, label) {
     const r = await api(path, body);
     if (r.code !== 0) { toast("⚠️ 팀 참여", r.output || "실패했어요", -1); return; }
     if (r.repo) { TM.sel = r.repo; localStorage.setItem("kitTeamSel", r.repo); }
-    localStorage.setItem("kitOnboard", JSON.stringify({kind: "join", team: label, at: Date.now()})); localStorage.setItem("kitCtx", "team"); ctxRender();
+    lsSet("kitOnboard", JSON.stringify({kind: "join", team: label, at: Date.now()})); lsSet("kitCtx", "team"); ctxRender();
     const ok = r.sync && r.sync.ok;
     OB.page = "joined";
     obShow(`<h1>${ok ? "팀에 참여했습니다!" : "팀을 연결했어요"}</h1><p>${ok ? "팀의 Skills와 Rules를 동기화했습니다. 이제 팀원들과 동일한 공통 AI 개발 환경을 사용할 수 있습니다."
@@ -5315,12 +5411,12 @@ async function obJoinRun(btn, path, body, label) {
   } catch (e) { toast("⚠️ 팀 참여", e.message); }
   finally { OB.busy = false; if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = old; } }
 }
-function obAccept(id, repo, btn) {
-  if (!confirm(`GitHub에서 ${repo} 초대를 수락하고 팀에 참여할까요?`)) return;
+async function obAccept(id, repo, btn) {
+  if (!await kitConfirm(`GitHub에서 ${repo} 초대를 수락하고 팀에 참여할까요?`)) return;
   obJoinRun(btn, "/api/team/accept", {id}, repo);
 }
 async function obDecline(id, repo, btn) {
-  if (!confirm(`GitHub에서 ${repo} 초대를 거절할까요? 되돌리려면 팀장이 다시 초대해야 해요.`)) return;
+  if (!await kitConfirm(`GitHub에서 ${repo} 초대를 거절할까요? 되돌리려면 팀장이 다시 초대해야 해요.`)) return;
   btn.disabled = true;
   try { const r = await api("/api/team/decline", {id}); toast(r.code === 0 ? "초대 거절" : "⚠️ 초대 거절", r.output); OB.invites = null; obJoin(); obInvLoad(); }
   catch (e) { toast("⚠️ 초대 거절", e.message); btn.disabled = false; }
@@ -5431,26 +5527,30 @@ async function tmInvite(login, btn) {
   } catch (e) { toast("⚠️ 팀원 초대", e.message); btn.disabled = false; btn.textContent = "초대 보내기"; }
 }
 async function tmCancel(repo, id, login, btn) {
-  if (!confirm(`@${login} 님에게 보낸 초대를 취소할까요?`)) return;
+  if (!await kitConfirm(`@${login} 님에게 보낸 초대를 취소할까요?`)) return;
   btn.disabled = true;
   try { const r = await api("/api/team/cancel", {repo, id}); toast(r.code === 0 ? "초대 취소" : "⚠️ 초대 취소", r.output); delete TM.pending[repo]; renderTeamPage(); }
   catch (e) { toast("⚠️ 초대 취소", e.message); btn.disabled = false; }
 }
 async function tmLeave(repo, name, btn) {
-  if (!confirm(`이 PC에서 ${name} 연결을 끊을까요?\n팀 스킬·원칙이 내 AI 도구에서 빠져요. GitHub의 팀과 권한은 그대로라 다시 연결할 수 있어요.`)) return;
+  if (!await kitConfirm(`이 PC에서 ${name} 연결을 끊을까요?\n팀 스킬·원칙이 내 AI 도구에서 빠져요. GitHub의 팀과 권한은 그대로라 다시 연결할 수 있어요.`)) return;
   btn.disabled = true;
   try { const r = await api("/api/team/leave", {repo}); toast(r.code === 0 ? "연결 끊기" : "⚠️ 연결 끊기", r.output.split("\n").slice(-2).join("\n")); if (r.code === 0) { await load(); go("team"); } }
   catch (e) { toast("⚠️ 연결 끊기", e.message); } finally { btn.disabled = false; }
 }
-if (!localStorage.getItem("kitOnboard") || /[?&]onboard\b/.test(location.search)) obStart();
+if (/[?&]onboard\b/.test(location.search)) obStart();
 load().then(() => {
-  // 브라우저 기록(localStorage)은 주소의 포트마다 따로라 비어 있을 수 있다. 프로필·팀이 이미 있으면 처음 쓰는 사람이 아니다
-  if ($("onboard").hidden || /[?&]onboard\b/.test(location.search) || !S) return;
-  const teamed = !!S.team || (S.teams || []).length > 0;
-  if (!S.profileSet && !teamed) return;
-  localStorage.setItem("kitOnboard", JSON.stringify({kind: teamed ? "team" : "personal", team: "", at: Date.now(), auto: true}));
-  if (!localStorage.getItem("kitCtx")) { localStorage.setItem("kitCtx", teamed ? "team" : "personal"); ctxRender(); }
-  obClose();
+  lsRestore(S.uiPrefs);
+  if (!TK.proj && localStorage.getItem("tkProj")) TK.proj = localStorage.getItem("tkProj");
+  if (!MON.dir && localStorage.getItem("monDir")) MON.dir = localStorage.getItem("monDir");
+  /* 첫 화면(개인·팀 선택)은 처음 쓰는 사람에게만: 선택 기록이 없어도 프로필·팀·태스크가 있으면 이미 쓰던 사람 */
+  if (!localStorage.getItem("kitOnboard") && $("onboard").hidden) {
+    const teamed = !!S.team || (S.teams || []).length > 0;
+    if (S.profileSet || teamed || S.taskCount || S.installed || (WS.list || []).length || localStorage.getItem("tkProjs")) {
+      lsSet("kitOnboard", JSON.stringify({kind: teamed ? "team" : "personal", team: "", at: Date.now(), auto: true}));
+      if (!localStorage.getItem("kitCtx")) { lsSet("kitCtx", teamed ? "team" : "personal"); ctxRender(); }
+    } else obStart();
+  }
 });
 </script>
 </body>

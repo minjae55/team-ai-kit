@@ -19,7 +19,7 @@ final class SlowWatch {
     private SlowWatch() {
     }
 
-    /** DB를 쓰지 않는 프로젝트(설정도 없고 빌드 파일에 DB도 없음)는 null */
+    /** DB 흔적이 없는 프로젝트도 넣는다: 스위치·지표 연결·컨테이너는 어느 프로젝트에서나 쓴다 (db 는 null) */
     static Map<String, Object> status(KitEnv env, Path dir) throws IOException {
         Map<String, String> e = AlertWatch.projectEnv(dir);
         String db = DbDetect.normalize(e.get("INCIDENT_DB_TYPE"));
@@ -27,9 +27,6 @@ final class SlowWatch {
             db = DbDetect.detect(dir);
         }
         boolean prom = e.containsKey("PROM_URL");
-        if (db == null && e.isEmpty()) {
-            return null;
-        }
         List<String> missing = new ArrayList<String>();
         if (db == null) {
             missing.add("type");

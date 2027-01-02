@@ -43,6 +43,8 @@ public final class UiData {
         m.put("photo", profile != null ? profile.photo : "");
         m.put("icon", profile != null ? profile.icon : "");
         m.put("profileSet", profile != null);
+        m.put("uiPrefs", UiPrefs.read(env));
+        m.put("taskCount", new WorkspaceStore(env.kitDir().resolve("workspace")).ids().size());   // 첫 화면 판단: 태스크가 있으면 이미 쓰던 사람
         m.put("agentNames", AgentNames.read(env));   // 처음 화면에 들어오면 이름·사진을 정하게 한다
         m.put("installed", lock != null);
         m.put("version", lock == null ? null : lock.version);
@@ -56,7 +58,9 @@ public final class UiData {
         m.put("repoUrl", origin);                    // 어느 팀·회사의 키트를 받아 오는지
         m.put("repoWeb", Git.githubWebUrl(origin));  // GitHub면 웹 주소 (팀에 공유·이슈 링크용)
         m.put("team", repo ? team(profile) : null);
-        m.put("teams", teams(profile));   // 연결한 팀 모두 (한 사람이 여러 팀에 속할 수 있다)   // 팀 정보(kit/team.json). null 이면 개인으로 쓰는 키트
+        List<Map<String, Object>> teamList = teams(profile);
+        m.put("teams", teamList);
+        m.put("projectRepos", teamList.isEmpty() ? new LinkedHashMap<String, String>() : projectRepos());   // 팀에 연결돼 있을 때만: 프로젝트 폴더 → GitHub owner/name (팀·개인 묶기)   // 연결한 팀 모두 (한 사람이 여러 팀에 속할 수 있다)   // 팀 정보(kit/team.json). null 이면 개인으로 쓰는 키트
         if (repo) {
             fetchInBackground(env.repoDir());   // GitHub의 새 버전을 확인 (화면을 막지 않게 뒤에서, 5분에 한 번)
         }
@@ -160,6 +164,49 @@ public final class UiData {
         }
         arr.add(path);
         writeUiState(state);
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, Object[]> REPO_CACHE = new java.util.concurrent.ConcurrentHashMap<String, Object[]>();
+
+    /** 넣은 프로젝트·태스크 폴더마다 origin 의 owner/name. git 을 부르므로 폴더마다 10분 동안 기억한다 */
+    private Map<String, String> projectRepos() throws IOException {
+        java.util.LinkedHashSet<String> dirs = new java.util.LinkedHashSet<String>(linkedProjects());
+        WorkspaceStore store = new WorkspaceStore(env.kitDir().resolve("workspace"));
+        for (String id : store.ids()) {
+            try {
+                dirs.add(store.loadConfig(id).workingDirectory);
+            } catch (IOException ignored) {
+                // 깨진 태스크는 건너뛴다
+            }
+        }
+        String pinned = UiPrefs.read(env).get("tkProjs");
+        if (pinned != null) {
+            try {
+                for (JsonNode n : JSON.readTree(pinned)) {
+                    dirs.add(n.asText(""));
+                }
+            } catch (IOException ignored) {
+                // 잘못된 값은 무시
+            }
+        }
+        Map<String, String> out = new LinkedHashMap<String, String>();
+        long now = System.currentTimeMillis();
+        for (String d : dirs) {
+            if (d == null || d.isEmpty() || !Files.isDirectory(java.nio.file.Paths.get(d))) {
+                continue;
+            }
+            Object[] c = REPO_CACHE.get(d);
+            if (c == null || now - (Long) c[1] > 600_000L) {
+                Path root = TaskSync.gitRoot(d);
+                String full = root == null ? null : TeamSetup.fullName(Git.originUrl(root));
+                c = new Object[]{full == null ? "" : full, now};
+                REPO_CACHE.put(d, c);
+            }
+            if (!((String) c[0]).isEmpty()) {
+                out.put(d, (String) c[0]);
+            }
+        }
+        return out;
     }
 
     public List<String> linkedProjects() throws IOException {

@@ -262,6 +262,18 @@ public final class UiServer {
                 t.start();
                 return;
             }
+            if ("/api/ui-prefs".equals(path)) {   // 포트가 바뀌어도 이어지게 화면 설정 몇 가지를 ~/.kit 에도 둔다
+                Map<String, Object> res = new LinkedHashMap<String, Object>();
+                try {
+                    UiPrefs.save(env, form.get("key"), form.get("value"));
+                    res.put("code", 0);
+                } catch (IllegalArgumentException e) {
+                    res.put("code", 1);
+                    res.put("output", e.getMessage());
+                }
+                json(ex, 200, res);
+                return;
+            }
             if ("/api/profile".equals(path)) {
                 Map<String, Object> res = new LinkedHashMap<String, Object>();
                 try {
@@ -944,6 +956,16 @@ public final class UiServer {
         if ("containers".equals(op)) {   // compose 서비스와 상태 (docker compose ps)
             res.putAll(Containers.list(env, dir));
             res.put("code", 0);
+            return res;
+        }
+        if ("docker-start".equals(op)) {   // 사람이 누른 컨테이너 켜기인데 Docker 가 꺼져 있을 때: Docker Desktop 을 띄운다
+            try {
+                Map<String, Object> r = Containers.startDocker(env);
+                res.putAll(r);
+                res.put("code", Boolean.TRUE.equals(r.get("ok")) ? 0 : 1);
+            } catch (InterruptedException e) {
+                res.put("code", 1);
+            }
             return res;
         }
         if ("container-act".equals(op)) {   // 사람이 누른 켜기·끄기 (up -d / stop). 지우기는 하지 않는다

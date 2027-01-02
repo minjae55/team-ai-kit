@@ -63,6 +63,7 @@ final class Containers {
                         }
                     } else if ("nodocker".equals(ps.get("reason"))) {
                         docker = false;
+                        r.put("installed", !Boolean.TRUE.equals(ps.get("missing")));
                         error = (String) ps.get("output");
                     } else {
                         error = (String) ps.get("output");
@@ -178,7 +179,8 @@ final class Containers {
         } catch (IOException e) {
             r.put("ok", false);
             r.put("reason", "nodocker");
-            r.put("output", "docker를 찾지 못했어요. Docker Desktop을 설치하거나 켜 주세요");
+            r.put("missing", true);
+            r.put("output", "docker를 찾지 못했어요. Docker Desktop을 설치해 주세요");
             return r;
         }
         p.getOutputStream().close();
@@ -208,6 +210,57 @@ final class Containers {
         r.put("ok", done && p.exitValue() == 0);
         r.put("output", done ? out : timeoutSec + "초 안에 끝나지 않았어요\n" + out);
         return r;
+    }
+
+    /** 사람이 누른 켜기 전에 Docker Desktop 을 띄우고 응답할 때까지 기다린다 (macOS·Windows). {ok, output} */
+    static Map<String, Object> startDocker(KitEnv env) throws InterruptedException {
+        Map<String, Object> r = new LinkedHashMap<String, Object>();
+        if (dockerUp(env)) {
+            r.put("ok", true);
+            return r;
+        }
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        List<String> cmd;
+        if (os.contains("mac")) {
+            cmd = Arrays.asList("open", "-a", "Docker");
+        } else if (os.contains("win")) {
+            Path exe = java.nio.file.Paths.get(System.getenv().getOrDefault("ProgramFiles", "C:\\Program Files"), "Docker", "Docker", "Docker Desktop.exe");
+            cmd = Arrays.asList(exe.toString());
+        } else {
+            r.put("ok", false);
+            r.put("output", "이 OS에서는 Docker를 직접 켜 주세요");
+            return r;
+        }
+        try {
+            new ProcessBuilder(cmd).redirectErrorStream(true).start().getOutputStream().close();
+        } catch (IOException e) {
+            r.put("ok", false);
+            r.put("output", "Docker Desktop을 찾지 못했어요");
+            return r;
+        }
+        for (int i = 0; i < 45; i++) {
+            Thread.sleep(2000);
+            if (dockerUp(env)) {
+                r.put("ok", true);
+                return r;
+            }
+        }
+        r.put("ok", false);
+        r.put("output", "Docker가 90초 안에 켜지지 않았어요");
+        return r;
+    }
+
+    static boolean dockerUp(KitEnv env) throws InterruptedException {
+        ProcessBuilder pb = new ProcessBuilder("docker", "info", "--format", "{{.ServerVersion}}").redirectErrorStream(true);
+        pb.environment().put("PATH", AlertWatch.withToolPaths(pb.environment().get("PATH"), env.home()));
+        try {
+            Process p = pb.start();
+            p.getOutputStream().close();
+            p.getInputStream().close();
+            return p.waitFor(10, TimeUnit.SECONDS) && p.exitValue() == 0;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     static boolean exists(Path dir) {

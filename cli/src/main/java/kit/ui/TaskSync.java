@@ -69,6 +69,12 @@ public final class TaskSync {
         public String device = "";
         public String deviceId = "";
         public long at;
+        /** AI가 사람에게 물은 질문 (없으면 빈 값). null은 이 값을 모르는 옛 버전이 올린 것 */
+        public String ask;
+        /** 누르기만 하면 되는 예상 답 */
+        public List<String> replies;
+        /** 결과 확인(검토)을 기다리는지 */
+        public Boolean review;
         /** 최근 대화 (오래된 것부터): {k: me|ai, t: 글} */
         public List<Map<String, String>> talk = new ArrayList<Map<String, String>>();
     }
